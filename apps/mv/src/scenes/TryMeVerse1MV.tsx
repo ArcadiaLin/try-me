@@ -21,6 +21,7 @@ import {
   Verse1Hud,
 } from "../components/environment";
 import {
+  ChorusNeedBoxPerformance,
   ChorusTryMePerformance,
   ExitTerminalPerformance,
   HeyBubblePerformance,
@@ -159,6 +160,7 @@ export const TryMeVerse1MV: React.FC<TryMeVerse1MVProps> = ({
       />
       <ThinkSuperstarPerformance sec={sec} />
       <ChorusTryMePerformance sec={sec} />
+      <ChorusNeedBoxPerformance sec={sec} />
 
       {/* 全程唯一的连续 Clawd 主角实例（绝不卸载或突变尺寸；跳进洞口时裁切台面以下身体） */}
       <AbsoluteFill

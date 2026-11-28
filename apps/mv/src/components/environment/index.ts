@@ -1,4 +1,8 @@
 export {
+  ChorusGiftBox,
+  type ChorusGiftBoxProps,
+} from "./ChorusGiftBox";
+export {
   ChorusLyrics,
   type ChorusLyricsProps,
 } from "./ChorusLyrics";

@@ -332,7 +332,8 @@ export function rhythmMotion(sec: number, position: number): ClawdRhythmMotion |
   const popWindow = smooth(52.42, 52.576, sec) * (1 - smooth(53.55, 53.7, sec));
   const dabWindow = smooth(60.78, 60.9, sec) * (1 - smooth(62.42, 62.58, sec));
   const chorusOpenWindow = smooth(62.64, 62.72, sec) * (1 - smooth(63.95, 64.1, sec));
-  const groove = GROOVE_LAYER_WEIGHT * (1 - weight) * (1 - popWindow) * (1 - dabWindow) * (1 - chorusOpenWindow) * gain;
+  const chorusReturnWindow = smooth(64.88, 64.94, sec) * (1 - smooth(65.36, 65.46, sec));
+  const groove = GROOVE_LAYER_WEIGHT * (1 - weight) * (1 - popWindow) * (1 - dabWindow) * (1 - chorusOpenWindow) * (1 - chorusReturnWindow) * gain;
   return {
     breathY: oldBreath + (Math.cos(position * Math.PI * 2) * 0.07 - oldBreath) * gain,
     sway: Math.cos(position * Math.PI),

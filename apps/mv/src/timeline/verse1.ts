@@ -35,12 +35,12 @@ export {
 
 export type Verse1PlanId = (typeof VERSE1_RHYTHM.plans)[number]["id"];
 
-/** 截至 L015 首次副歌开场结束的完整时长：64.982s (3899 帧 @ 60fps) */
-export const VERSE1_MV_DURATION_SEC = 64.982;
+/** 截至 L016 副歌波普魔术礼盒段结束的完整时长：67.495s (4050 帧 @ 60fps) */
+export const VERSE1_MV_DURATION_SEC = 67.495;
 export const VERSE1_MV_FPS = VIDEO_FPS;
 export const VERSE1_MV_FRAMES = Math.round(
   VERSE1_MV_DURATION_SEC * VERSE1_MV_FPS,
-); // 3899
+); // 4050
 
 export interface Verse1EventMeta {
   id: string;
@@ -178,6 +178,13 @@ export const VERSE1_EVENTS: readonly Verse1EventMeta[] = [
     endSec: 64.982,
     lyric: "Try me! Try me!",
     summary: "超快速缩回终端 → 右下角近景探头（不招手）→ 缩回后从视频底边 3/4 终端宽度双拳扒窗钻出 + ±30° 错落卡通歌词",
+  },
+  {
+    id: "L016",
+    startSec: 64.982,
+    endSec: 67.205,
+    lyric: "'Cause I bet I got what you really need",
+    summary: "底边缩回 → 弹回舞台中央并偏左让位 → 右侧弹出波普魔术礼盒，66.134s 重拍弹开跃出 </> / 灯泡 / 音符 → 句尾收起回中",
   },
 ] as const;
 
