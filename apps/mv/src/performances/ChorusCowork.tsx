@@ -46,6 +46,9 @@ export const L017_END_SEC = 71.613;
 
 const LEFT_DOCS_CLAWD_X = -132;
 const MINI_CLAWD_X = -268;
+/** 全曲小 Clawd Agent 统一宽度与台面基准 bottom（脚底与主角 width=310 @ bottom=162 齐平） */
+export const MINI_CLAWD_WIDTH = 148;
+export const MINI_CLAWD_BOTTOM = 174;
 
 /**
  * 主角 Clawd 在 L017 的舞台位置：
@@ -431,7 +434,8 @@ export const ChorusCoworkPerformance: React.FC<ChorusCoworkPerformanceProps> = (
   sec,
   rhythm,
 }) => {
-  const showMini = sec >= L017_MINI_DROP_START_SEC - 0.01;
+  // L018 (71.613s) 起由 ChorusTryMe2Performance 无缝接管第 1 个小 Clawd 的后续跨段演出
+  const showMini = sec >= L017_MINI_DROP_START_SEC - 0.01 && sec < L017_END_SEC;
 
   // 小 Clawd 三段弹性降落（告别僵硬直落）：
   // 1) 70.36s–70.44s：从 Cowork 卡片底边轻蹬探出（小幅上提 -14px）
@@ -544,16 +548,15 @@ export const ChorusCoworkPerformance: React.FC<ChorusCoworkPerformanceProps> = (
     miniNod * 0.28;
   const miniHappy = sec >= 71.08 && sec < L017_TASK_STOW_END_SEC + 0.06;
 
-  // 大号胸前文档坐标（小 Clawd 中心 x = 372, 扒窗两爪内缘 x ≈ 336..408, y ≈ 499..517）：
-  // 宽度 74 * 0.94 ≈ 70px（左右边缘正好卡在两只扒窗前肢之间严丝合缝），顶边 y ≈ 495 完全不遮挡上方双眼！
+  // 胸前文档坐标（适配 MINI_CLAWD_WIDTH = 148、bottom = 174，宽度 74 * 0.76 ≈ 56px 正好卡在扒窗双前肢之间）
   const clipX = 372;
   const clipY =
-    527 +
+    518 +
     miniDropY +
-    miniNod * 5.5 +
-    interpolate(stowT, [0, 0.45, 1], [0, -16, -24], CLAMP) +
-    Math.sin(Math.max(0, sinceLand) * Math.PI * 4) * 1.4 * miniHoldGain;
-  const clipScale = interpolate(stowT, [0, 0.5, 1], [0.94, 0.84, 0.42], CLAMP);
+    miniNod * 4.5 +
+    interpolate(stowT, [0, 0.45, 1], [0, -14, -22], CLAMP) +
+    Math.sin(Math.max(0, sinceLand) * Math.PI * 4) * 1.2 * miniHoldGain;
+  const clipScale = interpolate(stowT, [0, 0.5, 1], [0.76, 0.68, 0.34], CLAMP);
   const clipRot = dropRot * 0.6 + interpolate(stowT, [0, 1], [0, -10], CLAMP);
   const clipOpacity = miniOpacity * (1 - smoothStep(stowT, 0.72, 1));
   const clipChecked = sec >= 70.86 ? 2 : 1;
@@ -639,14 +642,14 @@ export const ChorusCoworkPerformance: React.FC<ChorusCoworkPerformanceProps> = (
               style={{
                 position: "absolute",
                 left: "50%",
-                bottom: 162,
+                bottom: MINI_CLAWD_BOTTOM,
                 transform: `translateX(-50%) translateX(${MINI_CLAWD_X}px) translateY(${miniDropY}px)`,
                 transformOrigin: "bottom center",
                 opacity: miniOpacity,
               }}
             >
               <Clawd
-                width={186}
+                width={MINI_CLAWD_WIDTH}
                 pose={miniPose}
                 action="idle"
                 actionProgress={0}

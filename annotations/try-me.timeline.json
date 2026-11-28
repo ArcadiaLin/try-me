@@ -374,19 +374,37 @@
               "id": "L018",
               "startSec": 71.613,
               "endSec": 73.975,
-              "text": "Try me! Try me!"
+              "text": "Try me! Try me!",
+              "comments": [
+                {
+                  "role": "agent",
+                  "text": "【已验收动画对齐｜2026-11-29｜D040】采用方案 1「舞台内一大一小叠罗汉 / 双人接力」与 L015 独角戏破框特写拉开鲜明对比，无缝接管 L017 留驻的戴薄荷贝雷帽小 Clawd（全段小 Clawd 统一收小至 width=148, bottom=174 与主角脚底齐平）。第一声（71.742s 军鼓+鼓掌）：主角中央弹跳高举右爪亮相 + ^ ^ 笑眼，左侧小 Clawd 兴奋轻跳呼应，左上方 -14° 弹出第一组波普贴纸大字 TRY ME! 并保留至句尾；72.302s 底鼓小 Clawd 下蹲蓄力，随后沿高抛物线跃向主角头顶（背后 zIndex:5 顺着实时飞行坐标自然生长薄荷青+蛋黄双色手绘虚线拖尾，落地后 0.18s 内顺向收拢）；第二声（72.863s 军鼓+鼓掌）：小 Clawd 四足严丝合缝踩稳主角头顶叠成双层塔（实时咬合主角弹性承重压扁），高举双爪欢呼并爆出短促漫画放射线与星芒，右上方 +14° 弹出第二组 TRY ME!；73.284s / 73.424s 双底鼓一大一小同步弹性共振轻弹；句尾两组大字弹缩收起，小 Clawd 轻巧跳回左侧原位恢复轻晃。底部终端按 D038 采用 ghost 暗淡记录，不改动原人声边界。"
+                }
+              ]
             },
             {
               "id": "L019",
               "startSec": 73.975,
               "endSec": 76.51,
-              "text": "Did you know I can do anything?"
+              "text": "Did you know I can do anything?",
+              "comments": [
+                {
+                  "role": "agent",
+                  "text": "【已验收动画对齐｜2026-11-29｜D040】经 L019LabScroll / L019LabSlash 对比试看选定方案 2 接入主轴：主角与左侧小贝雷帽 Clawd 轻巧偏左让位，舞台右侧弹出扁平极客风 Claude Code `/` 斜杠命令补全菜单（/code → /write → /music → /math → /design → 陶土橙高亮 /anything — Do literally everything）；两个 Clawd 全程保持 normal 黑豆眼，视线高度、身体仰俯角与右爪指向随命令扫描自上而下清晰追随，停在 /anything 尾声切 ^ ^ 笑眼得意亮相。底部终端按 D038 正常 log 打印，不改动原人声边界。"
+                }
+              ]
             },
             {
               "id": "L020",
               "startSec": 76.521,
               "endSec": 80.98,
-              "text": "Just witness this impressive list of my activities:"
+              "text": "Just witness this impressive list of my activities:",
+              "comments": [
+                {
+                  "role": "agent",
+                  "text": "【已验收动画对齐｜2026-11-29｜D040】承接 L019，右侧终端面板无缝切换为 > cat ./activities.md，卡拍依次点亮 [01] Business (ready)（77.349s）、[02] Dancing (groovy)（78.471s）、[03] Throwing a party... (with you!)（79.592s）与底栏 0 limits。两个 Clawd 以 normal 黑豆眼、物理仰俯角与右爪指向高度精准追随每一项切换：Business 仰身后倾（-6.2°）高举斜指右上，Dancing 回正扭身摆臂滑步平指右中，Throwing a party... 前倾俯视指右下后再切 ^ ^ 笑眼双爪高举欢呼；句尾面板收起，双 Clawd 回正迎接 L021 Business!。底部终端按 D038 正常 log 打印，不改动原人声边界。"
+                }
+              ]
             },
             {
               "id": "L021",
@@ -727,6 +745,10 @@
             {
               "role": "agent",
               "text": "【副歌大字范围收束｜2026-11-28｜D038，更新 D037】用户明确除 Try me! 主题句外，副歌其他歌词不在舞台上方做波普大字强调；非主题副歌句（如 L016）回归底部终端正常 log 打印，保证舞台上方留白干净、焦点集中在角色与道具演出。Try me! 主题句保留舞台上方波普贴纸大字与终端 ghost 记录。"
+            },
+            {
+              "role": "agent",
+              "text": "【制作进度同步｜2026-11-29｜D040】已完成 L018（叠罗汉双人接力 + 动态顺轨迹抛物线拖尾）、全段小 Clawd 统一缩尺（width=148, bottom=174）以及 L019–L020（Claude Code `/` 命令菜单 → cat ./activities.md，双 Clawd 黑豆眼与肢体仰俯精准追随）并接入 TryMeVerse1MV（80.980s / 4859 帧 @ 60fps）与 ChorusTryMeLab（81.10s）。下一步推进 L021–L023（Business! / Dancing! / Throwing a party... with you! 四分身派对乐队）。"
             }
           ]
         },

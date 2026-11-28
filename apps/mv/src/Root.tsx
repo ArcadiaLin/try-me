@@ -10,12 +10,14 @@ import { ClawdMotionLabComposition } from "./scenes/ClawdMotionLab";
 import { PreludeLabComposition } from "./scenes/PreludeLab";
 import { ThinkDabLabComposition } from "./scenes/ThinkDabLab";
 import { ChorusTryMeLabComposition } from "./scenes/ChorusTryMeLab";
+import { L019ActivitiesLabCompositions } from "./scenes/L019ActivitiesLab";
 
 export const RemotionRoot: React.FC = () => {
   return (
     <>
       <TryMeVerse1MVComposition />
       <ChorusTryMeLabComposition />
+      <L019ActivitiesLabCompositions />
       <ThinkDabLabComposition />
       <PreludeLabComposition />
       <StageFxLabComposition />

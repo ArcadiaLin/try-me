@@ -2,6 +2,24 @@ import { resolveClawdPose } from "../animation/clawd/blend";
 import { HEY_START_SEC } from "../timeline/hey-wave";
 import type { ClawdRhythmMotion } from "../timeline/verse1";
 import {
+  ChorusActivitiesPerformance,
+  L019_END_SEC,
+  L019_START_SEC,
+  L020_END_SEC,
+  L020_START_SEC,
+  resolveChorusActivitiesActor,
+  resolveChorusActivitiesPlacement,
+} from "./ChorusActivities";
+import {
+  ChorusTryMe2Performance,
+  L018_END_SEC,
+  L018_FIRST_HIT_SEC,
+  L018_STACK_HIT_SEC,
+  L018_START_SEC,
+  resolveChorusTryMe2Actor,
+  resolveChorusTryMe2Placement,
+} from "./ChorusTryMe2";
+import {
   ChorusCoworkPerformance,
   L017_END_SEC,
   L017_MINI_SPAWN_SEC,
@@ -79,8 +97,10 @@ import type {
 } from "./types";
 
 export {
+  ChorusActivitiesPerformance,
   ChorusCoworkPerformance,
   ChorusNeedBoxPerformance,
+  ChorusTryMe2Performance,
   ChorusTryMePerformance,
   ExitTerminalPerformance,
   HeyBubblePerformance,
@@ -96,6 +116,14 @@ export {
   L017_END_SEC,
   L017_MINI_SPAWN_SEC,
   L017_START_SEC,
+  L018_END_SEC,
+  L018_FIRST_HIT_SEC,
+  L018_STACK_HIT_SEC,
+  L018_START_SEC,
+  L019_END_SEC,
+  L019_START_SEC,
+  L020_END_SEC,
+  L020_START_SEC,
   PlayTrumpetPerformance,
   ReadBookPerformance,
   resolvePlayKeyboardActor,
@@ -181,10 +209,18 @@ export function resolveVerse1ClawdPerformance(
     // 64.920s – 67.495s: L016 底边缩回 → 弹回舞台中央并偏左让位 → 右侧波普魔术礼盒开盖展示（</> 贴纸无缝交接给 L017）
     placement = resolveChorusNeedBoxPlacement(sec);
     actor = resolveChorusNeedBoxActor(sec, rhythm, baseActor);
-  } else {
+  } else if (sec < L018_START_SEC) {
     // 67.495s – 71.613s: L017 右侧 Git 文档先慢后狂滚 → 回中迎接 Cowork 控件与人类光标 → 左侧 spawn 第 1 个小 Clawd
     placement = resolveChorusCoworkPlacement(sec);
     actor = resolveChorusCoworkActor(sec, rhythm, baseActor);
+  } else if (sec < L019_START_SEC) {
+    // 71.613s – 73.975s: L018 第二次 Try me!（主角弹跳亮相 → 左侧小 Clawd 抛物线跃上头顶叠罗汉 → 轻巧跳回左侧）
+    placement = resolveChorusTryMe2Placement(sec);
+    actor = resolveChorusTryMe2Actor(sec, rhythm, baseActor);
+  } else {
+    // 73.975s – 80.980s: L019 `/` 斜杠命令万能菜单 → L020 `cat ./activities.md` 活动清单
+    placement = resolveChorusActivitiesPlacement(sec);
+    actor = resolveChorusActivitiesActor(sec, rhythm, baseActor);
   }
 
   // 统一在编排出口生成最终 ClawdPose，确保全片姿态管线唯一

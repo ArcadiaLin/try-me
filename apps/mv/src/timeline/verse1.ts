@@ -35,12 +35,12 @@ export {
 
 export type Verse1PlanId = (typeof VERSE1_RHYTHM.plans)[number]["id"];
 
-/** 截至 L017 Quick to learn & Cowork 结束的完整时长：71.613s (4297 帧 @ 60fps) */
-export const VERSE1_MV_DURATION_SEC = 71.613;
+/** 截至 L020 activities.md 清单结束的完整时长：80.980s (4859 帧 @ 60fps) */
+export const VERSE1_MV_DURATION_SEC = 80.98;
 export const VERSE1_MV_FPS = VIDEO_FPS;
 export const VERSE1_MV_FRAMES = Math.round(
   VERSE1_MV_DURATION_SEC * VERSE1_MV_FPS,
-); // 4297
+); // 4859
 
 export interface Verse1EventMeta {
   id: string;
@@ -192,6 +192,27 @@ export const VERSE1_EVENTS: readonly Verse1EventMeta[] = [
     endSec: 71.613,
     lyric: "I'm quick to learn and I can work with people in a team",
     summary: "L016 </> 贴纸在右侧放大为 Git 文档窗口（先慢看后狂滚）→ Clawd 回中 → Cowork 控件与人类光标点击协作 → 左侧 spawn 小 Clawd 捧任务书看向主角并收到背面随拍轻晃",
+  },
+  {
+    id: "L018",
+    startSec: 71.613,
+    endSec: 73.975,
+    lyric: "Try me! Try me!",
+    summary: "第一声主角中央弹跳高举右爪亮相 + 小 Clawd 齐跳呼应 → 小 Clawd 抛物线跃上主角头顶叠罗汉高举双爪（双底鼓共振）+ 两组对称 TRY ME! 大字 → 句尾跳回左侧",
+  },
+  {
+    id: "L019",
+    startSec: 73.975,
+    endSec: 76.51,
+    lyric: "Did you know I can do anything?",
+    summary: "主角与左侧小 Clawd 轻巧偏左让位，右侧弹出 Claude Code `/` 斜杠命令补全菜单并高速扫过各项停在高亮 /anything",
+  },
+  {
+    id: "L020",
+    startSec: 76.521,
+    endSec: 80.98,
+    lyric: "Just witness this impressive list of my activities:",
+    summary: "右侧面板切换为 `cat ./activities.md`，卡拍逐行亮出 [01] Business / [02] Dancing / [03] Throwing a party... 衔接 L021",
   },
 ] as const;
 

@@ -11,7 +11,7 @@ const POP_FONT =
 /** 舞台台面上沿 Y 坐标（1280×720 设计坐标） */
 const STAGE_TOP_Y = 528;
 
-interface PopLetterSpec {
+export interface PopLetterSpec {
   ch: string;
   fill: string;
   rot: number;
@@ -43,7 +43,7 @@ const SECOND_TRY_ME_LETTERS: readonly PopLetterSpec[] = [
 ];
 
 /** 手绘四角星芒路径 */
-function fourPointStarPath(r: number): string {
+export function fourPointStarPath(r: number): string {
   const inner = r * 0.28;
   return `M 0 ${-r} Q ${inner * 0.45} ${-inner * 0.45} ${r} 0 Q ${inner * 0.45} ${inner * 0.45} 0 ${r} Q ${-inner * 0.45} ${inner * 0.45} ${-r} 0 Q ${-inner * 0.45} ${-inner * 0.45} 0 ${-r} Z`;
 }
@@ -62,7 +62,7 @@ function snapPopScale(elapsed: number, dur = 0.16): number {
   return 1.16 - 0.16 * (1 - (1 - u) ** 2);
 }
 
-interface PopPhraseProps {
+export interface PopPhraseProps {
   letters: readonly PopLetterSpec[];
   cx: number;
   cy: number;
@@ -79,7 +79,7 @@ interface PopPhraseProps {
 /**
  * 单组波普卡通大字：双层贴纸描边（外茄紫深墨 + 内暖奶油）+ 硬偏移投影 + 短促漫画点缀
  */
-const PopLyricPhrase: React.FC<PopPhraseProps> = ({
+export const PopLyricPhrase: React.FC<PopPhraseProps> = ({
   letters,
   cx,
   cy,

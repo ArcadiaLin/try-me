@@ -1,5 +1,15 @@
 # 推进计划
 
+### 副歌 L018 叠罗汉、小 Clawd 缩尺与 L019–L020 `/` 命令清单验收（2026-11-29，D040）
+
+- 已完成 `L018`（`71.613s–73.975s`）与 `L019–L020`（`73.975s–80.980s`）动画实现及全段小 Clawd 缩尺对齐并获用户验收：
+  - **`L018` 叠罗汉双人接力（`ChorusTryMe2.tsx`）**：无缝接管 L017 留驻的戴薄荷贝雷帽小 Clawd；第一声（`71.742s`）主角中央弹跳亮相 + 小 Clawd 齐跳呼应 + 左上 `-14°` `TRY ME!`；`72.302s` 小 Clawd 下蹲蓄力抛物线跃向主角头顶（背后 `zIndex: 5` 顺轨迹实时生长双色手绘虚线拖尾）；第二声（`72.863s`）精准踩顶叠罗汉（实时咬合主角承重压扁）+ 右上 `+14°` `TRY ME!` + 头顶短促放射线与星芒；双底鼓共振轻弹，句尾轻巧跳回左侧原位。
+  - **小 Clawd 尺寸统一收小**：全段统一采用 `MINI_CLAWD_WIDTH = 148` 与 `MINI_CLAWD_BOTTOM = 174`（脚底与主角齐平，为 L023 四分身同台留空间），同步校准 `L017` 胸前任务书与 `L018` 叠罗汉落顶坐标。
+  - **`L019–L020` `/` 命令与 `activities.md`（`ChorusActivities.tsx`）**：经独立对比样片 `L019LabScroll` / `L019LabSlash`（保留于 `L019ActivitiesLab.tsx`）选定方案 2 接入主轴；右侧弹出扁平 Claude Code `/` 命令菜单扫至 `/anything`，随后切为 `cat ./activities.md` 逐拍亮出 `[01] Business / [02] Dancing / [03] Throwing a party...`；两个 Clawd 以 `normal` 黑豆眼、物理仰俯角与右爪指向高度精准追随每一项，Dancing 加入轻快扭身摆臂滑步，Party 尾声切 `^ ^` 笑眼双爪欢呼。
+- 已接入 `TryMeVerse1MV`（延长至 `80.980s` / `4859` 帧 @ 60fps，底部终端追加 `L018` `ghost` 及 `L019`/`L020` `log`）与 `ChorusTryMeLab`（延长至 `81.10s`，连看 L014 尾 → L020），并已反向对齐至 `docs/script.md`、`docs/decisions.md`（D040）与工作台备注。
+- 已验证：`npm run lint`（含 TypeScript 类型检查）、`npm run check:repo`、13 项单测、关键静帧（`out/lab-stills/l018-*.png`、`mini148-*.png`、`l020-*.png`）目视检查与用户 Studio 带音频试看验收通过。
+- 下一步：推进 `L021`（`Business!`）、`L022`（`Dancing!`）与 `L023`（`Throwing a party... with you!`，再 spawn 3 个不同帽子与左胸工牌的小 Clawd 组成 4 分身乐队）。
+
 ### 副歌 L017 Quick to learn 文档狂滚与 Cowork 首个小 Clawd 验收（2026-11-28，D039）
 
 - 已完成 `L017`（`67.495s–71.613s`）动画实现并获用户验收：
