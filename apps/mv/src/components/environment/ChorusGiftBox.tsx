@@ -242,14 +242,19 @@ export const ChorusGiftBox: React.FC<ChorusGiftBoxProps> = ({
               sec < boxOpenSec + item.delay
                 ? 0
                 : snapPopScale(itemSince, 0.2);
+            // code (</>) 贴纸牌留在半空无缝交接给 L017 放大为 Git 文档窗口；灯泡与音符正常钻回礼盒收起
             const popOut =
-              sec >= boxCloseSec
-                ? 1 - smoothStep(sec, boxCloseSec, boxCloseSec + 0.11)
-                : 1;
+              item.id === "code"
+                ? sec >= boxCloseSec + 0.21
+                  ? 0
+                  : 1
+                : sec >= boxCloseSec
+                  ? 1 - smoothStep(sec, boxCloseSec, boxCloseSec + 0.11)
+                  : 1;
             const prog = popIn * popOut;
             if (prog <= 0.02) return null;
 
-            const settle = smoothStep(itemSince, 0.18, 0.28) * popOut;
+            const settle = smoothStep(itemSince, 0.18, 0.28) * (item.id === "code" ? 1 - smoothStep(sec, boxCloseSec + 0.06, boxCloseSec + 0.2) : popOut);
             const bobY =
               Math.sin(Math.max(0, itemSince) * Math.PI * 4.4 + item.phase) *
                 5.5 *

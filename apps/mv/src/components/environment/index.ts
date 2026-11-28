@@ -1,4 +1,10 @@
 export {
+  ChorusCoworkPanel,
+  ChorusQuickLearnDocs,
+  type ChorusCoworkPanelProps,
+  type ChorusQuickLearnDocsProps,
+} from "./ChorusCoworkStage";
+export {
   ChorusGiftBox,
   type ChorusGiftBoxProps,
 } from "./ChorusGiftBox";

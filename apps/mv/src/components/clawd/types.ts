@@ -94,6 +94,9 @@ export interface ClawdPose {
   sweatDropsProgress: number | null;
 }
 
+/** Cowork / 多 agent 小 Clawd 专属波普小帽样式 */
+export type ClawdAgentHat = "none" | "beret" | "cap" | "bucket" | "tophat";
+
 export interface ClawdProps {
   /** 渲染宽度（像素），高度按比例自动计算 */
   width?: number;
@@ -116,8 +119,12 @@ export interface ClawdProps {
   outfit?: ClawdOutfit;
   /** 手持或场景道具（无 / 端咖啡 / 捧书阅读 / 杂耍抛球 / DJ 打碟台 / 铜管小号 / 身前小合成器键盘） */
   prop?: ClawdProp;
-  /** L009–L010 中学生白反光眼镜进出场进度 (0 ~ 2) */
+  /** L009–L010 / L017 白反光眼镜进出场进度 (0 ~ 2) */
   glassesProgress?: number;
+  /** Cowork / 多 agent 场景下小 Clawd 左胸迷你抽象工号牌（true 使用默认薄荷青，也可传色值），随躯干同步位移动画 */
+  agentBadge?: boolean | string;
+  /** Cowork / 多 agent 场景下小 Clawd 佩戴的波普小帽（随躯干同步位移动画） */
+  agentHat?: ClawdAgentHat;
   /** L009–L010 书本进出场进度 (0 ~ 2) */
   bookProgress?: number;
   /** L011 小号吹奏全流程进度 (0 ~ 1) */

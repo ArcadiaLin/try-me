@@ -35,12 +35,12 @@ export {
 
 export type Verse1PlanId = (typeof VERSE1_RHYTHM.plans)[number]["id"];
 
-/** 截至 L016 副歌波普魔术礼盒段结束的完整时长：67.495s (4050 帧 @ 60fps) */
-export const VERSE1_MV_DURATION_SEC = 67.495;
+/** 截至 L017 Quick to learn & Cowork 结束的完整时长：71.613s (4297 帧 @ 60fps) */
+export const VERSE1_MV_DURATION_SEC = 71.613;
 export const VERSE1_MV_FPS = VIDEO_FPS;
 export const VERSE1_MV_FRAMES = Math.round(
   VERSE1_MV_DURATION_SEC * VERSE1_MV_FPS,
-); // 4050
+); // 4297
 
 export interface Verse1EventMeta {
   id: string;
@@ -184,7 +184,14 @@ export const VERSE1_EVENTS: readonly Verse1EventMeta[] = [
     startSec: 64.982,
     endSec: 67.205,
     lyric: "'Cause I bet I got what you really need",
-    summary: "底边缩回 → 弹回舞台中央并偏左让位 → 右侧弹出波普魔术礼盒，66.134s 重拍弹开跃出 </> / 灯泡 / 音符 → 句尾收起回中",
+    summary: "底边缩回 → 弹回舞台中央并偏左让位 → 右侧弹出波普魔术礼盒，66.134s 重拍弹开跃出 </> / 灯泡 / 音符（</> 无缝交接给 L017）",
+  },
+  {
+    id: "L017",
+    startSec: 67.495,
+    endSec: 71.613,
+    lyric: "I'm quick to learn and I can work with people in a team",
+    summary: "L016 </> 贴纸在右侧放大为 Git 文档窗口（先慢看后狂滚）→ Clawd 回中 → Cowork 控件与人类光标点击协作 → 左侧 spawn 小 Clawd 捧任务书看向主角并收到背面随拍轻晃",
   },
 ] as const;
 

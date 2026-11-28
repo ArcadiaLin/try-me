@@ -2,6 +2,14 @@ import { resolveClawdPose } from "../animation/clawd/blend";
 import { HEY_START_SEC } from "../timeline/hey-wave";
 import type { ClawdRhythmMotion } from "../timeline/verse1";
 import {
+  ChorusCoworkPerformance,
+  L017_END_SEC,
+  L017_MINI_SPAWN_SEC,
+  L017_START_SEC,
+  resolveChorusCoworkActor,
+  resolveChorusCoworkPlacement,
+} from "./ChorusCowork";
+import {
   ChorusNeedBoxPerformance,
   L016_BOX_OPEN_SEC,
   L016_END_SEC,
@@ -71,6 +79,7 @@ import type {
 } from "./types";
 
 export {
+  ChorusCoworkPerformance,
   ChorusNeedBoxPerformance,
   ChorusTryMePerformance,
   ExitTerminalPerformance,
@@ -84,6 +93,9 @@ export {
   L016_STAGE_END_SEC,
   L016_START_SEC,
   L016_TRANSITION_START_SEC,
+  L017_END_SEC,
+  L017_MINI_SPAWN_SEC,
+  L017_START_SEC,
   PlayTrumpetPerformance,
   ReadBookPerformance,
   resolvePlayKeyboardActor,
@@ -165,10 +177,14 @@ export function resolveVerse1ClawdPerformance(
     // 62.689s – 64.920s: L015 首次副歌开场（超快速缩回终端 → 屏幕右下角近景探头 → 视频底边 3/4 宽度扒窗钻出）
     placement = resolveChorusTryMePlacement(sec);
     actor = resolveChorusTryMeActor(sec, rhythm, baseActor);
-  } else {
-    // 64.920s – 67.495s: L016 底边缩回 → 弹回舞台中央并偏左让位 → 右侧波普魔术礼盒开盖展示 → 回中迎接 L017
+  } else if (sec < L017_START_SEC) {
+    // 64.920s – 67.495s: L016 底边缩回 → 弹回舞台中央并偏左让位 → 右侧波普魔术礼盒开盖展示（</> 贴纸无缝交接给 L017）
     placement = resolveChorusNeedBoxPlacement(sec);
     actor = resolveChorusNeedBoxActor(sec, rhythm, baseActor);
+  } else {
+    // 67.495s – 71.613s: L017 右侧 Git 文档先慢后狂滚 → 回中迎接 Cowork 控件与人类光标 → 左侧 spawn 第 1 个小 Clawd
+    placement = resolveChorusCoworkPlacement(sec);
+    actor = resolveChorusCoworkActor(sec, rhythm, baseActor);
   }
 
   // 统一在编排出口生成最终 ClawdPose，确保全片姿态管线唯一

@@ -2,6 +2,7 @@ import React from "react";
 import { useCurrentFrame, useVideoConfig } from "remotion";
 import { resolveClawdPose } from "../../animation/clawd/blend";
 import { clamp01 } from "../../animation/clawd/motion-style";
+import { POP_PALETTE } from "../../styles/palette";
 import {
   BookProp,
   CoffeeProp,
@@ -33,6 +34,8 @@ export const Clawd: React.FC<ClawdProps> = ({
   outfit = "none",
   prop = "none",
   glassesProgress = 0,
+  agentBadge,
+  agentHat = "none",
   bookProgress,
   trumpetProgress,
   keyboardState,
@@ -97,6 +100,65 @@ export const Clawd: React.FC<ClawdProps> = ({
           outlineWidth={outlineWidth}
         />
 
+        {/* Cowork / 多 agent 小 Clawd 左胸迷你抽象工号牌（无具体数字，随躯干同步位移动画） */}
+        {agentBadge && (
+          <g
+            transform={`translate(${pose.bodyOffsetX}, ${pose.bodyOffsetY}) rotate(${pose.torsoTiltDeg}, ${pose.rotPivotX}, 10)`}
+          >
+            {/* 顶部迷你挂扣 */}
+            <rect
+              x={10.45}
+              y={4.92}
+              width={1.1}
+              height={0.38}
+              rx={0.14}
+              fill={typeof agentBadge === "string" ? agentBadge : POP_PALETTE.mint}
+              stroke={POP_PALETTE.ink}
+              strokeWidth={0.16}
+            />
+            {/* 左胸暖奶油迷你工牌底（画面右侧胸口，小巧不抢视觉） */}
+            <rect
+              x={9.35}
+              y={5.2}
+              width={3.3}
+              height={1.65}
+              rx={0.32}
+              fill={POP_PALETTE.cream}
+              stroke={POP_PALETTE.ink}
+              strokeWidth={0.2}
+              strokeLinejoin="round"
+            />
+            {/* 左侧极简证件小色点 */}
+            <circle
+              cx={10.12}
+              cy={6.02}
+              r={0.34}
+              fill={typeof agentBadge === "string" ? agentBadge : POP_PALETTE.mint}
+            />
+            {/* 右侧两条抽象模糊横线（代替具体数字/文字） */}
+            <line
+              x1={10.75}
+              y1={5.78}
+              x2={12.18}
+              y2={5.78}
+              stroke={POP_PALETTE.ink}
+              strokeWidth={0.24}
+              strokeLinecap="round"
+              opacity={0.78}
+            />
+            <line
+              x1={10.75}
+              y1={6.26}
+              x2={11.78}
+              y2={6.26}
+              stroke={POP_PALETTE.ink}
+              strokeWidth={0.22}
+              strokeLinecap="round"
+              opacity={0.55}
+            />
+          </g>
+        )}
+
         {/* 3–4 层：眼睛、视线、眨眼与嘴部表情 */}
         <ClawdFace
           pose={pose}
@@ -112,8 +174,12 @@ export const Clawd: React.FC<ClawdProps> = ({
           timeSec={timeSec}
         />
 
-        {/* L009–L010 中学生白反光眼镜 */}
-        <GlassesOutfit pose={pose} glassesProgress={glassesProgress} />
+        {/* L009–L010 / L017 白反光眼镜（同步 lookOffset 随眼神自然移动） */}
+        <GlassesOutfit
+          pose={pose}
+          glassesProgress={glassesProgress}
+          lookOffset={lookOffset}
+        />
 
         {/* 5 层：头饰、胡须、单片镜与项链配件 */}
         <ClawdOutfitLayer
@@ -122,6 +188,53 @@ export const Clawd: React.FC<ClawdProps> = ({
           pose={pose}
           timeSec={timeSec}
         />
+
+        {/* Cowork / 多 agent 小 Clawd 专属波普小帽（随躯干同步位移动画） */}
+        {agentHat === "beret" && (
+          <g
+            transform={`translate(${pose.bodyOffsetX}, ${pose.bodyOffsetY}) rotate(${pose.torsoTiltDeg}, ${pose.rotPivotX}, 10)`}
+          >
+            {/* 微斜戴在头顶的薄荷汽水青小贝雷帽 */}
+            <g transform="translate(8.1, -0.05) rotate(-8)">
+              {/* 顶部俏皮小顶揪 */}
+              <path
+                d="M -0.15 -2.25 Q 0.25 -3.15 0.95 -2.95"
+                fill="none"
+                stroke={POP_PALETTE.ink}
+                strokeWidth={0.48}
+                strokeLinecap="round"
+              />
+              {/* 贝雷帽蓬松扁圆帽冠 */}
+              <path
+                d="M -4.2 -0.35 C -4.65 -1.95, -2.2 -2.6, 0.35 -2.45 C 2.95 -2.3, 4.95 -1.5, 4.35 -0.25 C 3.95 0.38, -3.75 0.38, -4.2 -0.35 Z"
+                fill={POP_PALETTE.mint}
+                stroke={POP_PALETTE.ink}
+                strokeWidth={0.34}
+                strokeLinejoin="round"
+              />
+              {/* 帽沿底部深色小压边 */}
+              <rect
+                x={-3.55}
+                y={-0.38}
+                width={7.1}
+                height={0.52}
+                rx={0.24}
+                fill={POP_PALETTE.mintDeep}
+                stroke={POP_PALETTE.ink}
+                strokeWidth={0.26}
+              />
+              {/* 暖奶油塑料质感高光短弧 */}
+              <path
+                d="M -2.3 -1.65 Q -0.7 -2.1 1.15 -1.85"
+                fill="none"
+                stroke={POP_PALETTE.creamLight}
+                strokeWidth={0.32}
+                strokeLinecap="round"
+                opacity={0.85}
+              />
+            </g>
+          </g>
+        )}
 
         {/* 6 层：手持与近身道具 */}
         {prop === "coffee" && (

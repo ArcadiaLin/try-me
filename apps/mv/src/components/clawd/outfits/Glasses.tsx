@@ -11,17 +11,22 @@ export interface GlassesOutfitProps {
    * - 1 -> 2：从右侧快速旋出离开画面
    */
   glassesProgress: number;
+  /** 可选视线偏移（与 ClawdFace 1:1 同步，让眼镜随眼神自然移动） */
+  lookOffset?: { x: number; y: number };
 }
 
 /**
- * L009–L010 中学生白反光眼镜（左进右出，白色镜片遮住黑眼，深色外框清晰）
+ * L009–L010 / L017 白反光眼镜（左进右出，白色镜片遮住黑眼，深色外框清晰）
  */
 export const GlassesOutfit: React.FC<GlassesOutfitProps> = ({
   pose,
   glassesProgress,
+  lookOffset,
 }) => {
   if (glassesProgress <= 0.01 || glassesProgress >= 1.99) return null;
   const { bodyOffsetX, bodyOffsetY, torsoTiltDeg } = pose;
+  const lookX = lookOffset?.x ?? 0;
+  const lookY = lookOffset?.y ?? 0;
 
   let dx = 0;
   let dy = 0;
@@ -46,8 +51,8 @@ export const GlassesOutfit: React.FC<GlassesOutfitProps> = ({
 
   return (
     <g
-      transform={`translate(${bodyOffsetX + dx}, ${
-        bodyOffsetY + dy
+      transform={`translate(${bodyOffsetX + dx + lookX}, ${
+        bodyOffsetY + dy + lookY
       }) rotate(${torsoTiltDeg + rot}, 8, 2.8)`}
       opacity={opacity}
     >

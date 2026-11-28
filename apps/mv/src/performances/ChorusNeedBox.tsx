@@ -105,10 +105,9 @@ export function resolveChorusNeedBoxPlacement(sec: number): ClawdStagePlacement 
     };
   }
 
-  // 4. 轻巧滑向左侧展示位 -> 展示礼盒 -> 句尾滑回舞台中央迎接 L017
+  // 4. 轻巧滑向左侧展示位 -> 展示礼盒 -> 句尾留在左侧，无缝衔接 L017 看右侧放大展开的 Git 文档窗口
   const slideOut = smoothStep(sec, 65.4, 65.62);
-  const slideBack = smoothStep(sec, 67.04, 67.32);
-  const x = PRESENT_CLAWD_X * slideOut * (1 - slideBack);
+  const x = PRESENT_CLAWD_X * slideOut;
 
   // 开盖瞬间（66.134s）小幅轻跃一下增加喜感
   const openHopT = clamp01((sec - L016_BOX_OPEN_SEC) / 0.16);
