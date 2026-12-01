@@ -43,8 +43,10 @@ export const L023_START_SEC = 85.46;
 export const L023_VOCAL_SEC = 85.531;
 /** 右上角终端执行 `/team` 回车炸出 3 只小 Clawd 的精确拍点（底鼓 85.760s） */
 export const L023_TEAM_BURST_SEC = 85.76;
-export const L023_WITH_YOU_PROMPT_SEC = 87.85;
-export const L023_ALLOW_CLICK_SEC = 88.564; // 军鼓+鼓掌重拍
+/** 同一终端展开 `with you!` 人类审批选项卡时刻（3 只小 Clawd 落地后） */
+export const L023_WITH_YOU_PROMPT_SEC = 87.3;
+/** 选项卡鼠标点击 + Clawd 双爪高举爆发时刻（对齐 "you" 爆发音 1:28.00 = 88.000s） */
+export const L023_ALLOW_CLICK_SEC = 88.0;
 export const L023_END_SEC = 90.25;
 
 /** 复用前奏合成器双小节 32-slot 键位循环，驱动小 Clawd #1 弹奏 SYNTH_013 (81.277s) & SYNTH_014 (85.762s) */
@@ -312,17 +314,14 @@ export function resolveChorusShowcaseActor(
     (1 - smoothStep(sec, 89.85, L023_END_SEC));
   const partyWave = Math.sin((sec - L023_START_SEC) * Math.PI * 5.2);
 
-  // 先看右上角 /team 终端炸出 3 只小 Clawd → 扫看落地的乐队伙伴 → 再看右上角 with you! 审批框 → 点击后面向观众欢呼
+  // 先看右上角 /team 终端炸出 3 只小 Clawd → 短暂扫看落地的乐队伙伴 → 再看右上角 with you! 审批框 → 87.50s 点击瞬间面向观众双爪高举欢呼
   let lookX = 0;
   let lookY = -0.05;
   if (teamLook > 0.05) {
     lookX = 0.56 * teamLook;
     lookY = -0.44 * teamLook;
-  } else if (sec < 87.1) {
-    lookX = -0.38;
-    lookY = 0.08;
   } else if (sec < L023_WITH_YOU_PROMPT_SEC) {
-    lookX = 0.42;
+    lookX = -0.32;
     lookY = 0.06;
   } else if (promptLook > 0.05) {
     lookX = 0.58 * promptLook;
