@@ -1,18 +1,25 @@
 import React from "react";
-import { AbsoluteFill, interpolate } from "remotion";
+import { interpolate } from "remotion";
 import { resolveClawdPose } from "../animation/clawd/blend";
-import { clamp01, smoothStep } from "../animation/clawd/motion-style";
-import { Clawd } from "../components/clawd/Clawd";
+import {
+  CLAMP,
+  clamp01,
+  pulseSin,
+  smoothStep,
+  snapPop,
+} from "../animation/clawd/motion-style";
+import {
+  MINI_CLAWD_ROSTER,
+  MiniClawdSlot,
+} from "../components/clawd/MiniClawdSquad";
 import type { ClawdPose } from "../components/clawd/types";
-import { CLAWD_TERRACOTTA, POP_PALETTE } from "../styles/palette";
+import {
+  CLAWD_TERRACOTTA,
+  POP_PALETTE,
+  TERMINAL_MONO_FONT as MONO_FONT,
+} from "../styles/palette";
 import type { ClawdRhythmMotion, StageKeyboardState } from "../timeline/verse1";
-import { MINI_CLAWD_BOTTOM, MINI_CLAWD_WIDTH } from "./ChorusCowork";
 import type { ClawdActorState, ClawdStagePlacement } from "./types";
-
-const CLAMP = { extrapolateLeft: "clamp", extrapolateRight: "clamp" } as const;
-
-const MONO_FONT =
-  '"Cascadia Mono", "JetBrains Mono", Consolas, "Yu Gothic UI", "Microsoft YaHei", monospace';
 
 /**
  * L021–L023 活动逐项展示与多 Agent 派对高潮（80.820s → 90.250s）：
@@ -111,18 +118,6 @@ function samplePostChorusKeyboard(sec: number): StageKeyboardState {
     trayUnfold: unfold * slideOut,
     zones,
   };
-}
-
-function pulseSin(sec: number, start: number, dur: number): number {
-  if (sec < start || sec > start + dur) return 0;
-  return Math.sin(((sec - start) / dur) * Math.PI);
-}
-
-function snapPop(t: number): number {
-  const c = clamp01(t);
-  if (c <= 0) return 0;
-  if (c >= 1) return 1;
-  return 1 + Math.sin(c * Math.PI) * 0.18 * (1 - c * 0.4) - (1 - c) ** 3;
 }
 
 /**
@@ -1709,16 +1704,14 @@ export const ChorusShowcasePerformance: React.FC<
   const allowCheer = sec >= L023_ALLOW_CLICK_SEC;
 
   const renderPartyMember = (spec: {
-    id: string;
+    rosterIndex: 1 | 2 | 3;
     spawnSec: number;
     flightDur: number;
-    homeX: number;
     arcLift: number;
     spinDeg: number;
-    hat: "cap" | "bucket" | "tophat";
-    badgeColor: string;
     role: "groove" | "chill" | "hype";
   }) => {
+    const member = MINI_CLAWD_ROSTER[spec.rosterIndex];
     if (sec < spec.spawnSec) return null;
 
     // 起点：右上角 /team 终端底边下方（相对舞台中线 640 为 +384，相对脚底 546 为 -295，避免向上撞到顶部导航栏）
@@ -1728,7 +1721,7 @@ export const ChorusShowcasePerformance: React.FC<
     const landed = flightT >= 1;
 
     // 水平匀速飞向目标位，垂直走带初速上抛的重力抛物线；落地后常驻舞台不退场
-    const x = startX + (spec.homeX - startX) * flightT;
+    const x = startX + (member.partyX - startX) * flightT;
     const flightY =
       startY * (1 - flightT * flightT) -
       Math.sin(flightT * Math.PI) * spec.arcLift;
@@ -1824,36 +1817,22 @@ export const ChorusShowcasePerformance: React.FC<
           : "normal";
 
     return (
-      <AbsoluteFill
-        key={spec.id}
-        style={{
-          zIndex: landed ? 5 : 11,
-          opacity: clamp01(flightT * 6),
-          pointerEvents: "none",
-        }}
-      >
-        <div
-          style={{
-            position: "absolute",
-            left: "50%",
-            bottom: MINI_CLAWD_BOTTOM,
-            transform: `translateX(-50%) translateX(${x}px) translateY(${y}px) rotate(${airRot}deg) scale(${scaleX}, ${scaleY})`,
-            transformOrigin: landed ? "bottom center" : "center center",
-          }}
-        >
-          <Clawd
-            width={MINI_CLAWD_WIDTH}
-            pose={pose}
-            action="idle"
-            eyes={memberEyes}
-            prop="none"
-            agentBadge={spec.badgeColor}
-            agentHat={spec.hat}
-            lookOffset={{ x: allowCheer ? 0 : spec.homeX < 0 ? 0.3 : -0.3, y: -0.08 }}
-            rhythm={rhythm}
-          />
-        </div>
-      </AbsoluteFill>
+      <MiniClawdSlot
+        key={member.id}
+        member={member}
+        x={x}
+        y={y}
+        scaleX={scaleX}
+        scaleY={scaleY}
+        rotateDeg={airRot}
+        transformOrigin={landed ? "bottom center" : "center center"}
+        zIndex={landed ? 5 : 11}
+        opacity={clamp01(flightT * 6)}
+        pose={pose}
+        eyes={memberEyes}
+        lookOffset={{ x: allowCheer ? 0 : member.isLeftGroup ? 0.3 : -0.3, y: -0.08 }}
+        rhythm={rhythm}
+      />
     );
   };
 
@@ -1877,64 +1856,41 @@ export const ChorusShowcasePerformance: React.FC<
 
       {/* 小 Clawd #1（薄荷贝雷帽，左侧弹奏迷你 3D 电子琴伴奏） */}
       {sec >= L021_START_SEC && (
-        <AbsoluteFill style={{ zIndex: 5, pointerEvents: "none" }}>
-          <div
-            style={{
-              position: "absolute",
-              left: "50%",
-              bottom: MINI_CLAWD_BOTTOM,
-              transform: `translateX(-50%) translateX(${mini1X}px)`,
-              transformOrigin: "bottom center",
-            }}
-          >
-            <Clawd
-              width={MINI_CLAWD_WIDTH}
-              action="idle"
-              eyes={mini1Happy ? "happy" : "normal"}
-              prop="keyboard"
-              keyboardState={keyboardState}
-              beatPulse={z2 * 0.14}
-              agentBadge={POP_PALETTE.mint}
-              agentHat="beret"
-              lookOffset={{ x: mini1LookX, y: 0.2 }}
-              rhythm={rhythm}
-            />
-          </div>
-        </AbsoluteFill>
+        <MiniClawdSlot
+          member={MINI_CLAWD_ROSTER[0]}
+          x={mini1X}
+          eyes={mini1Happy ? "happy" : "normal"}
+          prop="keyboard"
+          keyboardState={keyboardState}
+          beatPulse={z2 * 0.14}
+          lookOffset={{ x: mini1LookX, y: 0.2 }}
+          rhythm={rhythm}
+        />
       )}
 
       {/* L023 从右上角 /team 终端底边炸出、高抛空翻 360° 并掉到指定位置的 3 只小 Clawd */}
       {renderPartyMember({
-        id: "mini-2-cap",
+        rosterIndex: 1,
         spawnSec: L023_TEAM_BURST_SEC,
         flightDur: 0.62,
-        homeX: -215,
         arcLift: 165,
         spinDeg: -360,
-        hat: "cap",
-        badgeColor: POP_PALETTE.yellow,
         role: "groove",
       })}
       {renderPartyMember({
-        id: "mini-3-bucket",
+        rosterIndex: 2,
         spawnSec: L023_TEAM_BURST_SEC + 0.06,
         flightDur: 0.52,
-        homeX: 215,
         arcLift: 125,
         spinDeg: -360,
-        hat: "bucket",
-        badgeColor: POP_PALETTE.pink,
         role: "chill",
       })}
       {renderPartyMember({
-        id: "mini-4-tophat",
+        rosterIndex: 3,
         spawnSec: L023_TEAM_BURST_SEC + 0.11,
         flightDur: 0.46,
-        homeX: 385,
         arcLift: 98,
         spinDeg: 360,
-        hat: "tophat",
-        badgeColor: POP_PALETTE.cream,
         role: "hype",
       })}
     </>

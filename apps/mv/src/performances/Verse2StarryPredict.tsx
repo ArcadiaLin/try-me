@@ -1,18 +1,31 @@
 import React from "react";
 import { AbsoluteFill, interpolate } from "remotion";
 import { resolveClawdPose } from "../animation/clawd/blend";
-import { clamp01, smoothStep } from "../animation/clawd/motion-style";
-import { Clawd } from "../components/clawd/Clawd";
+import {
+  CLAMP,
+  clamp01,
+  pulseSin,
+  sampleReachBehindToFront,
+  sampleWindow,
+  smoothStep,
+  snapPop,
+} from "../animation/clawd/motion-style";
+import {
+  MINI_CLAWD_ROSTER,
+  MINI_CLAWD_STANDARD_BOTTOM,
+  MiniClawdSlot,
+} from "../components/clawd/MiniClawdSquad";
 import type { ClawdEyes, ClawdPose } from "../components/clawd/types";
-import { CLAWD_TERRACOTTA, POP_PALETTE } from "../styles/palette";
+import {
+  HangingRig,
+  PopSparkleBurst,
+  PopSpeechBubble,
+  PopStar4,
+  TerminalCard,
+} from "../components/stage";
+import { POP_PALETTE, TERMINAL_MONO_FONT } from "../styles/palette";
 import type { ClawdRhythmMotion } from "../timeline/verse1";
-import { MINI_CLAWD_BOTTOM, MINI_CLAWD_WIDTH } from "./ChorusCowork";
 import type { ClawdActorState, ClawdStagePlacement } from "./types";
-
-const CLAMP = { extrapolateLeft: "clamp", extrapolateRight: "clamp" } as const;
-
-const MONO_FONT =
-  '"Cascadia Mono", "JetBrains Mono", Consolas, "Yu Gothic UI", "Microsoft YaHei", monospace';
 
 /**
  * 第二段主歌开篇 L024–L027（90.250s → 108.030s）：
@@ -43,73 +56,6 @@ export const L027_START_SEC = 103.724;
 /** L027 `predictable` 落槽命中重拍（军鼓+鼓掌 105.386s） */
 export const L027_PREDICT_HIT_SEC = 105.386;
 export const L027_END_SEC = 108.03;
-
-function pulseSin(sec: number, start: number, dur: number): number {
-  if (sec < start || sec > start + dur) return 0;
-  return Math.sin(((sec - start) / dur) * Math.PI);
-}
-
-function snapPop(t: number): number {
-  const c = clamp01(t);
-  if (c <= 0) return 0;
-  if (c >= 1) return 1;
-  return 1 + Math.sin(c * Math.PI) * 0.16 * (1 - c * 0.4) - (1 - c) ** 3;
-}
-
-/** 4 只常驻小 Clawd 的基础身份、派对原位 (L023 末尾) 与 L024+ 课堂坐凳位（靠舞台两侧，#2/#3 紧靠 #1/#4 后排且高度略微错开） */
-const MINI_BAND_SPECS: readonly {
-  id: string;
-  partyX: number;
-  seatX: number;
-  seatBottom: number;
-  seatScale: number;
-  seatZIndex: number;
-  hat: "beret" | "cap" | "bucket" | "tophat";
-  badgeColor: string;
-  isStarGazer?: boolean;
-}[] = [
-  {
-    id: "v2-mini-1-beret",
-    partyX: -388,
-    seatX: -444,
-    seatBottom: MINI_CLAWD_BOTTOM + 12,
-    seatScale: 0.94,
-    seatZIndex: 6,
-    hat: "beret",
-    badgeColor: POP_PALETTE.mint,
-  },
-  {
-    id: "v2-mini-2-cap",
-    partyX: -215,
-    seatX: -384,
-    seatBottom: MINI_CLAWD_BOTTOM + 20,
-    seatScale: 0.89,
-    seatZIndex: 4,
-    hat: "cap",
-    badgeColor: POP_PALETTE.yellow,
-  },
-  {
-    id: "v2-mini-3-bucket",
-    partyX: 215,
-    seatX: 384,
-    seatBottom: MINI_CLAWD_BOTTOM + 20,
-    seatScale: 0.89,
-    seatZIndex: 4,
-    hat: "bucket",
-    badgeColor: POP_PALETTE.pink,
-    isStarGazer: true,
-  },
-  {
-    id: "v2-mini-4-tophat",
-    partyX: 385,
-    seatX: 444,
-    seatBottom: MINI_CLAWD_BOTTOM + 12,
-    seatScale: 0.94,
-    seatZIndex: 6,
-    hat: "tophat",
-    badgeColor: POP_PALETTE.cream,
-  },
-];
 
 /**
  * L024–L027 主角舞台定位：
@@ -258,27 +204,33 @@ export function resolveVerse2StarryActor(
 
   // --- L024 聞いてほしいの (90.25s – 94.645s): 左手从背后拿领带放到胸前 → 轻柔环顾 → 右手从背后拿教鞭指黑板 ---
   if (sec < L025_START_SEC) {
-    // 动作 1：左手 90.26s–90.62s 缩入背后（无重叠线）拿领带 → 90.64s–91.04s 带重叠描边移到胸前正中系上 → 91.06s–91.38s 收回
-    const leftBehind =
-      sec < 90.64
-        ? smoothStep(sec, 90.26, 90.58)
-        : 0;
-    const leftFront =
-      sec >= 90.64
-        ? smoothStep(sec, 90.64, 91.02) * (1 - smoothStep(sec, 91.08, 91.38))
-        : 0;
+    // 动作 1：左手背后拿领带（无重叠线）→ 胸前系上（完整边框）→ 收回
+    const leftHandReach = sampleReachBehindToFront(sec, {
+      behindStart: 90.26,
+      behindEnd: 90.58,
+      frontStart: 90.64,
+      frontEnd: 91.02,
+      releaseStart: 91.08,
+      releaseEnd: 91.38,
+      frontX: 6.3,
+      frontY: 4.85,
+    });
 
     // 91.15s–92.45s 轻柔环顾左右两侧坐凳听课的小 Clawd
-    const panLeft =
-      smoothStep(sec, 91.15, 91.62) * (1 - smoothStep(sec, 91.8, 92.15));
-    const panRight =
-      smoothStep(sec, 91.98, 92.45) * (1 - smoothStep(sec, 93.45, 94.4));
+    const panLeft = sampleWindow(sec, 91.15, 91.62, 91.8, 92.15);
+    const panRight = sampleWindow(sec, 91.98, 92.45, 93.45, 94.4);
 
-    // 动作 2：右手 92.30s–92.65s 缩入背后（无重叠线）拿教鞭 → 92.66s 起带完整边框抽出到身前右侧位指粉笔大 Clawd
-    const rightBehind =
-      sec >= 92.3 && sec < 92.66 ? smoothStep(sec, 92.3, 92.62) : 0;
-    const rightFront = sec >= 92.66 ? smoothStep(sec, 92.66, 93.02) : 0;
+    // 动作 2：右手背后拿教鞭 → 抽出到身前右侧位指粉笔大 Clawd
     const rig = samplePointerRig(sec);
+    const rightHandReach = sampleReachBehindToFront(sec, {
+      behindStart: 92.3,
+      behindEnd: 92.62,
+      frontStart: 92.66,
+      frontEnd: 93.02,
+      frontX: rig.frontX,
+      frontY: rig.frontY,
+    });
+    const rightFront = rightHandReach?.front ?? 0;
 
     const gentleLookX = (panRight - panLeft) * 0.78 + rightFront * 0.28;
     const gentleTilt = (panRight - panLeft) * 2.6 + rightFront * 1.4;
@@ -288,24 +240,8 @@ export function resolveVerse2StarryActor(
       ...baseIdle,
       bodyOffsetY: baseIdle.bodyOffsetY * 0.22 + gentleBreath,
       torsoTiltDeg: baseIdle.torsoTiltDeg * 0.18 + gentleTilt,
-      leftHandReach:
-        leftBehind > 0.01 || leftFront > 0.01
-          ? {
-              behind: leftBehind,
-              front: leftFront,
-              frontX: 6.3,
-              frontY: 4.85,
-            }
-          : undefined,
-      rightHandReach:
-        rightBehind > 0.01 || rightFront > 0.01
-          ? {
-              behind: rightBehind,
-              front: rightFront,
-              frontX: rig.frontX,
-              frontY: rig.frontY,
-            }
-          : undefined,
+      leftHandReach,
+      rightHandReach,
     };
 
     return {
@@ -500,67 +436,40 @@ const NaturalMeteorOverlay: React.FC<{ sec: number }> = ({ sec }) => {
 };
 
 /**
- * L024–L026 从舞台顶棚用两根细绳吊下来的墨绿木框黑板（取代夜空大板，画着比小 Clawd 更小的粉笔潦草手绘 Clawd）
+ * L024–L026 从舞台顶棚用两根细绳吊下来的墨绿木框黑板（基于通用 <HangingRig />）
  */
 const HangingChalkboard: React.FC<{ sec: number }> = ({ sec }) => {
   if (sec < L024_START_SEC + 0.02 || sec > L027_START_SEC + 0.05) return null;
 
-  const enterT = smoothStep(sec, L024_START_SEC + 0.06, L024_START_SEC + 0.82);
-  const exitT = 1 - smoothStep(sec, L027_START_SEC - 0.65, L027_START_SEC - 0.05);
-  const vis = enterT * exitT;
+  const vis = sampleWindow(
+    sec,
+    L024_START_SEC + 0.06,
+    L024_START_SEC + 0.82,
+    L027_START_SEC - 0.65,
+    L027_START_SEC - 0.05,
+  );
   if (vis <= 0.01) return null;
 
-  // 从舞台顶棚柔和垂降下来，收起时拉回顶棚
-  const dropY = interpolate(vis, [0, 1], [-440, 0], CLAMP);
-  // 极轻柔的悬挂微摆
   const gentleSwing = Math.sin((sec - L024_START_SEC) * 1.15) * 0.9 * vis;
 
   return (
-    <AbsoluteFill style={{ zIndex: 4, pointerEvents: "none" }}>
-      <svg
-        width={1280}
-        height={720}
-        viewBox="0 0 1280 720"
-        style={{
-          position: "absolute",
-          inset: 0,
-          transform: `translateY(${dropY}px)`,
-          opacity: clamp01(vis * 1.4),
-        }}
-      >
-        <g transform={`rotate(${gentleSwing}, 754, 0)`}>
-          {/* 顶棚垂下的两根细吊绳 + 木框顶部挂环 */}
-          {[658, 850].map((rx) => (
-            <g key={rx}>
-              <line
-                x1={rx}
-                y1={-40}
-                x2={rx}
-                y2={198}
-                stroke="#C9B79C"
-                strokeWidth={3}
-              />
-              <circle
-                cx={rx}
-                cy={198}
-                r={5.5}
-                fill="#8E6842"
-                stroke={POP_PALETTE.ink}
-                strokeWidth={2.4}
-              />
-            </g>
-          ))}
-
-          {/* 黑板硬偏移投影 */}
-          <rect
-            x={596}
-            y={204}
-            width={326}
-            height={218}
-            rx={10}
-            fill={POP_PALETTE.ink}
-            opacity={0.55}
-          />
+    <HangingRig
+      visibility={vis}
+      ropeXs={[658, 850]}
+      attachY={198}
+      swingDeg={gentleSwing}
+      pivotX={754}
+    >
+      {/* 黑板硬偏移投影 */}
+      <rect
+        x={596}
+        y={204}
+        width={326}
+        height={218}
+        rx={10}
+        fill={POP_PALETTE.ink}
+        opacity={0.55}
+      />
 
           {/* 暖木黑板外框 */}
           <rect
@@ -648,7 +557,7 @@ const HangingChalkboard: React.FC<{ sec: number }> = ({ sec }) => {
               fill={POP_PALETTE.yellow}
               fontSize={18}
               fontWeight={700}
-              fontFamily={MONO_FONT}
+              fontFamily={TERMINAL_MONO_FONT}
               transform="rotate(-8, -54, -56)"
             >
               me!
@@ -842,86 +751,24 @@ const HangingChalkboard: React.FC<{ sec: number }> = ({ sec }) => {
             stroke={POP_PALETTE.ink}
             strokeWidth={2}
           />
-        </g>
-      </svg>
-    </AbsoluteFill>
+    </HangingRig>
   );
 };
 
 /**
- * 渲染在小 Clawd 背后的暖木小板凳（不遮挡前身，让小 Clawd 变短的四条小腿自然悬空在凳面前沿）
- */
-const MiniBackStool: React.FC<{ opacity: number }> = ({ opacity }) => {
-  if (opacity <= 0.01) return null;
-  return (
-    <svg
-      width={116}
-      height={46}
-      viewBox="0 0 116 46"
-      style={{
-        position: "absolute",
-        left: "50%",
-        bottom: -2,
-        transform: "translateX(-50%)",
-        opacity,
-        zIndex: 0,
-        pointerEvents: "none",
-      }}
-    >
-      {/* 两条微斜短凳腿（稳稳落到台面上沿） */}
-      <path
-        d="M 28 16 L 18 44 L 28 44 L 37 16 Z"
-        fill="#8E5E32"
-        stroke={POP_PALETTE.ink}
-        strokeWidth={3}
-        strokeLinejoin="round"
-      />
-      <path
-        d="M 88 16 L 98 44 L 88 44 L 79 16 Z"
-        fill="#8E5E32"
-        stroke={POP_PALETTE.ink}
-        strokeWidth={3}
-        strokeLinejoin="round"
-      />
-      {/* 横梁 */}
-      <rect
-        x={28}
-        y={28}
-        width={60}
-        height={6}
-        rx={2}
-        fill="#7D5028"
-        stroke={POP_PALETTE.ink}
-        strokeWidth={2.5}
-      />
-      {/* 稍宽于小 Clawd 下半身的暖木圆凳面（两侧微露凳角，明确看出是坐在背后小凳子上） */}
-      <rect
-        x={10}
-        y={6}
-        width={96}
-        height={13}
-        rx={6}
-        fill="#BF874E"
-        stroke={POP_PALETTE.ink}
-        strokeWidth={3.2}
-      />
-    </svg>
-  );
-};
-
-/**
- * L027 Just so predictable：舞台上方扁平极客终端 Decoder-only Next-Token 预测流与 Softmax Top-3 概率条
- * 严格遵守双视觉语言：终端面板扁平克制，唯独命中锁死的 `predictable` 贴纸块采用波普粗描边爆点
+ * L027 Just so predictable：舞台上方扁平极客终端 Decoder-only Next-Token 预测流与 Softmax Top-3 概率条（基于通用 <TerminalCard />）
  */
 const NextTokenPredictPanel: React.FC<{ sec: number }> = ({ sec }) => {
   if (sec < L027_START_SEC - 0.08 || sec > L027_END_SEC + 0.05) return null;
 
-  const enterT = smoothStep(sec, L027_START_SEC - 0.04, L027_START_SEC + 0.34);
-  const exitT = 1 - smoothStep(sec, L027_END_SEC - 0.42, L027_END_SEC);
-  const vis = enterT * exitT;
+  const vis = sampleWindow(
+    sec,
+    L027_START_SEC - 0.04,
+    L027_START_SEC + 0.34,
+    L027_END_SEC - 0.42,
+    L027_END_SEC,
+  );
   if (vis <= 0.01) return null;
-
-  const panelY = interpolate(vis, [0, 1], [-22, 0], CLAMP);
 
   // Softmax 概率在 104.15s → 105.35s 实时跳动收敛，105.386s 命中锁死
   const calcT = smoothStep(sec, L027_START_SEC + 0.45, L027_PREDICT_HIT_SEC - 0.04);
@@ -945,275 +792,216 @@ const NextTokenPredictPanel: React.FC<{ sec: number }> = ({ sec }) => {
     { label: "so", accent: POP_PALETTE.mint, x: 496, w: 56 },
   ];
 
-  // 光标闪烁
   const cursorOn = Math.floor(sec * 5) % 2 === 0;
 
   return (
-    <AbsoluteFill style={{ zIndex: 8, pointerEvents: "none" }}>
+    <TerminalCard
+      visibility={vis}
+      command="decoder-only · next_token_logits()"
+      statusText={`temp=0.0 · ${sampled ? "✓ sampled" : "predicting..."}`}
+    >
+      {/* Token 序列行 + 轻量 Decoder Attention 弧线 */}
+      <svg
+        width={754}
+        height={78}
+        viewBox="0 0 754 78"
+        style={{ display: "block", overflow: "visible" }}
+      >
+        {[
+          { fromX: 367, color: POP_PALETTE.pink, op: 0.42 },
+          { fromX: 451, color: POP_PALETTE.mint, op: 0.56 },
+          { fromX: 524, color: POP_PALETTE.yellow, op: 0.72 },
+        ].map((arc, idx) => (
+          <path
+            key={idx}
+            d={`M ${arc.fromX} 32 Q ${(arc.fromX + 648) / 2} ${6 - idx * 4} 648 30`}
+            fill="none"
+            stroke={arc.color}
+            strokeWidth={1.6}
+            strokeDasharray="4 4"
+            opacity={arc.op * (0.4 + 0.6 * calcT)}
+          />
+        ))}
+
+        {contextTokens.map((tk) => (
+          <g key={tk.label} transform={`translate(${tk.x}, 32)`}>
+            <rect
+              x={0}
+              y={0}
+              width={tk.w}
+              height={34}
+              rx={6}
+              fill="rgba(255, 240, 208, 0.06)"
+              stroke="rgba(255, 240, 208, 0.22)"
+              strokeWidth={1.3}
+            />
+            <rect x={0} y={0} width={tk.w} height={3.5} rx={1.5} fill={tk.accent} />
+            <text
+              x={tk.w / 2}
+              y={22}
+              textAnchor="middle"
+              fill={POP_PALETTE.cream}
+              fontSize={14}
+              fontFamily={TERMINAL_MONO_FONT}
+            >
+              {tk.label}
+            </text>
+          </g>
+        ))}
+
+        {!sampled ? (
+          <g transform="translate(562, 32)">
+            <rect
+              x={0}
+              y={0}
+              width={166}
+              height={34}
+              rx={6}
+              fill="rgba(255, 200, 61, 0.1)"
+              stroke={POP_PALETTE.yellow}
+              strokeWidth={1.8}
+              strokeDasharray="5 4"
+            />
+            <text
+              x={83}
+              y={22}
+              textAnchor="middle"
+              fill={POP_PALETTE.yellow}
+              fontSize={14}
+              fontWeight={700}
+              fontFamily={TERMINAL_MONO_FONT}
+            >
+              {cursorOn ? "[ █ ]" : "[   ]"}
+            </text>
+          </g>
+        ) : (
+          <g
+            transform={`translate(645, 49) scale(${0.65 + 0.35 * sampleSnap}) translate(-83, -17)`}
+          >
+            <rect x={3} y={4} width={166} height={36} rx={8} fill={POP_PALETTE.ink} />
+            <rect
+              x={0}
+              y={0}
+              width={166}
+              height={36}
+              rx={8}
+              fill={POP_PALETTE.yellow}
+              stroke={POP_PALETTE.ink}
+              strokeWidth={3.5}
+            />
+            <text
+              x={83}
+              y={23}
+              textAnchor="middle"
+              fill={POP_PALETTE.ink}
+              fontSize={15}
+              fontWeight={800}
+              fontFamily={TERMINAL_MONO_FONT}
+            >
+              predictable
+            </text>
+            <PopSparkleBurst
+              opacity={starBurst}
+              stars={[
+                { x: -12, y: -8, r: 9, color: POP_PALETTE.cream },
+                { x: 176, y: -6, r: 10, color: POP_PALETTE.mint },
+                { x: 174, y: 38, r: 7, color: POP_PALETTE.pink },
+              ]}
+            />
+          </g>
+        )}
+      </svg>
+
+      {/* Softmax Top-3 概率候选条 */}
       <div
         style={{
-          position: "absolute",
-          left: "50%",
-          top: 28,
-          width: 790,
-          transform: `translateX(-50%) translateY(${panelY}px)`,
-          opacity: vis,
-          fontFamily: MONO_FONT,
+          marginTop: 8,
+          paddingTop: 9,
+          borderTop: "1px solid rgba(255, 240, 208, 0.12)",
+          display: "flex",
+          flexDirection: "column",
+          gap: 5,
         }}
       >
-        <div
-          style={{
-            background: "rgba(18, 17, 29, 0.94)",
-            border: "1.5px solid rgba(255, 240, 208, 0.24)",
-            borderRadius: 10,
-            padding: "12px 18px 14px",
-            position: "relative",
-          }}
-        >
-          {/* 顶栏状态：克制扁平 TUI */}
+        {[
+          {
+            word: "predictable",
+            prob: p1,
+            barColor: sampled ? POP_PALETTE.lime : POP_PALETTE.yellow,
+            highlight: true,
+          },
+          {
+            word: "reliable",
+            prob: p2,
+            barColor: "rgba(255, 240, 208, 0.35)",
+            highlight: false,
+          },
+          {
+            word: "adorable",
+            prob: p3,
+            barColor: "rgba(255, 240, 208, 0.28)",
+            highlight: false,
+          },
+        ].map((row) => (
           <div
+            key={row.word}
             style={{
               display: "flex",
-              justifyContent: "space-between",
               alignItems: "center",
-              fontSize: 12,
-              letterSpacing: 0.4,
-              color: "rgba(255, 240, 208, 0.62)",
-              marginBottom: 10,
+              gap: 10,
+              fontSize: 13,
+              color: row.highlight
+                ? POP_PALETTE.cream
+                : "rgba(255, 240, 208, 0.48)",
             }}
           >
-            <span>
-              <span style={{ color: CLAWD_TERRACOTTA, fontWeight: 700 }}>&gt;</span>{" "}
-              decoder-only · next_token_logits()
+            <span
+              style={{
+                width: 112,
+                fontWeight: row.highlight ? 700 : 400,
+                color:
+                  row.highlight && sampled
+                    ? POP_PALETTE.lime
+                    : row.highlight
+                      ? POP_PALETTE.yellow
+                      : "rgba(255, 240, 208, 0.5)",
+              }}
+            >
+              {row.highlight ? "▸ " : "  "}
+              {row.word}
             </span>
-            <span style={{ color: POP_PALETTE.mint }}>
-              temp=0.0 · {sampled ? "✓ sampled" : "predicting..."}
-            </span>
-          </div>
-
-          {/* Token 序列行 + 轻量 Decoder Attention 弧线 */}
-          <svg
-            width={754}
-            height={78}
-            viewBox="0 0 754 78"
-            style={{ display: "block", overflow: "visible" }}
-          >
-            {/* 轻量因果 Attention 弧线：从前文 token 汇聚到末尾预测槽 */}
-            {[
-              { fromX: 367, color: POP_PALETTE.pink, op: 0.42 },
-              { fromX: 451, color: POP_PALETTE.mint, op: 0.56 },
-              { fromX: 524, color: POP_PALETTE.yellow, op: 0.72 },
-            ].map((arc, idx) => (
-              <path
-                key={idx}
-                d={`M ${arc.fromX} 32 Q ${(arc.fromX + 648) / 2} ${6 - idx * 4} 648 30`}
-                fill="none"
-                stroke={arc.color}
-                strokeWidth={1.6}
-                strokeDasharray="4 4"
-                opacity={arc.op * (0.4 + 0.6 * calcT)}
-              />
-            ))}
-
-            {/* 已生成的上下文 Token 块 */}
-            {contextTokens.map((tk) => (
-              <g key={tk.label} transform={`translate(${tk.x}, 32)`}>
-                <rect
-                  x={0}
-                  y={0}
-                  width={tk.w}
-                  height={34}
-                  rx={6}
-                  fill="rgba(255, 240, 208, 0.06)"
-                  stroke="rgba(255, 240, 208, 0.22)"
-                  strokeWidth={1.3}
-                />
-                <rect x={0} y={0} width={tk.w} height={3.5} rx={1.5} fill={tk.accent} />
-                <text
-                  x={tk.w / 2}
-                  y={22}
-                  textAnchor="middle"
-                  fill={POP_PALETTE.cream}
-                  fontSize={14}
-                  fontFamily={MONO_FONT}
-                >
-                  {tk.label}
-                </text>
-              </g>
-            ))}
-
-            {/* 末尾 Next-Token 待填槽 → 命中后 Snap-Lock 弹出波普贴纸块 `predictable` */}
-            {!sampled ? (
-              <g transform="translate(562, 32)">
-                <rect
-                  x={0}
-                  y={0}
-                  width={166}
-                  height={34}
-                  rx={6}
-                  fill="rgba(255, 200, 61, 0.1)"
-                  stroke={POP_PALETTE.yellow}
-                  strokeWidth={1.8}
-                  strokeDasharray="5 4"
-                />
-                <text
-                  x={83}
-                  y={22}
-                  textAnchor="middle"
-                  fill={POP_PALETTE.yellow}
-                  fontSize={14}
-                  fontWeight={700}
-                  fontFamily={MONO_FONT}
-                >
-                  {cursorOn ? "[ █ ]" : "[   ]"}
-                </text>
-              </g>
-            ) : (
-              <g
-                transform={`translate(645, 49) scale(${0.65 + 0.35 * sampleSnap}) translate(-83, -17)`}
-              >
-                {/* 波普硬投影 + 茄紫粗描边贴纸块 */}
-                <rect
-                  x={3}
-                  y={4}
-                  width={166}
-                  height={36}
-                  rx={8}
-                  fill={POP_PALETTE.ink}
-                />
-                <rect
-                  x={0}
-                  y={0}
-                  width={166}
-                  height={36}
-                  rx={8}
-                  fill={POP_PALETTE.yellow}
-                  stroke={POP_PALETTE.ink}
-                  strokeWidth={3.5}
-                />
-                <text
-                  x={83}
-                  y={23}
-                  textAnchor="middle"
-                  fill={POP_PALETTE.ink}
-                  fontSize={15}
-                  fontWeight={800}
-                  fontFamily={MONO_FONT}
-                >
-                  predictable
-                </text>
-                {/* 命中瞬间 0.24s 短促四角星芒 */}
-                {starBurst > 0.02 && (
-                  <g opacity={starBurst}>
-                    {[
-                      { sx: -12, sy: -8, r: 9, c: POP_PALETTE.cream },
-                      { sx: 176, sy: -6, r: 10, c: POP_PALETTE.mint },
-                      { sx: 174, sy: 38, r: 7, c: POP_PALETTE.pink },
-                    ].map((sp, i) => (
-                      <path
-                        key={i}
-                        d={`M ${sp.sx} ${sp.sy - sp.r} Q ${sp.sx} ${sp.sy} ${sp.sx + sp.r} ${sp.sy} Q ${sp.sx} ${sp.sy} ${sp.sx} ${sp.sy + sp.r} Q ${sp.sx} ${sp.sy} ${sp.sx - sp.r} ${sp.sy} Q ${sp.sx} ${sp.sy} ${sp.sx} ${sp.sy - sp.r} Z`}
-                        fill={sp.c}
-                      />
-                    ))}
-                  </g>
-                )}
-              </g>
-            )}
-          </svg>
-
-          {/* Softmax Top-3 概率候选条 */}
-          <div
-            style={{
-              marginTop: 8,
-              paddingTop: 9,
-              borderTop: "1px solid rgba(255, 240, 208, 0.12)",
-              display: "flex",
-              flexDirection: "column",
-              gap: 5,
-            }}
-          >
-            {[
-              {
-                word: "predictable",
-                prob: p1,
-                barColor: sampled ? POP_PALETTE.lime : POP_PALETTE.yellow,
-                highlight: true,
-              },
-              {
-                word: "reliable",
-                prob: p2,
-                barColor: "rgba(255, 240, 208, 0.35)",
-                highlight: false,
-              },
-              {
-                word: "adorable",
-                prob: p3,
-                barColor: "rgba(255, 240, 208, 0.28)",
-                highlight: false,
-              },
-            ].map((row) => (
+            <div
+              style={{
+                flex: 1,
+                height: 9,
+                background: "rgba(255, 240, 208, 0.08)",
+                borderRadius: 4,
+                overflow: "hidden",
+              }}
+            >
               <div
-                key={row.word}
                 style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 10,
-                  fontSize: 13,
-                  color: row.highlight
-                    ? POP_PALETTE.cream
-                    : "rgba(255, 240, 208, 0.48)",
+                  width: `${Math.max(1, row.prob)}%`,
+                  height: "100%",
+                  background: row.barColor,
+                  borderRadius: 4,
                 }}
-              >
-                <span
-                  style={{
-                    width: 112,
-                    fontWeight: row.highlight ? 700 : 400,
-                    color:
-                      row.highlight && sampled
-                        ? POP_PALETTE.lime
-                        : row.highlight
-                          ? POP_PALETTE.yellow
-                          : "rgba(255, 240, 208, 0.5)",
-                  }}
-                >
-                  {row.highlight ? "▸ " : "  "}
-                  {row.word}
-                </span>
-                <div
-                  style={{
-                    flex: 1,
-                    height: 9,
-                    background: "rgba(255, 240, 208, 0.08)",
-                    borderRadius: 4,
-                    overflow: "hidden",
-                  }}
-                >
-                  <div
-                    style={{
-                      width: `${Math.max(1, row.prob)}%`,
-                      height: "100%",
-                      background: row.barColor,
-                      borderRadius: 4,
-                    }}
-                  />
-                </div>
-                <span
-                  style={{
-                    width: 54,
-                    textAlign: "right",
-                    fontVariantNumeric: "tabular-nums",
-                    fontWeight: row.highlight ? 700 : 400,
-                  }}
-                >
-                  {row.prob.toFixed(1)}%
-                </span>
-              </div>
-            ))}
+              />
+            </div>
+            <span
+              style={{
+                width: 54,
+                textAlign: "right",
+                fontVariantNumeric: "tabular-nums",
+                fontWeight: row.highlight ? 700 : 400,
+              }}
+            >
+              {row.prob.toFixed(1)}%
+            </span>
           </div>
-        </div>
+        ))}
       </div>
-    </AbsoluteFill>
+    </TerminalCard>
   );
 };
 
@@ -1258,13 +1046,13 @@ export const Verse2StarryPredictPerformance: React.FC<
       {/* 3. L027 顶部 Decoder-only Next-Token 预测终端 */}
       <NextTokenPredictPanel sec={sec} />
 
-      {/* 4. 四只常驻小 Clawd（靠舞台两侧坐背后小凳子听课，双腿悬空、双手微放） */}
-      {MINI_BAND_SPECS.map((spec) => {
+      {/* 4. 四只常驻小 Clawd（基于通用 MINI_CLAWD_ROSTER 与 <MiniClawdSlot />） */}
+      {MINI_CLAWD_ROSTER.map((spec) => {
         const curX = interpolate(seatMoveT, [0, 1], [spec.partyX, spec.seatX], CLAMP);
         const curBottom = interpolate(
           seatMoveT,
           [0, 1],
-          [MINI_CLAWD_BOTTOM, spec.seatBottom],
+          [MINI_CLAWD_STANDARD_BOTTOM, spec.seatBottom],
           CLAMP,
         );
         const curScale = interpolate(seatMoveT, [0, 1], [1, spec.seatScale], CLAMP);
@@ -1272,12 +1060,10 @@ export const Verse2StarryPredictPerformance: React.FC<
         const baseIdle = resolveClawdPose({
           action: "idle",
           rhythm,
-          // L025–L027 时故意给 4 只完全相同的 timeSec，制造“100% 同步克隆”喜感
           timeSec: sec < L025_START_SEC ? sec + spec.seatX * 0.0005 : sec,
         });
 
-        // 小 Clawd 坐上凳子后降低摇头晃脑幅度，仅保留极轻微呼吸动态
-        const isLeftGroup = spec.seatX < 0;
+        const isLeftGroup = spec.isLeftGroup;
         const lookUpTowardMainX = isLeftGroup ? 0.65 : -0.68;
         const lookUpTowardMainY = -0.5;
         const leanBackTowardMainDeg = isLeftGroup ? -3.2 : 3.2;
@@ -1293,10 +1079,14 @@ export const Verse2StarryPredictPerformance: React.FC<
 
         if (sec < L025_START_SEC) {
           // L024: 坐在小凳子上轻柔仰面听大 Clawd 说话；后排右侧 #3 分心一路仰望追看流星！
-          if (spec.isStarGazer) {
-            const distractIn = smoothStep(sec, 91.32, 91.85);
-            const distractOut = 1 - smoothStep(sec, L024_METEOR_END_SEC + 0.18, 94.38);
-            const distract = distractIn * distractOut;
+          if (spec.id === "mini-3") {
+            const distract = sampleWindow(
+              sec,
+              91.32,
+              91.85,
+              L024_METEOR_END_SEC + 0.18,
+              94.38,
+            );
             const meteorTrack = clamp01(
               (sec - 91.32) / (L024_METEOR_END_SEC - 91.32),
             );
@@ -1313,19 +1103,16 @@ export const Verse2StarryPredictPerformance: React.FC<
             tiltDeg = microSway + leanBackTowardMainDeg;
           }
         } else if (sec < L026_START_SEC) {
-          // L025: 大 Clawd 指自己露出满意闭眼神情时，小 Clawd 神情不变继续安静仰面看着它，不大幅摇头晃脑
           tiltDeg = microSway + leanBackTowardMainDeg;
           lookX = lookUpTowardMainX;
           lookY = -0.46;
           eyes = "normal";
         } else if (sec < L027_START_SEC) {
-          // L026: 保持极小幅度坐姿微动，视线看着大 Clawd 和黑板；are the same 时冒出同款小气泡
           tiltDeg = microSway + leanBackTowardMainDeg * 0.7;
           lookX = lookUpTowardMainX * 0.85;
           lookY = -0.42;
           eyes = sameYesHit ? "happy" : "normal";
         } else {
-          // L027: 四只小 Clawd 齐刷刷仰头盯住上方 Next-Token 槽位 → 105.386s 命中齐欢呼
           const exitRelax = 1 - smoothStep(sec, L027_END_SEC - 0.45, L027_END_SEC);
           lookX = isLeftGroup ? 0.28 : -0.28;
           lookY = -0.72 * exitRelax;
@@ -1337,7 +1124,6 @@ export const Verse2StarryPredictPerformance: React.FC<
           }
         }
 
-        // 坐在背后小凳子上：下肢明显变短表示腿悬空，双手稍微放下一点端正听课，仅保留极微弱呼吸起伏
         const sitLift = seatMoveT * 1.1;
         const sitArmDrop = seatMoveT * 0.65;
         const pose: ClawdPose = {
@@ -1351,116 +1137,55 @@ export const Verse2StarryPredictPerformance: React.FC<
           rightArmOffsetY: baseIdle.rightArmOffsetY * 0.14 + sitArmDrop - armRaise * 1.1,
         };
 
-        return (
-          <AbsoluteFill
-            key={spec.id}
-            style={{ zIndex: spec.seatZIndex, pointerEvents: "none" }}
-          >
-            <div
-              style={{
-                position: "absolute",
-                left: "50%",
-                bottom: curBottom,
-                transform: `translateX(-50%) translateX(${curX}px) translateY(${hopY}px) scale(${curScale})`,
-                transformOrigin: "bottom center",
-              }}
-            >
-              {/* 背后的暖木小板凳（渲染在小 Clawd 本体背后，不遮前身） */}
-              <MiniBackStool opacity={stoolOpacity} />
-
-              {/* #3 分心看流星时头顶极轻巧的暖奶油好奇小星芒 */}
-              {starGazeSparkle > 0.08 && (
-                <svg
-                  width={26}
-                  height={26}
-                  viewBox="0 0 26 26"
-                  style={{
-                    position: "absolute",
-                    left: "50%",
-                    top: -32,
-                    transform: `translateX(14px) scale(${0.7 + 0.3 * starGazeSparkle})`,
-                    opacity: starGazeSparkle * 0.92,
-                  }}
-                >
-                  <path
-                    d="M 13 2 Q 13 13 24 13 Q 13 13 13 24 Q 13 13 2 13 Q 13 13 13 2 Z"
-                    fill={POP_PALETTE.yellow}
-                    stroke={POP_PALETTE.ink}
-                    strokeWidth={2}
-                    strokeLinejoin="round"
-                  />
-                </svg>
-              )}
-
-              {/* L026 四只小 Clawd 头顶一模一样的迷你波普反应气泡 */}
-              {sameBubbleVis > 0.02 && (
-                <div
-                  style={{
-                    position: "absolute",
-                    left: "50%",
-                    top: -54,
-                    transform: `translateX(-50%) scale(${0.6 + 0.4 * snapPop(sameBubbleVis)})`,
-                    transformOrigin: "bottom center",
-                    opacity: sameBubbleVis,
-                  }}
-                >
-                  <svg width={84} height={42} viewBox="0 0 84 42">
-                    <rect
-                      x={6}
-                      y={5}
-                      width={74}
-                      height={28}
-                      rx={10}
-                      fill={POP_PALETTE.ink}
-                    />
-                    <rect
-                      x={3}
-                      y={2}
-                      width={74}
-                      height={28}
-                      rx={10}
-                      fill={POP_PALETTE.cream}
-                      stroke={POP_PALETTE.ink}
-                      strokeWidth={3}
-                    />
-                    <path
-                      d="M 34 30 L 40 39 L 46 30 Z"
-                      fill={POP_PALETTE.cream}
-                      stroke={POP_PALETTE.ink}
-                      strokeWidth={2.6}
-                      strokeLinejoin="round"
-                    />
-                    <rect x={33} y={26} width={14} height={5} fill={POP_PALETTE.cream} />
-                    <text
-                      x={40}
-                      y={21}
-                      textAnchor="middle"
-                      fill={POP_PALETTE.ink}
-                      fontSize={13}
-                      fontWeight={800}
-                      fontFamily={MONO_FONT}
-                    >
-                      {sameYesHit ? "yup!" : "hmm..."}
-                    </text>
-                  </svg>
-                </div>
-              )}
-
-              <div style={{ position: "relative", zIndex: 1 }}>
-                <Clawd
-                  width={MINI_CLAWD_WIDTH}
-                  pose={pose}
-                  action="idle"
-                  eyes={eyes}
-                  prop="none"
-                  agentBadge={spec.badgeColor}
-                  agentHat={spec.hat}
-                  lookOffset={{ x: lookX, y: lookY }}
-                  rhythm={rhythm}
+        const overhead = (
+          <>
+            {starGazeSparkle > 0.08 && (
+              <svg
+                width={26}
+                height={26}
+                viewBox="0 0 26 26"
+                style={{
+                  position: "absolute",
+                  left: "50%",
+                  top: -32,
+                  transform: `translateX(14px) scale(${0.7 + 0.3 * starGazeSparkle})`,
+                  opacity: starGazeSparkle * 0.92,
+                  zIndex: 2,
+                }}
+              >
+                <PopStar4
+                  cx={13}
+                  cy={13}
+                  r={11}
+                  fill={POP_PALETTE.yellow}
+                  stroke={POP_PALETTE.ink}
+                  strokeWidth={2}
                 />
-              </div>
-            </div>
-          </AbsoluteFill>
+              </svg>
+            )}
+            <PopSpeechBubble
+              text={sameYesHit ? "yup!" : "hmm..."}
+              visibility={sameBubbleVis}
+            />
+          </>
+        );
+
+        return (
+          <MiniClawdSlot
+            key={spec.id}
+            member={spec}
+            x={curX}
+            y={hopY}
+            bottom={curBottom}
+            scale={curScale}
+            zIndex={spec.seatZIndex}
+            stoolOpacity={stoolOpacity}
+            pose={pose}
+            eyes={eyes}
+            lookOffset={{ x: lookX, y: lookY }}
+            rhythm={rhythm}
+            overhead={overhead}
+          />
         );
       })}
     </>

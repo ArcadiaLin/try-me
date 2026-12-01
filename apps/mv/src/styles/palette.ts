@@ -8,6 +8,10 @@
 
 export const CLAWD_TERRACOTTA = "#D87757" as const;
 
+/** 扁平极客终端统一等宽字体回退栈 */
+export const TERMINAL_MONO_FONT =
+  '"Cascadia Mono", "JetBrains Mono", Consolas, "Yu Gothic UI", "Microsoft YaHei", monospace';
+
 export const POP_PALETTE = {
   /** 墨线与硬投影（略带紫调的深墨黑） */
   ink: "#22182E",

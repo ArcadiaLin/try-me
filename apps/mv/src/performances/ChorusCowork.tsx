@@ -2,6 +2,10 @@ import React from "react";
 import { AbsoluteFill, interpolate } from "remotion";
 import { resolveClawdPose } from "../animation/clawd/blend";
 import { clamp01, smoothStep } from "../animation/clawd/motion-style";
+import {
+  MINI_CLAWD_STANDARD_BOTTOM,
+  MINI_CLAWD_STANDARD_WIDTH,
+} from "../components/clawd/MiniClawdSquad";
 import { Clawd } from "../components/clawd/Clawd";
 import type { ClawdPose } from "../components/clawd/types";
 import {
@@ -47,8 +51,8 @@ export const L017_END_SEC = 71.613;
 const LEFT_DOCS_CLAWD_X = -132;
 const MINI_CLAWD_X = -268;
 /** 全曲小 Clawd Agent 统一宽度与台面基准 bottom（脚底与主角 width=310 @ bottom=162 齐平） */
-export const MINI_CLAWD_WIDTH = 148;
-export const MINI_CLAWD_BOTTOM = 174;
+export const MINI_CLAWD_WIDTH = MINI_CLAWD_STANDARD_WIDTH;
+export const MINI_CLAWD_BOTTOM = MINI_CLAWD_STANDARD_BOTTOM;
 
 /**
  * 主角 Clawd 在 L017 的舞台位置：
