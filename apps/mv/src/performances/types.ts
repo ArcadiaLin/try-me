@@ -3,6 +3,7 @@ import type {
   ClawdEyes,
   ClawdPose,
   ClawdProp,
+  ClawdProps,
 } from "../components/clawd/types";
 import type { StageKeyboardState } from "../timeline/verse1";
 
@@ -31,6 +32,8 @@ export interface ClawdActorState {
   lookOffset: { x: number; y: number };
   /** L013–L014 过度思考过热程度 (0 ~ 1)，驱动 Clawd 额头涨红 */
   overheatLevel?: number;
+  /** 绑定在 Clawd 前胸锚点的商务领带状态（L025–L026） */
+  chestTie?: ClawdProps["chestTie"];
   /** 可选直接覆盖计算好的完整骨骼姿态（用于叠加碎步跳或跳洞挥手告别） */
   pose?: ClawdPose;
 }

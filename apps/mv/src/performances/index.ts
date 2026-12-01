@@ -98,6 +98,18 @@ import {
   THINK_RELAX_START_SEC,
   ThinkSuperstarPerformance,
 } from "./ThinkSuperstar";
+import {
+  L024_METEOR_END_SEC,
+  L024_START_SEC,
+  L025_START_SEC,
+  L026_START_SEC,
+  L027_END_SEC,
+  L027_PREDICT_HIT_SEC,
+  L027_START_SEC,
+  resolveVerse2StarryActor,
+  resolveVerse2StarryPlacement,
+  Verse2StarryPredictPerformance,
+} from "./Verse2StarryPredict";
 import type {
   ClawdActorState,
   ClawdStagePlacement,
@@ -140,6 +152,13 @@ export {
   L023_ALLOW_CLICK_SEC,
   L023_END_SEC,
   L023_START_SEC,
+  L024_METEOR_END_SEC,
+  L024_START_SEC,
+  L025_START_SEC,
+  L026_START_SEC,
+  L027_END_SEC,
+  L027_PREDICT_HIT_SEC,
+  L027_START_SEC,
   PlayTrumpetPerformance,
   ReadBookPerformance,
   resolvePlayKeyboardActor,
@@ -154,6 +173,7 @@ export {
   VERSE1_EXIT_TERMINAL_SEC,
   VERSE1_HIGHWAY_CLOSE_SEC,
   VERSE1_PRELUDE_SIDE_X,
+  Verse2StarryPredictPerformance,
   type ClawdActorState,
   type ClawdStagePlacement,
   type Verse1ClawdPerformanceState,
@@ -237,10 +257,14 @@ export function resolveVerse1ClawdPerformance(
     // 73.975s – 80.980s: L019 `/` 斜杠命令万能菜单 → L020 `cat ./activities.md` 活动清单
     placement = resolveChorusActivitiesPlacement(sec);
     actor = resolveChorusActivitiesActor(sec, rhythm, baseActor);
-  } else {
+  } else if (sec < L024_START_SEC) {
     // 80.980s – 90.250s: L021 Business! → L022 Dancing! → L023 Throwing a party... with you!
     placement = resolveChorusShowcasePlacement(sec);
     actor = resolveChorusShowcaseActor(sec, rhythm, baseActor);
+  } else {
+    // 90.250s – 108.030s: L024 星空流星分心 → L025 系领带闭眼深呼吸 → L026 吐槽四小只 → L027 Decoder-only 预测 token
+    placement = resolveVerse2StarryPlacement(sec);
+    actor = resolveVerse2StarryActor(sec, rhythm, baseActor);
   }
 
   // 统一在编排出口生成最终 ClawdPose，确保全片姿态管线唯一

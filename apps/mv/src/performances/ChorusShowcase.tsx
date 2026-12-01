@@ -73,6 +73,9 @@ const POST_CHORUS_SLOTS: readonly [number, number, 0 | 1 | 2, number][] = [
 function samplePostChorusKeyboard(sec: number): StageKeyboardState {
   const slideIn = smoothStep(sec, L021_START_SEC + 0.04, 81.27);
   const unfold = smoothStep(sec, L021_START_SEC + 0.1, 81.32);
+  // L023 末尾（89.88s–90.25s）轻柔收起迷你电子琴，为 L024 星空倾诉段清场
+  const slideOut = 1 - smoothStep(sec, L023_END_SEC - 0.37, L023_END_SEC);
+  const vis = slideIn * slideOut;
 
   const zones: [
     { press: number; velocity: number },
@@ -102,10 +105,10 @@ function samplePostChorusKeyboard(sec: number): StageKeyboardState {
   }
 
   return {
-    visible: slideIn > 0.01,
-    slotOpen: slideIn,
-    traySlide: slideIn,
-    trayUnfold: unfold,
+    visible: vis > 0.01,
+    slotOpen: vis,
+    traySlide: vis,
+    trayUnfold: unfold * slideOut,
     zones,
   };
 }
@@ -1686,7 +1689,7 @@ export interface ChorusShowcasePerformanceProps {
 export const ChorusShowcasePerformance: React.FC<
   ChorusShowcasePerformanceProps
 > = ({ sec, rhythm }) => {
-  if (sec < L021_VEND_DROP_SEC - 0.04) return null;
+  if (sec < L021_VEND_DROP_SEC - 0.04 || sec >= L023_END_SEC) return null;
 
   const mainPlacement = resolveChorusShowcasePlacement(sec);
   const keyboardState = samplePostChorusKeyboard(sec);
@@ -1714,7 +1717,7 @@ export const ChorusShowcasePerformance: React.FC<
     spinDeg: number;
     hat: "cap" | "bucket" | "tophat";
     badgeColor: string;
-    role: "trumpet" | "chill" | "hype";
+    role: "groove" | "chill" | "hype";
   }) => {
     if (sec < spec.spawnSec) return null;
 
@@ -1754,20 +1757,19 @@ export const ChorusShowcasePerformance: React.FC<
       timeSec: sec + (spec.role === "hype" ? 0.12 : 0.24),
     });
 
-    const isTrumpet = spec.role === "trumpet" && landed;
+    const isGroove = spec.role === "groove";
     const isChill = spec.role === "chill";
     const isHype = spec.role === "hype";
 
-    // 第 3 个 (chill)：保持常态的轻微律动；第 4 个 (hype)：快速高能扭身挥爪动作
+    // 第 2 个 (groove)：节奏感左右轻摆打拍子；第 3 个 (chill)：常态轻微律动；第 4 个 (hype)：快速高能扭身挥爪
     const groove = Math.sin(
-      (sec - spec.spawnSec) * Math.PI * (isHype ? 6.8 : 2.8),
+      (sec - spec.spawnSec) * Math.PI * (isHype ? 6.8 : isGroove ? 4.4 : 2.8),
     );
     const chillCheerWindow =
       sec >= L023_ALLOW_CLICK_SEC && sec < L023_ALLOW_CLICK_SEC + 0.7;
 
-    const pose: ClawdPose | undefined = isTrumpet
-      ? undefined
-      : isChill && landed
+    const pose: ClawdPose =
+      isChill && landed
         ? {
             ...baseIdle,
             torsoTiltDeg: baseIdle.torsoTiltDeg * 0.75 + groove * 1.6,
@@ -1776,28 +1778,39 @@ export const ChorusShowcasePerformance: React.FC<
             rightArmOffsetY:
               baseIdle.rightArmOffsetY - (chillCheerWindow ? 0.65 : 0),
           }
-        : {
-            ...baseIdle,
-            torsoTiltDeg: landed
-              ? baseIdle.torsoTiltDeg * 0.55 + groove * 7.2
-              : 0,
-            leftArmExtend:
-              baseIdle.leftArmExtend + (!landed || allowCheer || isHype ? 0.35 : 0.2),
-            leftArmOffsetY:
-              baseIdle.leftArmOffsetY -
-              (!landed ? 1.4 : allowCheer ? 1.55 : 1.3) +
-              (landed ? groove * 0.52 : 0),
-            rightArmExtend:
-              baseIdle.rightArmExtend + (!landed || allowCheer || isHype ? 0.35 : 0.2),
-            rightArmOffsetY:
-              baseIdle.rightArmOffsetY -
-              (!landed ? 1.4 : allowCheer ? 1.55 : 1.3) -
-              (landed ? groove * 0.52 : 0),
-          };
-
-    const trumpetProg = isTrumpet
-      ? 0.46 + 0.08 * Math.sin(sec * Math.PI * 5.2)
-      : undefined;
+        : isGroove && landed
+          ? {
+              ...baseIdle,
+              torsoTiltDeg: baseIdle.torsoTiltDeg * 0.65 + groove * 4.6,
+              leftArmExtend: baseIdle.leftArmExtend + (allowCheer ? 0.3 : 0.16),
+              leftArmOffsetY:
+                baseIdle.leftArmOffsetY -
+                (allowCheer ? 1.25 : 0.65) +
+                groove * 0.38,
+              rightArmExtend: baseIdle.rightArmExtend + (allowCheer ? 0.3 : 0.16),
+              rightArmOffsetY:
+                baseIdle.rightArmOffsetY -
+                (allowCheer ? 1.25 : 0.65) -
+                groove * 0.38,
+            }
+          : {
+              ...baseIdle,
+              torsoTiltDeg: landed
+                ? baseIdle.torsoTiltDeg * 0.55 + groove * 7.2
+                : 0,
+              leftArmExtend:
+                baseIdle.leftArmExtend + (!landed || allowCheer || isHype ? 0.35 : 0.2),
+              leftArmOffsetY:
+                baseIdle.leftArmOffsetY -
+                (!landed ? 1.4 : allowCheer ? 1.55 : 1.3) +
+                (landed ? groove * 0.52 : 0),
+              rightArmExtend:
+                baseIdle.rightArmExtend + (!landed || allowCheer || isHype ? 0.35 : 0.2),
+              rightArmOffsetY:
+                baseIdle.rightArmOffsetY -
+                (!landed ? 1.4 : allowCheer ? 1.55 : 1.3) -
+                (landed ? groove * 0.52 : 0),
+            };
 
     // 空中旋转时切 > < (wince) 慌张可爱表情，落地后恢复各自身份神情
     const memberEyes = !landed
@@ -1833,8 +1846,7 @@ export const ChorusShowcasePerformance: React.FC<
             pose={pose}
             action="idle"
             eyes={memberEyes}
-            prop={isTrumpet ? "trumpet" : "none"}
-            trumpetProgress={trumpetProg}
+            prop="none"
             agentBadge={spec.badgeColor}
             agentHat={spec.hat}
             lookOffset={{ x: allowCheer ? 0 : spec.homeX < 0 ? 0.3 : -0.3, y: -0.08 }}
@@ -1901,7 +1913,7 @@ export const ChorusShowcasePerformance: React.FC<
         spinDeg: -360,
         hat: "cap",
         badgeColor: POP_PALETTE.yellow,
-        role: "trumpet",
+        role: "groove",
       })}
       {renderPartyMember({
         id: "mini-3-bucket",

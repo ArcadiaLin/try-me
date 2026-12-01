@@ -56,6 +56,10 @@ export interface ClawdPose {
   scaleX: number;
   /** 整体垂直缩放（围绕地面中心 8,10） */
   scaleY: number;
+  /** 上半身方块局部水平膨胀缩放（围绕躯干底边中心 (8, 8)，不拉动四条下肢，默认 1） */
+  torsoScaleX?: number;
+  /** 上半身方块局部垂直膨胀缩放（围绕躯干底边中心 (8, 8)，不拉动四条下肢，默认 1） */
+  torsoScaleY?: number;
   /** 左臂向外伸展量（>0 向外伸，<0 向内收） */
   leftArmExtend: number;
   /** 右臂向外伸展量（>0 向外伸，<0 向内收） */
@@ -133,6 +137,14 @@ export interface ClawdProps {
   keyboardState?: StageKeyboardState;
   /** L013–L014 过度思考过热程度 (0 ~ 1)，驱动额头逐渐涨红 */
   overheatLevel?: number;
+  /** 绑定在 Clawd 前胸正中锚点的棕+灰商务领导领带（随躯干位移、倾斜与吸气膨胀同步运动） */
+  chestTie?: {
+    opacity: number;
+    flyX?: number;
+    flyY?: number;
+    flyRot?: number;
+    scale?: number;
+  };
   /** 外部节拍脉冲强度 (0 ~ 1)，用于和音乐拍点同步弹跳 */
   beatPulse?: number;
   /** 可选的连续拍点律动；未传时保持现有小样与踮脚跳原表现 */

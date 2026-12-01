@@ -47,6 +47,10 @@ export const VERSE1_LYRIC_CUES: readonly LyricTerminalCue[] = [
   { id: "L021", startSec: 81.15, endSec: 83.439, text: "Business!", mode: "log" },
   { id: "L022", startSec: 83.496, endSec: 85.206, text: "Dancing!", mode: "log" },
   { id: "L023", startSec: 85.531, endSec: 90.25, text: "Throwing a party... with you!", mode: "log" },
+  { id: "L024", startSec: 90.268, endSec: 94.645, text: "聞いてほしいの", mode: "log" },
+  { id: "L025", startSec: 94.645, endSec: 99.12, text: "私のこと", mode: "log" },
+  { id: "L026", startSec: 99.126, endSec: 103.68, text: "All you guys are the same, oh", mode: "log" },
+  { id: "L027", startSec: 103.724, endSec: 108.03, text: "Just so predictable", mode: "log" },
 ];
 
 /** L064 缩入终端后的待命状态（取代原地面 `[ > _ STANDBY ]` 胶囊） */

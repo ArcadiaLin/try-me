@@ -35,12 +35,12 @@ export {
 
 export type Verse1PlanId = (typeof VERSE1_RHYTHM.plans)[number]["id"];
 
-/** 截至 L023 派对结束（无缝衔接 L024 第二主歌）的完整时长：90.250s (5415 帧 @ 60fps) */
-export const VERSE1_MV_DURATION_SEC = 90.25;
+/** 截至 L027 (Just so predictable) 结束的完整时长：108.030s (6482 帧 @ 60fps) */
+export const VERSE1_MV_DURATION_SEC = 108.03;
 export const VERSE1_MV_FPS = VIDEO_FPS;
 export const VERSE1_MV_FRAMES = Math.round(
   VERSE1_MV_DURATION_SEC * VERSE1_MV_FPS,
-); // 5415
+); // 6482
 
 export interface Verse1EventMeta {
   id: string;
@@ -234,6 +234,34 @@ export const VERSE1_EVENTS: readonly Verse1EventMeta[] = [
     endSec: 90.25,
     lyric: "Throwing a party... with you!",
     summary: "右上角常驻 `/team` 终端炸出 3 只小 Clawd 组成 4+1 常驻乐队不退场，同一终端展开 `with you!` 人类审批框点击 Allowed! 全员欢呼",
+  },
+  {
+    id: "L024",
+    startSec: 90.268,
+    endSec: 94.645,
+    lyric: "聞いてほしいの",
+    summary: "派对狂欢轻柔收束、收起乐器，顶部垂降波普舞台星空布景；随下行合成器至 1:33.667 一颗流星划过，大 Clawd 轻柔环顾 4 只小 Clawd，#3 渔夫帽分心追看流星",
+  },
+  {
+    id: "L025",
+    startSec: 94.645,
+    endSec: 99.12,
+    lyric: "私のこと",
+    summary: "大 Clawd 胸前系上波普小领带、挺胸深吸一口气安详闭眼；台下 4 只小 Clawd 同步完全一致地歪头与模仿",
+  },
+  {
+    id: "L026",
+    startSec: 99.126,
+    endSec: 103.68,
+    lyric: "All you guys are the same, oh",
+    summary: "大 Clawd 睁眼扫视 4 只小 Clawd 发现它们头顶冒出完全一样的反应气泡，无奈摊爪吐槽；句尾星空布景与领带收起",
+  },
+  {
+    id: "L027",
+    startSec: 103.724,
+    endSec: 108.03,
+    lyric: "Just so predictable",
+    summary: "舞台上方展开 Decoder-only 模型 Next-Token 预测流与 Softmax Top-3 概率条，卡重拍 predictable (99.4%) 弹性落槽锁死",
   },
 ] as const;
 

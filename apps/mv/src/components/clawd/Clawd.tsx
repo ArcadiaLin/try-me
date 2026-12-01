@@ -40,6 +40,7 @@ export const Clawd: React.FC<ClawdProps> = ({
   trumpetProgress,
   keyboardState,
   overheatLevel = 0,
+  chestTie,
   beatPulse = 0,
   rhythm,
   bodyColor = CLAWD_MODEL.colors.body,
@@ -75,6 +76,13 @@ export const Clawd: React.FC<ClawdProps> = ({
 
   const { viewBoxWidth, viewBoxHeight, viewBoxString } = getClawdViewBox();
   const height = Math.round(width * (viewBoxHeight / viewBoxWidth));
+  const tsx = pose.torsoScaleX ?? 1;
+  const tsy = pose.torsoScaleY ?? 1;
+  const hasTorsoExpand = tsx !== 1 || tsy !== 1;
+  const torsoExpandTransform = hasTorsoExpand
+    ? `translate(8, ${8 + pose.bodyOffsetY}) scale(${tsx}, ${tsy}) translate(-8, ${-(8 + pose.bodyOffsetY)})`
+    : undefined;
+  const chestAnchorTransform = `translate(${pose.bodyOffsetX}, 0) rotate(${pose.torsoTiltDeg}, ${pose.rotPivotX}, 8)${torsoExpandTransform ? ` ${torsoExpandTransform}` : ""}`;
 
   return (
     <svg
@@ -161,20 +169,94 @@ export const Clawd: React.FC<ClawdProps> = ({
           </g>
         )}
 
-        {/* 3–4 层：眼睛、视线、眨眼与嘴部表情 */}
-        <ClawdFace
-          pose={pose}
-          action={action}
-          eyes={eyes}
-          mouth={mouth}
-          showTalkBubble={showTalkBubble}
-          outfit={outfit}
-          prop={prop}
-          eyeColor={eyeColor}
-          lookOffset={lookOffset}
-          autoBlink={autoBlink}
-          timeSec={timeSec}
-        />
+        {/* 3–4 层：眼睛、视线、眨眼与嘴部表情（同步上半身方块微膨胀） */}
+        <g transform={torsoExpandTransform}>
+          <ClawdFace
+            pose={pose}
+            action={action}
+            eyes={eyes}
+            mouth={mouth}
+            showTalkBubble={showTalkBubble}
+            outfit={outfit}
+            prop={prop}
+            eyeColor={eyeColor}
+            lookOffset={lookOffset}
+            autoBlink={autoBlink}
+            timeSec={timeSec}
+          />
+        </g>
+
+        {/* 绑定在 Clawd 前胸偏下正中锚点 (8, 5.28) 的棕色+灰色商务领导领带 */}
+        {chestTie && chestTie.opacity > 0.01 && (
+          <g transform={chestAnchorTransform} opacity={chestTie.opacity}>
+            <g
+              transform={`translate(${8 + (chestTie.flyX ?? 0)}, ${5.28 + pose.bodyOffsetY + (chestTie.flyY ?? 0)}) rotate(${chestTie.flyRot ?? 0}) scale(${chestTie.scale ?? 1})`}
+            >
+              <defs>
+                <clipPath id="clawdChestTieBladeClip">
+                  <path d="M -0.42 0.52 L 0.42 0.52 L 0.84 1.98 L 0 2.52 L -0.84 1.98 Z" />
+                </clipPath>
+              </defs>
+              {/* 轻偏移硬投影 */}
+              <path
+                d="M -0.56 -0.04 L 0.56 -0.04 L 0.42 0.52 L 0.84 1.98 L 0 2.52 L -0.84 1.98 L -0.42 0.52 Z"
+                transform="translate(0.16, 0.18)"
+                fill={POP_PALETTE.ink}
+                opacity={0.36}
+              />
+              {/* 领带本体：深沉暖棕底色 + 冷灰/银灰商务斜条纹 */}
+              <path
+                d="M -0.42 0.52 L 0.42 0.52 L 0.84 1.98 L 0 2.52 L -0.84 1.98 Z"
+                fill="#6B4226"
+                stroke={POP_PALETTE.ink}
+                strokeWidth={0.22}
+                strokeLinejoin="round"
+              />
+              <g clipPath="url(#clawdChestTieBladeClip)">
+                <line
+                  x1={-1.05}
+                  y1={1.08}
+                  x2={1.05}
+                  y2={0.56}
+                  stroke="#A8B3C2"
+                  strokeWidth={0.26}
+                />
+                <line
+                  x1={-1.05}
+                  y1={1.66}
+                  x2={1.05}
+                  y2={1.14}
+                  stroke="#DCE2EA"
+                  strokeWidth={0.24}
+                />
+                <line
+                  x1={-1.05}
+                  y1={2.24}
+                  x2={1.05}
+                  y2={1.72}
+                  stroke="#94A0B0"
+                  strokeWidth={0.26}
+                />
+              </g>
+              {/* 领带外轮廓收边 */}
+              <path
+                d="M -0.42 0.52 L 0.42 0.52 L 0.84 1.98 L 0 2.52 L -0.84 1.98 Z"
+                fill="none"
+                stroke={POP_PALETTE.ink}
+                strokeWidth={0.22}
+                strokeLinejoin="round"
+              />
+              {/* 顶部暖棕领结 */}
+              <path
+                d="M -0.58 -0.04 Q 0 -0.18 0.58 -0.04 L 0.44 0.56 L -0.44 0.56 Z"
+                fill="#56341D"
+                stroke={POP_PALETTE.ink}
+                strokeWidth={0.22}
+                strokeLinejoin="round"
+              />
+            </g>
+          </g>
+        )}
 
         {/* L009–L010 / L017 白反光眼镜（同步 lookOffset 随眼神自然移动） */}
         <GlassesOutfit

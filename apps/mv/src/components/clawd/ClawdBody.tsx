@@ -215,7 +215,13 @@ export const ClawdBody: React.FC<ClawdBodyProps> = ({
   const rightProtrudeX = 14 - armInset;
   const rightProtrudeW = Math.max(0, rightProtrudeRight - 14) + armInset;
 
-  const upperBodyTransform = `translate(${bodyOffsetX}, 0) rotate(${torsoTiltDeg}, ${rotPivotX}, 8)`;
+  const tsx = pose.torsoScaleX ?? 1;
+  const tsy = pose.torsoScaleY ?? 1;
+  const torsoExpandSuffix =
+    tsx !== 1 || tsy !== 1
+      ? ` translate(8, ${8 + bodyOffsetY}) scale(${tsx}, ${tsy}) translate(-8, ${-(8 + bodyOffsetY)})`
+      : "";
+  const upperBodyTransform = `translate(${bodyOffsetX}, 0) rotate(${torsoTiltDeg}, ${rotPivotX}, 8)${torsoExpandSuffix}`;
   const tiltRad = (torsoTiltDeg * Math.PI) / 180;
 
   // Dab 姿势右侧伸直臂（向画面右上方斜伸，保持 Clawd 短萌手臂比例，与躯干无缝融合共享外轮廓）
@@ -405,7 +411,13 @@ export const ClawdHandsOverlay: React.FC<ClawdBodyProps> = ({
   if (hands.h <= 0.001 && dab <= 0.001) return null;
 
   const { bodyOffsetX, bodyOffsetY, torsoTiltDeg, rotPivotX } = pose;
-  const upperBodyTransform = `translate(${bodyOffsetX}, 0) rotate(${torsoTiltDeg}, ${rotPivotX}, 8)`;
+  const tsx = pose.torsoScaleX ?? 1;
+  const tsy = pose.torsoScaleY ?? 1;
+  const torsoExpandSuffix =
+    tsx !== 1 || tsy !== 1
+      ? ` translate(8, ${8 + bodyOffsetY}) scale(${tsx}, ${tsy}) translate(-8, ${-(8 + bodyOffsetY)})`
+      : "";
+  const upperBodyTransform = `translate(${bodyOffsetX}, 0) rotate(${torsoTiltDeg}, ${rotPivotX}, 8)${torsoExpandSuffix}`;
   // 与 ClawdBody 外轮廓（双倍居中描边被实体层遮去内半边 → 实际外露厚度 = outlineWidth）保持完全一致
   const strokeW = outlineWidth;
   const halfStroke = outlineWidth * 0.5;
