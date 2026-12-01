@@ -26,7 +26,7 @@ export type ClawdAction =
   | "superstar-dab";
 
 export type ClawdMouth = "none" | "smile" | "talk" | "yawn" | "blush";
-export type ClawdEyes = "normal" | "happy" | "wince" | "closed";
+export type ClawdEyes = "normal" | "happy" | "wince" | "closed" | "shock";
 export type ClawdOutfit = "none" | "swag" | "gentleman" | "party";
 export type ClawdProp =
   | "none"

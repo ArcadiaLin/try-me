@@ -11,6 +11,16 @@ import {
   resolveChorusActivitiesPlacement,
 } from "./ChorusActivities";
 import {
+  ChorusShowcasePerformance,
+  L021_START_SEC,
+  L022_START_SEC,
+  L023_ALLOW_CLICK_SEC,
+  L023_END_SEC,
+  L023_START_SEC,
+  resolveChorusShowcaseActor,
+  resolveChorusShowcasePlacement,
+} from "./ChorusShowcase";
+import {
   ChorusTryMe2Performance,
   L018_END_SEC,
   L018_FIRST_HIT_SEC,
@@ -100,6 +110,7 @@ export {
   ChorusActivitiesPerformance,
   ChorusCoworkPerformance,
   ChorusNeedBoxPerformance,
+  ChorusShowcasePerformance,
   ChorusTryMe2Performance,
   ChorusTryMePerformance,
   ExitTerminalPerformance,
@@ -124,6 +135,11 @@ export {
   L019_START_SEC,
   L020_END_SEC,
   L020_START_SEC,
+  L021_START_SEC,
+  L022_START_SEC,
+  L023_ALLOW_CLICK_SEC,
+  L023_END_SEC,
+  L023_START_SEC,
   PlayTrumpetPerformance,
   ReadBookPerformance,
   resolvePlayKeyboardActor,
@@ -217,10 +233,14 @@ export function resolveVerse1ClawdPerformance(
     // 71.613s – 73.975s: L018 第二次 Try me!（主角弹跳亮相 → 左侧小 Clawd 抛物线跃上头顶叠罗汉 → 轻巧跳回左侧）
     placement = resolveChorusTryMe2Placement(sec);
     actor = resolveChorusTryMe2Actor(sec, rhythm, baseActor);
-  } else {
+  } else if (sec < L021_START_SEC) {
     // 73.975s – 80.980s: L019 `/` 斜杠命令万能菜单 → L020 `cat ./activities.md` 活动清单
     placement = resolveChorusActivitiesPlacement(sec);
     actor = resolveChorusActivitiesActor(sec, rhythm, baseActor);
+  } else {
+    // 80.980s – 90.250s: L021 Business! → L022 Dancing! → L023 Throwing a party... with you!
+    placement = resolveChorusShowcasePlacement(sec);
+    actor = resolveChorusShowcaseActor(sec, rhythm, baseActor);
   }
 
   // 统一在编排出口生成最终 ClawdPose，确保全片姿态管线唯一

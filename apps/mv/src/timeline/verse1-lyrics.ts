@@ -44,6 +44,9 @@ export const VERSE1_LYRIC_CUES: readonly LyricTerminalCue[] = [
   { id: "L018", startSec: 71.613, endSec: 73.975, text: "Try me! Try me!", mode: "ghost" },
   { id: "L019", startSec: 73.975, endSec: 76.51, text: "Did you know I can do anything?", mode: "log" },
   { id: "L020", startSec: 76.521, endSec: 80.98, text: "Just witness this impressive list of my activities:", mode: "log" },
+  { id: "L021", startSec: 81.15, endSec: 83.439, text: "Business!", mode: "log" },
+  { id: "L022", startSec: 83.496, endSec: 85.206, text: "Dancing!", mode: "log" },
+  { id: "L023", startSec: 85.531, endSec: 90.25, text: "Throwing a party... with you!", mode: "log" },
 ];
 
 /** L064 缩入终端后的待命状态（取代原地面 `[ > _ STANDBY ]` 胶囊） */

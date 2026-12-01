@@ -5,11 +5,11 @@ import { VIDEO_FPS, VIDEO_HEIGHT, VIDEO_WIDTH } from "../video-spec";
 import { TryMeVerse1MV, type TryMeVerse1MVProps } from "./TryMeVerse1MV";
 
 /**
- * L014 Dab 收尾 (60.85s) → L069 → L015–L018 → L019–L020 `/` 命令与 activities.md 清单 (73.975s–80.980s)
- * 局部快速循环试看样片（复用 TryMeVerse1MV 完整舞台与私有音轨，便于连贯听辨 L015 → L020 衔接与卡点）。
+ * L014 Dab 收尾 (60.85s) → L069 → L015–L020 → L021–L023 Business / Dancing / Party 派对全段 (90.35s)
+ * 局部快速循环试看样片（复用 TryMeVerse1MV 完整舞台与私有音轨，便于连贯听辨首次副歌至 L023 衔接与卡点）。
  */
 export const CHORUS_TRYME_LAB_START_SEC = 60.85;
-export const CHORUS_TRYME_LAB_END_SEC = 81.1;
+export const CHORUS_TRYME_LAB_END_SEC = 90.35;
 export const CHORUS_TRYME_LAB_FRAMES = Math.round(
   (CHORUS_TRYME_LAB_END_SEC - CHORUS_TRYME_LAB_START_SEC) * VIDEO_FPS,
 );

@@ -168,6 +168,14 @@ export const ClawdFace: React.FC<ClawdFaceProps> = ({
           <path d="M 3.4 2.72 Q 4.45 3.16 5.5 2.72" />
           <path d="M 10.5 2.72 Q 11.55 3.16 12.6 2.72" />
         </g>
+      ) : eyes === "shock" ? (
+        <g
+          transform={`rotate(${torsoTiltDeg}, ${rotPivotX + bodyOffsetX}, 8)`}
+          fill={eyeColor}
+        >
+          <circle cx={leftEyeX + 0.5} cy={eyeY + 0.95} r={0.38} />
+          <circle cx={rightEyeX + 0.5} cy={eyeY + 0.95} r={0.38} />
+        </g>
       ) : eyes === "wince" ? (
         <g
           transform={`translate(${bodyOffsetX}, ${bodyOffsetY}) rotate(${torsoTiltDeg}, ${rotPivotX}, 8)`}

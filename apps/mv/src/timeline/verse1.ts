@@ -35,12 +35,12 @@ export {
 
 export type Verse1PlanId = (typeof VERSE1_RHYTHM.plans)[number]["id"];
 
-/** 截至 L020 activities.md 清单结束的完整时长：80.980s (4859 帧 @ 60fps) */
-export const VERSE1_MV_DURATION_SEC = 80.98;
+/** 截至 L023 派对结束（无缝衔接 L024 第二主歌）的完整时长：90.250s (5415 帧 @ 60fps) */
+export const VERSE1_MV_DURATION_SEC = 90.25;
 export const VERSE1_MV_FPS = VIDEO_FPS;
 export const VERSE1_MV_FRAMES = Math.round(
   VERSE1_MV_DURATION_SEC * VERSE1_MV_FPS,
-); // 4859
+); // 5415
 
 export interface Verse1EventMeta {
   id: string;
@@ -213,6 +213,27 @@ export const VERSE1_EVENTS: readonly Verse1EventMeta[] = [
     endSec: 80.98,
     lyric: "Just witness this impressive list of my activities:",
     summary: "右侧面板切换为 `cat ./activities.md`，卡拍逐行亮出 [01] Business / [02] Dancing / [03] Throwing a party... 衔接 L021",
+  },
+  {
+    id: "L021",
+    startSec: 81.15,
+    endSec: 83.439,
+    lyric: "Business!",
+    summary: "Project Vend 商战梗：自动售货机砸落舞台、背后展开收益暴跌图，售货机吐出实心钨块 (74 W)，Clawd 错愕后走过去挡住用脚偷偷踢飞",
+  },
+  {
+    id: "L022",
+    startSec: 83.496,
+    endSec: 85.206,
+    lyric: "Dancing!",
+    summary: "Claude Plays DDR 跳舞机：上方亮起 ← ↓ ↑ → 方向键与 PERFECT! / COMBO 判定，脚底亮起 4 键跳舞毯，主角卡拍左滑 / 压蹲 / 跳起 / 右滑",
+  },
+  {
+    id: "L023",
+    startSec: 85.531,
+    endSec: 90.25,
+    lyric: "Throwing a party... with you!",
+    summary: "右上角常驻 `/team` 终端炸出 3 只小 Clawd 组成 4+1 常驻乐队不退场，同一终端展开 `with you!` 人类审批框点击 Allowed! 全员欢呼",
   },
 ] as const;
 

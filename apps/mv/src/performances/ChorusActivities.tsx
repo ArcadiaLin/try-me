@@ -47,21 +47,18 @@ function pulseSin(sec: number, start: number, dur: number): number {
   return Math.sin(((sec - start) / dur) * Math.PI);
 }
 
-/** 共享的舞台偏左让位进度（L019 滑向左让位给右侧命令面板，L020 句尾滑回正中） */
+/** 共享的舞台偏左让位进度（L019 滑向左让位给右侧命令面板，L020 句尾保持偏左无缝交接 L021 售货机与踢钨块回正） */
 function getShiftLeftT(sec: number): number {
-  return (
-    smoothStep(sec, L019_START_SEC + 0.08, L019_START_SEC + 0.34) *
-    (1 - smoothStep(sec, L020_EXIT_START_SEC, L020_EXIT_END_SEC))
-  );
+  return smoothStep(sec, L019_START_SEC + 0.08, L019_START_SEC + 0.34);
 }
 
-/** L019 斜杠命令当前扫描到的行号（0..5） */
+/** L019 斜杠命令当前扫描到的行号（0..5，1:16 / 76.00s 精准选到 /anything） */
 function getActiveSlashCmdIdx(sec: number): number {
-  if (sec < 74.55) return 0;
-  if (sec < 74.76) return 1;
-  if (sec < 74.96) return 2;
-  if (sec < 75.18) return 3;
-  if (sec < 75.42) return 4;
+  if (sec < 74.68) return 0;
+  if (sec < 75.01) return 1;
+  if (sec < 75.34) return 2;
+  if (sec < 75.67) return 3;
+  if (sec < 76.0) return 4;
   return 5;
 }
 
@@ -72,10 +69,10 @@ function getActiveSlashCmdIdx(sec: number): number {
 function resolvePanelFocus(sec: number) {
   const exitT = smoothStep(sec, L020_EXIT_START_SEC, L020_EXIT_END_SEC);
 
-  // L019 斜杠命令阶梯扫描（平滑插值，避免生硬瞬移）
+  // L019 斜杠命令阶梯扫描（开始时间不变，拉匀速度至 76.00s 精准停在 /anything）
   const slashProgress = interpolate(
     sec,
-    [74.35, 74.55, 74.76, 74.96, 75.18, 75.42, 75.6],
+    [74.35, 74.68, 75.01, 75.34, 75.67, 76.0, 76.16],
     [0, 0.2, 0.4, 0.6, 0.8, 1.0, 1.0],
     CLAMP,
   );
@@ -199,8 +196,8 @@ export function resolveChorusActivitiesActor(
   const panelActive =
     smoothStep(sec, L019_START_SEC + 0.22, L019_START_SEC + 0.42) * (1 - exitT);
   const anythingLock =
-    smoothStep(sec, 75.42, 75.56) *
-    (1 - smoothStep(sec, L019_END_SEC - 0.12, L019_END_SEC));
+    smoothStep(sec, 76.0, 76.14) *
+    (1 - smoothStep(sec, L019_END_SEC - 0.1, L019_END_SEC));
 
   // 每次条目切换的极短促弹性 squash & stretch（增强节奏感）
   const hitPulse =
@@ -255,9 +252,9 @@ export function resolveChorusActivitiesActor(
       CLAMP,
     );
 
-  // 保持黑豆眼让观众清晰看见眼神逐项追随！仅在 /anything 尾声与 Party 欢呼期切 ^ ^ 笑眼
+  // 保持黑豆眼让观众清晰看见眼神逐项追随！仅在 /anything 尾声（76.14s 起）与 Party 欢呼期切 ^ ^ 笑眼
   const isHappy =
-    (sec >= 75.95 && sec < L019_END_SEC) ||
+    (sec >= 76.14 && sec < L019_END_SEC) ||
     (sec >= L020_ITEM_3_SEC + 0.38 && sec < L020_EXIT_START_SEC);
 
   return {
@@ -549,7 +546,7 @@ export interface ChorusActivitiesPerformanceProps {
 export const ChorusActivitiesPerformance: React.FC<
   ChorusActivitiesPerformanceProps
 > = ({ sec, rhythm }) => {
-  if (sec < L019_START_SEC) return null;
+  if (sec < L019_START_SEC || sec >= L020_END_SEC) return null;
 
   const shiftLeftT = getShiftLeftT(sec);
   const {
@@ -619,9 +616,9 @@ export const ChorusActivitiesPerformance: React.FC<
   );
   const miniLookY = (lookY - 0.08 * panelActive) * (1 - exitT);
 
-  // 同样保持黑豆眼让视线追随一目了然，仅在 /anything 尾声与 Party 欢呼时切笑眼
+  // 同样保持黑豆眼让视线追随一目了然，仅在 /anything 尾声（76.14s 起）与 Party 欢呼时切笑眼
   const miniHappy =
-    (sec >= 75.95 && sec < L019_END_SEC) ||
+    (sec >= 76.14 && sec < L019_END_SEC) ||
     (sec >= L020_ITEM_3_SEC + 0.38 && sec < L020_EXIT_START_SEC);
 
   return (

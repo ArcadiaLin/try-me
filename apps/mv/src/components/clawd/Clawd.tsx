@@ -192,49 +192,164 @@ export const Clawd: React.FC<ClawdProps> = ({
         />
 
         {/* Cowork / 多 agent 小 Clawd 专属波普小帽（随躯干同步位移动画） */}
-        {agentHat === "beret" && (
+        {agentHat !== "none" && (
           <g
             transform={`translate(${pose.bodyOffsetX}, ${pose.bodyOffsetY}) rotate(${pose.torsoTiltDeg}, ${pose.rotPivotX}, 10)`}
           >
-            {/* 微斜戴在头顶的薄荷汽水青小贝雷帽 */}
-            <g transform="translate(8.1, -0.05) rotate(-8)">
-              {/* 顶部俏皮小顶揪 */}
-              <path
-                d="M -0.15 -2.25 Q 0.25 -3.15 0.95 -2.95"
-                fill="none"
-                stroke={POP_PALETTE.ink}
-                strokeWidth={0.48}
-                strokeLinecap="round"
-              />
-              {/* 贝雷帽蓬松扁圆帽冠 */}
-              <path
-                d="M -4.2 -0.35 C -4.65 -1.95, -2.2 -2.6, 0.35 -2.45 C 2.95 -2.3, 4.95 -1.5, 4.35 -0.25 C 3.95 0.38, -3.75 0.38, -4.2 -0.35 Z"
-                fill={POP_PALETTE.mint}
-                stroke={POP_PALETTE.ink}
-                strokeWidth={0.34}
-                strokeLinejoin="round"
-              />
-              {/* 帽沿底部深色小压边 */}
-              <rect
-                x={-3.55}
-                y={-0.38}
-                width={7.1}
-                height={0.52}
-                rx={0.24}
-                fill={POP_PALETTE.mintDeep}
-                stroke={POP_PALETTE.ink}
-                strokeWidth={0.26}
-              />
-              {/* 暖奶油塑料质感高光短弧 */}
-              <path
-                d="M -2.3 -1.65 Q -0.7 -2.1 1.15 -1.85"
-                fill="none"
-                stroke={POP_PALETTE.creamLight}
-                strokeWidth={0.32}
-                strokeLinecap="round"
-                opacity={0.85}
-              />
-            </g>
+            {agentHat === "beret" && (
+              /* 微斜戴在头顶的薄荷汽水青小贝雷帽 */
+              <g transform="translate(8.1, -0.05) rotate(-8)">
+                <path
+                  d="M -0.15 -2.25 Q 0.25 -3.15 0.95 -2.95"
+                  fill="none"
+                  stroke={POP_PALETTE.ink}
+                  strokeWidth={0.48}
+                  strokeLinecap="round"
+                />
+                <path
+                  d="M -4.2 -0.35 C -4.65 -1.95, -2.2 -2.6, 0.35 -2.45 C 2.95 -2.3, 4.95 -1.5, 4.35 -0.25 C 3.95 0.38, -3.75 0.38, -4.2 -0.35 Z"
+                  fill={POP_PALETTE.mint}
+                  stroke={POP_PALETTE.ink}
+                  strokeWidth={0.34}
+                  strokeLinejoin="round"
+                />
+                <rect
+                  x={-3.55}
+                  y={-0.38}
+                  width={7.1}
+                  height={0.52}
+                  rx={0.24}
+                  fill={POP_PALETTE.mintDeep}
+                  stroke={POP_PALETTE.ink}
+                  strokeWidth={0.26}
+                />
+                <path
+                  d="M -2.3 -1.65 Q -0.7 -2.1 1.15 -1.85"
+                  fill="none"
+                  stroke={POP_PALETTE.creamLight}
+                  strokeWidth={0.32}
+                  strokeLinecap="round"
+                  opacity={0.85}
+                />
+              </g>
+            )}
+
+            {agentHat === "cap" && (
+              /* 蛋黄俏皮波普鸭舌帽（微向右歪，帽檐朝右） */
+              <g transform="translate(8.0, 0.05) rotate(6)">
+                {/* 顶部圆扣 */}
+                <circle
+                  cx={-0.2}
+                  cy={-2.75}
+                  r={0.42}
+                  fill={POP_PALETTE.orange}
+                  stroke={POP_PALETTE.ink}
+                  strokeWidth={0.26}
+                />
+                {/* 帽冠 */}
+                <path
+                  d="M -3.85 -0.25 C -3.85 -2.35, -2.0 -2.75, 0.0 -2.75 C 2.0 -2.75, 3.65 -2.25, 3.65 -0.25 Z"
+                  fill={POP_PALETTE.yellow}
+                  stroke={POP_PALETTE.ink}
+                  strokeWidth={0.34}
+                  strokeLinejoin="round"
+                />
+                {/* 侧向帽檐 */}
+                <path
+                  d="M -3.95 -0.28 H 5.25 C 5.55 -0.28, 5.55 0.34, 4.95 0.34 H -3.85 C -4.15 0.34, -4.2 -0.28, -3.95 -0.28 Z"
+                  fill={POP_PALETTE.amberMid}
+                  stroke={POP_PALETTE.ink}
+                  strokeWidth={0.3}
+                  strokeLinejoin="round"
+                />
+                {/* 暖奶油高光弧 */}
+                <path
+                  d="M -2.2 -1.75 Q -0.6 -2.2 1.2 -1.8"
+                  fill="none"
+                  stroke={POP_PALETTE.creamLight}
+                  strokeWidth={0.32}
+                  strokeLinecap="round"
+                  opacity={0.85}
+                />
+              </g>
+            )}
+
+            {agentHat === "bucket" && (
+              /* 泡泡糖粉波普渔夫帽（微斜俏皮） */
+              <g transform="translate(7.95, 0.05) rotate(-5)">
+                {/* 帽冠 */}
+                <path
+                  d="M -3.1 -0.55 L -2.65 -2.55 C -2.55 -2.95, 2.55 -2.95, 2.65 -2.55 L 3.1 -0.55 Z"
+                  fill={POP_PALETTE.pink}
+                  stroke={POP_PALETTE.ink}
+                  strokeWidth={0.34}
+                  strokeLinejoin="round"
+                />
+                {/* 暖奶油帽带 */}
+                <rect
+                  x={-2.95}
+                  y={-1.08}
+                  width={5.9}
+                  height={0.5}
+                  rx={0.18}
+                  fill={POP_PALETTE.cream}
+                  stroke={POP_PALETTE.ink}
+                  strokeWidth={0.22}
+                />
+                {/* 下垂宽帽檐 */}
+                <path
+                  d="M -4.65 0.42 C -4.25 -0.65, -3.2 -0.62, 0 -0.62 C 3.2 -0.62, 4.25 -0.65, 4.65 0.42 C 4.1 0.65, -4.1 0.65, -4.65 0.42 Z"
+                  fill={POP_PALETTE.pinkLight}
+                  stroke={POP_PALETTE.ink}
+                  strokeWidth={0.32}
+                  strokeLinejoin="round"
+                />
+              </g>
+            )}
+
+            {agentHat === "tophat" && (
+              /* 茄紫深墨 + 暖奶油缎带精致派对小礼帽 */
+              <g transform="translate(8.05, 0.05) rotate(7)">
+                {/* 帽筒 */}
+                <path
+                  d="M -2.55 -0.3 L -2.85 -3.35 C -2.85 -3.65, 2.85 -3.65, 2.85 -3.35 L 2.55 -0.3 Z"
+                  fill="#3B2E52"
+                  stroke={POP_PALETTE.ink}
+                  strokeWidth={0.34}
+                  strokeLinejoin="round"
+                />
+                {/* 蛋黄/暖奶油派对帽带 */}
+                <rect
+                  x={-2.62}
+                  y={-1.05}
+                  width={5.24}
+                  height={0.62}
+                  rx={0.14}
+                  fill={POP_PALETTE.yellow}
+                  stroke={POP_PALETTE.ink}
+                  strokeWidth={0.22}
+                />
+                {/* 卷边帽檐 */}
+                <path
+                  d="M -4.25 -0.15 C -3.9 -0.55, 3.9 -0.55, 4.25 -0.15 C 4.55 0.28, 3.95 0.45, 0 0.45 C -3.95 0.45, -4.55 0.28, -4.25 -0.15 Z"
+                  fill="#3B2E52"
+                  stroke={POP_PALETTE.ink}
+                  strokeWidth={0.32}
+                  strokeLinejoin="round"
+                />
+                {/* 左侧帽筒竖高光 */}
+                <line
+                  x1={-1.7}
+                  y1={-2.85}
+                  x2={-1.58}
+                  y2={-1.45}
+                  stroke={POP_PALETTE.creamLight}
+                  strokeWidth={0.3}
+                  strokeLinecap="round"
+                  opacity={0.65}
+                />
+              </g>
+            )}
           </g>
         )}
 
