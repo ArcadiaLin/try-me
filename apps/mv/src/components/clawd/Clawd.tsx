@@ -39,6 +39,7 @@ export const Clawd: React.FC<ClawdProps> = ({
   bookProgress,
   trumpetProgress,
   keyboardState,
+  overheatLevel = 0,
   beatPulse = 0,
   rhythm,
   bodyColor = CLAWD_MODEL.colors.body,
@@ -92,12 +93,13 @@ export const Clawd: React.FC<ClawdProps> = ({
           scale: `${pose.scaleX} ${pose.scaleY}`,
         }}
       >
-        {/* 1–2 层：无缝外轮廓与实体填充身体、胸前内折线、踉跄汗滴 */}
+        {/* 1–2 层：无缝外轮廓与实体填充身体、过热额头涨红、胸前内折线、踉跄汗滴 */}
         <ClawdBody
           pose={pose}
           bodyColor={bodyColor}
           outlineColor={outlineColor}
           outlineWidth={outlineWidth}
+          overheatLevel={overheatLevel}
         />
 
         {/* Cowork / 多 agent 小 Clawd 左胸迷你抽象工号牌（无具体数字，随躯干同步位移动画） */}

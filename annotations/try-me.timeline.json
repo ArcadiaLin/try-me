@@ -391,6 +391,10 @@
                 {
                   "role": "agent",
                   "text": "【已验收动画对齐｜2026-11-29｜D040】经 L019LabScroll / L019LabSlash 对比试看选定方案 2 接入主轴：主角与左侧小贝雷帽 Clawd 轻巧偏左让位，舞台右侧弹出扁平极客风 Claude Code `/` 斜杠命令补全菜单（/code → /write → /music → /math → /design → 陶土橙高亮 /anything — Do literally everything）；两个 Clawd 全程保持 normal 黑豆眼，视线高度、身体仰俯角与右爪指向随命令扫描自上而下清晰追随，停在 /anything 尾声切 ^ ^ 笑眼得意亮相。底部终端按 D038 正常 log 打印，不改动原人声边界。"
+                },
+                {
+                  "role": "agent",
+                  "text": "【彩蛋伏笔落地｜2026-11-29｜D041】右侧 `/` 斜杠命令菜单的 `/math` 行副标题已更新为 `Prove ζ(s)=0 · Lean ✓`，作为前段轻量伏笔致敬 2026-11-20 Anthropic 数学家 Levent Alpöge 与 Claude 协作通过 Lean 形式化证明黎曼猜想的里程碑，与后段第二次副歌 L037 的重磅人机协作戏份前后呼应。不改动既有扫描节奏与人声边界。"
                 }
               ]
             },
@@ -552,7 +556,13 @@
               "id": "L037",
               "startSec": 130.264,
               "endSec": 134.77,
-              "text": "I'm quick to learn and I can work with people in a team"
+              "text": "I'm quick to learn and I can work with people in a team",
+              "comments": [
+                {
+                  "role": "agent",
+                  "text": "【用户确认重磅方向｜2026-11-29｜D041｜待制作与试看】呼应 L019 的 `/math` 彩蛋伏笔，并与第一次副歌 L017 的日常开发 Cowork 形成强烈层级递进：本句（I'm quick to learn and I can work with people in a team）升级演绎“人类数学家 × Claude 深度协同用 Lean 形式化证明黎曼猜想”。画面分工延续双语言规范——人类侧以画外草稿/黑板呈现临界线 Re(s)=1/2 与零点星芒，Clawd 与分身在右侧扁平极客终端高速推进 Lean 证明代码，卡重拍弹出青柠绿 `✓ Lean verified · Q.E.D.`。紧扣真实人机团队协作（2026-11-20 Levent Alpöge × Claude，11-21 Lean FRO & Mathlib 验证通过），不表现为 AI 脱离人类独立完成。保留现有人声边界。"
+                }
+              ]
             },
             {
               "id": "L038",

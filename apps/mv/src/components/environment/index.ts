@@ -80,6 +80,13 @@ export {
   type ThinkingVerbSpec,
 } from "./ThinkingBubbles";
 export {
+  computeThinkOverheat,
+  THINK_THERMO_IN_SEC,
+  ThinkOverheatFx,
+  type ThinkOverheatFxProps,
+  type ThinkOverheatState,
+} from "./ThinkOverheatFx";
+export {
   L011_BADGES_CLEAR_END_SEC,
   L011_BADGES_CLEAR_START_SEC,
   L011_MAGIC_INSTRUMENTS,

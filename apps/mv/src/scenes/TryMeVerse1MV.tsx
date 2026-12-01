@@ -207,6 +207,7 @@ export const TryMeVerse1MV: React.FC<TryMeVerse1MVProps> = ({
             beatPulse={actor.beatPulse}
             rhythm={rhythm}
             lookOffset={actor.lookOffset}
+            overheatLevel={actor.overheatLevel}
           />
         </div>
       </AbsoluteFill>

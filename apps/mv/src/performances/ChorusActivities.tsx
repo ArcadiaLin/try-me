@@ -294,7 +294,7 @@ const SlashActivitiesPanel: React.FC<{ sec: number }> = ({ sec }) => {
     { cmd: "/code", desc: "Write & ship full-stack apps" },
     { cmd: "/write", desc: "Draft docs, lyrics & stories" },
     { cmd: "/music", desc: "Compose chords & synth loops" },
-    { cmd: "/math", desc: "Solve proofs & data analysis" },
+    { cmd: "/math", desc: "Prove ζ(s)=0 · Lean ✓" },
     { cmd: "/design", desc: "Craft UI & vector graphics" },
     { cmd: "/anything", desc: "Do literally everything", special: true },
   ];

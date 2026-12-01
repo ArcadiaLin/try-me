@@ -29,6 +29,8 @@ export interface ClawdActorState {
   keyboardState?: StageKeyboardState;
   beatPulse: number;
   lookOffset: { x: number; y: number };
+  /** L013–L014 过度思考过热程度 (0 ~ 1)，驱动 Clawd 额头涨红 */
+  overheatLevel?: number;
   /** 可选直接覆盖计算好的完整骨骼姿态（用于叠加碎步跳或跳洞挥手告别） */
   pose?: ClawdPose;
 }

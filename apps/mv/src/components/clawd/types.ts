@@ -131,6 +131,8 @@ export interface ClawdProps {
   trumpetProgress?: number;
   /** 前奏/间奏紧凑合成器键盘状态 */
   keyboardState?: StageKeyboardState;
+  /** L013–L014 过度思考过热程度 (0 ~ 1)，驱动额头逐渐涨红 */
+  overheatLevel?: number;
   /** 外部节拍脉冲强度 (0 ~ 1)，用于和音乐拍点同步弹跳 */
   beatPulse?: number;
   /** 可选的连续拍点律动；未传时保持现有小样与踮脚跳原表现 */

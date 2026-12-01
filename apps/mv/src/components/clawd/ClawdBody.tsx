@@ -1,5 +1,6 @@
-import React from "react";
+import React, { useId } from "react";
 import { interpolate } from "remotion";
+import { POP_PALETTE } from "../../styles/palette";
 import { CLAWD_MODEL } from "./model";
 import type { ClawdPose } from "./types";
 
@@ -8,6 +9,8 @@ export interface ClawdBodyProps {
   bodyColor: string;
   outlineColor: string;
   outlineWidth: number;
+  /** L013–L014 过度思考过热程度 (0 ~ 1)，驱动额头逐渐涨红 */
+  overheatLevel?: number;
 }
 
 const SWEAT_DROPS = [
@@ -186,7 +189,10 @@ export const ClawdBody: React.FC<ClawdBodyProps> = ({
   bodyColor,
   outlineColor,
   outlineWidth,
+  overheatLevel = 0,
 }) => {
+  const overheatGradId = useId();
+  const clampedHeat = Math.max(0, Math.min(1, overheatLevel));
   const {
     bodyOffsetX,
     bodyOffsetY,
@@ -302,6 +308,47 @@ export const ClawdBody: React.FC<ClawdBodyProps> = ({
 
       {/* 第 2 层：实体填充层 */}
       {renderBodyParts(bodyColor)}
+
+      {/* 第 2.5 层：L013–L014 过度思考过热时额头逐渐涨红（随躯干同步位移/倾斜/颤抖） */}
+      {clampedHeat > 0.01 && (
+        <>
+          <defs>
+            <linearGradient
+              id={overheatGradId}
+              x1="0"
+              y1="0"
+              x2="0"
+              y2="1"
+            >
+              <stop
+                offset="0%"
+                stopColor={POP_PALETTE.shoutRed}
+                stopOpacity={0.95}
+              />
+              <stop
+                offset="42%"
+                stopColor={POP_PALETTE.shoutRedLight}
+                stopOpacity={0.62}
+              />
+              <stop
+                offset="100%"
+                stopColor={POP_PALETTE.shoutRedLight}
+                stopOpacity={0}
+              />
+            </linearGradient>
+          </defs>
+          <g transform={upperBodyTransform}>
+            <rect
+              x={2}
+              y={bodyOffsetY}
+              width={12}
+              height={4.8 + clampedHeat * 1.4}
+              fill={`url(#${overheatGradId})`}
+              opacity={clampedHeat * 0.88}
+            />
+          </g>
+        </>
+      )}
 
       {/* 踉跄慌乱时的汗滴特效 (stumble-left) */}
       {sweatDropsProgress !== null && (

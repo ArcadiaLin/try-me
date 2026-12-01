@@ -1,8 +1,10 @@
 import React from "react";
 import { clamp01 } from "../animation/clawd/motion-style";
 import {
+  computeThinkOverheat,
   SuperstarSignAndConfetti,
   ThinkingBubbles,
+  ThinkOverheatFx,
 } from "../components/environment";
 import type { ClawdActorState, ClawdStagePlacement } from "./types";
 
@@ -66,6 +68,8 @@ export function resolveThinkSuperstarActor(
           ? "closed"
           : "happy";
 
+    const heat = computeThinkOverheat(sec, SUPERSTAR_DAB_HIT_SEC);
+
     return {
       ...base,
       action: "deep-breathe",
@@ -73,6 +77,7 @@ export function resolveThinkSuperstarActor(
       eyes,
       prop: keepTrumpetTail ? "trumpet" : "none",
       trumpetProgress: holdTail,
+      overheatLevel: heat.foreheadRedness,
     };
   }
 
@@ -80,7 +85,8 @@ export function resolveThinkSuperstarActor(
   if (sec < SUPERSTAR_DAB_END_SEC) {
     const dabSpan = SUPERSTAR_DAB_END_SEC - SUPERSTAR_DAB_PREP_START_SEC;
     const dabP = clamp01((sec - SUPERSTAR_DAB_PREP_START_SEC) / dabSpan);
-    // 蓄力瞬间仍保持苦恼 > <，1:01:01 Dab 命中切为闭眼（低头埋入弯臂内侧更酷），收势尾声回到 normal
+    // 蓄力瞬间仍保持苦恼 > < 与满格额头通红，1:01:01 Dab 命中瞬间过热清零并切为闭眼（低头埋入弯臂内侧更酷）
+    const heat = computeThinkOverheat(sec, SUPERSTAR_DAB_HIT_SEC);
     const eyes =
       sec < SUPERSTAR_DAB_HIT_SEC
         ? "wince"
@@ -94,6 +100,7 @@ export function resolveThinkSuperstarActor(
       actionProgress: dabP,
       eyes,
       prop: "none",
+      overheatLevel: heat.foreheadRedness,
     };
   }
 
@@ -123,6 +130,7 @@ export const ThinkSuperstarPerformance: React.FC<
         deflateEndSec={BUBBLES_DEFLATE_END_SEC}
         dabHitSec={SUPERSTAR_DAB_HIT_SEC}
       />
+      <ThinkOverheatFx sec={sec} dabHitSec={SUPERSTAR_DAB_HIT_SEC} />
       <SuperstarSignAndConfetti
         sec={sec}
         triggerSec={SUPERSTAR_DAB_HIT_SEC}
