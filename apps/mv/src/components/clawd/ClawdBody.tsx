@@ -54,7 +54,13 @@ export function computeHandBoxes(pose: ClawdPose) {
   const hKey = pose.handKeyboardProgress ?? 0;
   const hTrumpet = pose.handTrumpetProgress ?? 0;
   const hPeekPaws = pose.peekPawsProgress ?? 0;
-  const h = Math.max(hBook, hKey, hTrumpet, hPeekPaws);
+  const leftReach = pose.leftHandReach;
+  const rightReach = pose.rightHandReach;
+  const leftFront = leftReach?.front ?? 0;
+  const rightFront = rightReach?.front ?? 0;
+  const leftBehind = leftReach?.behind ?? 0;
+  const rightBehind = rightReach?.behind ?? 0;
+  const h = Math.max(hBook, hKey, hTrumpet, hPeekPaws, leftFront, rightFront);
   const handWidth = 2.0;
   const handHeight = interpolate(h, [0, 1], [2.0, 1.85]);
 
@@ -143,43 +149,71 @@ export function computeHandBoxes(pose: ClawdPose) {
     };
   }
 
-  const leftX =
+  const baseLeftX =
     hBook > 0
       ? interpolate(hBook, [0, 1], [0, 1.75])
       : Math.min(1.4, -pose.leftArmExtend);
-  const leftOuterWidth =
+  const baseLeftW =
     hBook > 0 ? handWidth : Math.max(0.6, 2 + pose.leftArmExtend);
-  const leftY = interpolate(
+  const baseLeftY = interpolate(
     hBook,
     [0, 1],
     [4 + pose.leftArmOffsetY, 5.05 + pose.bodyOffsetY],
   );
 
-  const rightOuterWidth =
+  let leftX = baseLeftX;
+  let leftOuterWidth = baseLeftW;
+  let leftY = baseLeftY;
+  let leftH = handHeight;
+  if (leftFront > 0.001) {
+    leftX = interpolate(leftFront, [0, 1], [baseLeftX, leftReach?.frontX ?? 4.2]);
+    leftY = interpolate(leftFront, [0, 1], [baseLeftY, leftReach?.frontY ?? 4.6]);
+    leftOuterWidth = handWidth;
+    leftH = 1.85;
+  } else if (leftBehind > 0.001) {
+    // 从背后拿东西：向躯干内侧缩进至 x=2，不画重叠描边
+    leftX = interpolate(leftBehind, [0, 1], [baseLeftX, 2.0]);
+    leftOuterWidth = interpolate(leftBehind, [0, 1], [baseLeftW, 0.12]);
+  }
+
+  const baseRightW =
     hBook > 0 ? handWidth : Math.max(0.6, 2 + pose.rightArmExtend);
-  const rightX =
-    hBook > 0
-      ? interpolate(hBook, [0, 1], [14, 12.25])
-      : 16 - rightOuterWidth;
-  const rightY = interpolate(
+  const baseRightX =
+    hBook > 0 ? interpolate(hBook, [0, 1], [14, 12.25]) : 16 - baseRightW;
+  const baseRightY = interpolate(
     hBook,
     [0, 1],
     [4 + pose.rightArmOffsetY, 4.95 + 0.1 + pose.bodyOffsetY],
   );
 
+  let rightX = baseRightX;
+  let rightOuterWidth = baseRightW;
+  let rightY = baseRightY;
+  let rightH = handHeight;
+  if (rightFront > 0.001) {
+    rightX = interpolate(rightFront, [0, 1], [baseRightX, rightReach?.frontX ?? 12.4]);
+    rightY = interpolate(rightFront, [0, 1], [baseRightY, rightReach?.frontY ?? 4.2]);
+    rightOuterWidth = handWidth;
+    rightH = 1.85;
+  } else if (rightBehind > 0.001) {
+    // 从背后拿东西：向躯干内侧缩进至 x=14，不画重叠描边
+    rightX = interpolate(rightBehind, [0, 1], [baseRightX, 13.88]);
+    rightOuterWidth = interpolate(rightBehind, [0, 1], [baseRightW, 0.12]);
+  }
+
   return {
-    h: hBook,
+    h: Math.max(hBook, leftFront, rightFront),
     left: {
       x: leftX,
       y: leftY,
       width: leftOuterWidth,
-      height: handHeight,
+      height: leftH,
     },
     right: {
       x: rightX,
       y: rightY,
       width: rightOuterWidth,
-      height: handHeight,
+      height: rightH,
     },
   };
 }
@@ -448,6 +482,43 @@ export const ClawdHandsOverlay: React.FC<ClawdBodyProps> = ({
             paintOrder="stroke fill"
           />
         </g>
+      </g>
+    );
+  }
+
+  // 单侧前肢 front 重叠态（如从背后拿出领带放到胸前、抽出教鞭握在身前）：
+  // 使用 paintOrder="stroke fill" 绘制完整四边闭合等粗边框，绝不缺边
+  const leftReachFront = pose.leftHandReach?.front ?? 0;
+  const rightReachFront = pose.rightHandReach?.front ?? 0;
+  if (leftReachFront > 0.001 || rightReachFront > 0.001) {
+    return (
+      <g transform={upperBodyTransform}>
+        {leftReachFront > 0.001 && (
+          <rect
+            x={hands.left.x}
+            y={hands.left.y}
+            width={hands.left.width}
+            height={hands.left.height}
+            fill={bodyColor}
+            stroke={outlineColor}
+            strokeWidth={outlineWidth * 2}
+            strokeLinejoin="round"
+            paintOrder="stroke fill"
+          />
+        )}
+        {rightReachFront > 0.001 && (
+          <rect
+            x={hands.right.x}
+            y={hands.right.y}
+            width={hands.right.width}
+            height={hands.right.height}
+            fill={bodyColor}
+            stroke={outlineColor}
+            strokeWidth={outlineWidth * 2}
+            strokeLinejoin="round"
+            paintOrder="stroke fill"
+          />
+        )}
       </g>
     );
   }

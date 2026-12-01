@@ -38,6 +38,18 @@ export type ClawdProp =
   | "keyboard";
 
 /**
+ * 单侧前肢「从背后拿取 / 放到胸前指定位置（带重叠描边）」的演出参数：
+ * - behind (0..1)：向躯干内侧缩进但不绘制重叠描边，表现伸手到背后拿东西
+ * - front (0..1)：向躯干前方指定网格坐标 (frontX, frontY) 移动并绘制完整重叠描边
+ */
+export interface ClawdHandReach {
+  behind?: number;
+  front?: number;
+  frontX?: number;
+  frontY?: number;
+}
+
+/**
  * 角色骨骼与五官的标准化姿态描述（以 16×10 网格单位计）
  * 由 animation/clawd/ 动作层计算输出，交由 ClawdBody / ClawdFace 渲染。
  */
@@ -78,6 +90,10 @@ export interface ClawdPose {
   dabProgress?: number;
   /** L015 底部近景扒窗探头双拳收至胸前内侧的进度 (0 ~ 1) */
   peekPawsProgress?: number;
+  /** 左前肢「背后拿取 / 胸前重叠放置」动作状态 */
+  leftHandReach?: ClawdHandReach;
+  /** 右前肢「背后拿取 / 胸前重叠放置」动作状态 */
+  rightHandReach?: ClawdHandReach;
   /** 弹键盘时左手在低音区（A3 下切 vs B♭3 基准）的水平微移 (-1 ~ 0) */
   leftKeyShiftX?: number;
   /** 弹键盘时左手下按深度 (0 ~ 1) */
@@ -144,6 +160,14 @@ export interface ClawdProps {
     flyY?: number;
     flyRot?: number;
     scale?: number;
+  };
+  /** 绑定在 Clawd 右前爪实时锚点的暖木教鞭（随右手从背后抽出及指黑板动态完全同步） */
+  pointerStick?: {
+    opacity: number;
+    angleDeg: number;
+    length?: number;
+    /** 握持点到木棍尾部的偏移量（网格单位，负值表示尾部露在手后，用于恒定棍长指近处） */
+    rearOffset?: number;
   };
   /** 外部节拍脉冲强度 (0 ~ 1)，用于和音乐拍点同步弹跳 */
   beatPulse?: number;

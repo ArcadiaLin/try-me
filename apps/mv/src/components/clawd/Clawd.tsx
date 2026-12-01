@@ -11,7 +11,7 @@ import {
   KeyboardProp,
   TrumpetProp,
 } from "../props";
-import { ClawdBody, ClawdHandsOverlay } from "./ClawdBody";
+import { ClawdBody, ClawdHandsOverlay, computeHandBoxes } from "./ClawdBody";
 import { ClawdFace } from "./ClawdFace";
 import { CLAWD_MODEL, getClawdViewBox } from "./model";
 import { ClawdOutfitLayer, GlassesOutfit } from "./outfits";
@@ -41,6 +41,7 @@ export const Clawd: React.FC<ClawdProps> = ({
   keyboardState,
   overheatLevel = 0,
   chestTie,
+  pointerStick,
   beatPulse = 0,
   rhythm,
   bodyColor = CLAWD_MODEL.colors.body,
@@ -83,6 +84,8 @@ export const Clawd: React.FC<ClawdProps> = ({
     ? `translate(8, ${8 + pose.bodyOffsetY}) scale(${tsx}, ${tsy}) translate(-8, ${-(8 + pose.bodyOffsetY)})`
     : undefined;
   const chestAnchorTransform = `translate(${pose.bodyOffsetX}, 0) rotate(${pose.torsoTiltDeg}, ${pose.rotPivotX}, 8)${torsoExpandTransform ? ` ${torsoExpandTransform}` : ""}`;
+  const pointerHandBoxes =
+    pointerStick && pointerStick.opacity > 0.01 ? computeHandBoxes(pose) : null;
 
   return (
     <svg
@@ -257,6 +260,56 @@ export const Clawd: React.FC<ClawdProps> = ({
             </g>
           </g>
         )}
+
+        {/* 绑定在 Clawd 右前爪实时锚点的暖木教鞭（与右手从背后抽出及指黑板动态 100% 同步） */}
+        {pointerStick && pointerStick.opacity > 0.01 && pointerHandBoxes && (() => {
+          const totalLen = pointerStick.length ?? 14.6;
+          const rear = pointerStick.rearOffset ?? -0.6;
+          const tip = totalLen + rear;
+          return (
+            <g transform={chestAnchorTransform} opacity={pointerStick.opacity}>
+              <g
+                transform={`translate(${pointerHandBoxes.right.x + pointerHandBoxes.right.width * 0.65}, ${pointerHandBoxes.right.y + pointerHandBoxes.right.height * 0.48}) rotate(${pointerStick.angleDeg})`}
+              >
+                {/* 硬投影 */}
+                <path
+                  d={`M ${rear} -0.14 L ${tip} -0.18 L ${tip} 0.18 L ${rear} 0.28 Z`}
+                  transform="translate(0.14, 0.22)"
+                  fill={POP_PALETTE.ink}
+                  opacity={0.38}
+                />
+                {/* 微锥度暖木教鞭杆 */}
+                <path
+                  d={`M ${rear} -0.24 L ${tip} -0.12 L ${tip} 0.12 L ${rear} 0.24 Z`}
+                  fill="#C99259"
+                  stroke={POP_PALETTE.ink}
+                  strokeWidth={0.18}
+                  strokeLinejoin="round"
+                />
+                {/* 顶部亮木高光 */}
+                <line
+                  x1={rear + 0.6}
+                  y1={-0.08}
+                  x2={tip - 0.5}
+                  y2={-0.04}
+                  stroke="#E8BE8B"
+                  strokeWidth={0.08}
+                  strokeLinecap="round"
+                  opacity={0.78}
+                />
+                {/* 末端浅色圆头 */}
+                <circle
+                  cx={tip}
+                  cy={0}
+                  r={0.21}
+                  fill={POP_PALETTE.cream}
+                  stroke={POP_PALETTE.ink}
+                  strokeWidth={0.14}
+                />
+              </g>
+            </g>
+          );
+        })()}
 
         {/* L009–L010 / L017 白反光眼镜（同步 lookOffset 随眼神自然移动） */}
         <GlassesOutfit
