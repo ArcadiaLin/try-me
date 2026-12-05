@@ -73,6 +73,12 @@ import {
   resolveExitTerminalPlacement,
 } from "./ExitTerminal";
 import {
+  FINAL_CHORUS_START_SEC,
+  FinalChorusPerformance,
+  resolveFinalChorusMainActor,
+  resolveFinalChorusMainPlacement,
+} from "./FinalChorus";
+import {
   IntroSpotlightPerformance,
   resolveIntroSpotlightActor,
   resolvePreludeAndSpotlightStage,
@@ -120,8 +126,6 @@ import {
 import {
   CHORUS2_END_SEC,
   L028_BAND_START_SEC,
-  resolveVerse2BandActor,
-  resolveVerse2BandPlacement,
   Verse2BandAccompanimentPerformance,
 } from "./Verse2BandAccompaniment";
 import {
@@ -182,6 +186,8 @@ export {
   ChorusTryMe2Performance,
   ChorusTryMePerformance,
   ExitTerminalPerformance,
+  FINAL_CHORUS_START_SEC,
+  FinalChorusPerformance,
   HeyBubblePerformance,
   IntroSpotlightPerformance,
   L015_END_SEC,
@@ -367,13 +373,14 @@ export function resolveVerse1ClawdPerformance(
     // 125.841s – 137.620s: L035–L038 举牌自信 → Levent 回车震惊砸牌 → 拉牌碰头 → 原地叹气
     placement = resolveChorus2RiemannPlacement(sec);
     actor = resolveChorus2RiemannActor(sec, rhythm, baseActor);
-  } else if (sec <= RIEMANN_END_SEC + 0.05) {
-    // 137.620s – 170.717s: L039 叹气后 → L050 D045 人机协作研究黎曼猜想连续喜剧与 Lean 验证收束
+  } else if (sec < FINAL_CHORUS_START_SEC) {
+    // 137.620s – 170.701s: L039 叹气后 → L050 D045 人机协作研究黎曼猜想连续喜剧与 Lean 验证收束
     placement = resolveRiemannMainPlacement(sec);
     actor = resolveRiemannMainActor(sec, rhythm, baseActor);
   } else {
-    placement = resolveVerse2BandPlacement();
-    actor = resolveVerse2BandActor(sec, rhythm, baseActor);
+    // 170.701s – 211.000s: L051–L063 终局副歌（L051 两侧礼炮礼花 + 主角左右绅士鞠躬亮相）
+    placement = resolveFinalChorusMainPlacement(sec);
+    actor = resolveFinalChorusMainActor(sec, rhythm, baseActor);
   }
 
   // 统一在编排出口生成最终 ClawdPose，确保全片姿态管线唯一

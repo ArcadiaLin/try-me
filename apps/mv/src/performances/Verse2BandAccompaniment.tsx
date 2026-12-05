@@ -1163,7 +1163,7 @@ const E014ChipSequencerProp: React.FC<{
 export const Verse2BandAccompanimentPerformance: React.FC<
   Verse2BandAccompanimentProps
 > = ({ sec, rhythm }) => {
-  if (sec < L028_BAND_START_SEC || sec > CHORUS2_END_SEC + 0.05) return null;
+  if (sec < L028_BAND_START_SEC || sec >= 170.701) return null;
 
   const dismountT = smoothStep(sec, L028_BAND_START_SEC, L028_BAND_START_SEC + 0.62);
   const dismountHop = -18 * Math.sin(dismountT * Math.PI);

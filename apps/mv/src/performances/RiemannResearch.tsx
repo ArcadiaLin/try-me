@@ -31,7 +31,7 @@ export const RiemannResearchPerformance: React.FC<{
   sec: number;
   rhythm?: ClawdRhythmMotion;
 }> = ({ sec, rhythm }) => {
-  if (sec < RIEMANN_START_SEC || sec > RIEMANN_END_SEC + 0.05) {
+  if (sec < RIEMANN_START_SEC || sec >= 170.701) {
     return null;
   }
 

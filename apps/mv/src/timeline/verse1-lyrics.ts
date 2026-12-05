@@ -74,6 +74,19 @@ export const VERSE1_LYRIC_CUES: readonly LyricTerminalCue[] = [
   { id: "L048", startSec: 159.695, endSec: 162.48, text: "終わりには何が待っている？", mode: "log" },
   { id: "L049", startSec: 162.48, endSec: 165.97, text: "But sometimes if I think too hard", mode: "log" },
   { id: "L050", startSec: 165.97, endSec: 170.62, text: "I forget that I'm a superstar", mode: "log" },
+  { id: "L051", startSec: 170.701, endSec: 172.93, text: "Try me! Try me!", mode: "ghost" },
+  { id: "L052", startSec: 172.989, endSec: 175.22, text: "'Cause I bet I've got what you really need", mode: "log" },
+  { id: "L053", startSec: 175.229, endSec: 179.61, text: "I'm quick to learn and I can work with people in a team", mode: "log" },
+  { id: "L054", startSec: 179.653, endSec: 181.89, text: "Try me! Try me!", mode: "ghost" },
+  { id: "L055", startSec: 181.963, endSec: 184.21, text: "Did you know I can do anything?", mode: "log" },
+  { id: "L056", startSec: 184.216, endSec: 188.63, text: "Just witness this impressive list of my activities", mode: "log" },
+  { id: "L057", startSec: 188.639, endSec: 190.926, text: "Try me! Try me!", mode: "ghost" },
+  { id: "L058", startSec: 190.926, endSec: 193.15, text: "'Cause I bet I've got what you really need", mode: "log" },
+  { id: "L059", startSec: 193.178, endSec: 197.52, text: "I'm quick to learn and I can work with people in a team", mode: "log" },
+  { id: "L060", startSec: 197.52, endSec: 199.82, text: "Try me! Try me!", mode: "ghost" },
+  { id: "L061", startSec: 199.901, endSec: 202.13, text: "Did you know I can do anything?", mode: "log" },
+  { id: "L062", startSec: 202.13, endSec: 206.658, text: "I'm seeking a position in a fine society", mode: "log" },
+  { id: "L063", startSec: 206.658, endSec: 207.83, text: "Try me!", mode: "ghost" },
 ];
 
 /** L064 缩入终端后的待命状态（取代原地面 `[ > _ STANDBY ]` 胶囊） */

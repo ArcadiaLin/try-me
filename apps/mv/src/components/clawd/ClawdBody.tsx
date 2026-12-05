@@ -256,6 +256,11 @@ export const ClawdBody: React.FC<ClawdBodyProps> = ({
   const { armInset, hipInset, legBaseX } = CLAWD_MODEL.joints;
   const hands = computeHandBoxes(pose, sideTurn);
   const dab = pose.dabProgress ?? 0;
+  const bowCross = pose.bowCrossArm;
+  const bowCrossLeft =
+    bowCross?.side === "left" ? Math.max(0, Math.min(1, bowCross.progress)) : 0;
+  const bowCrossRight =
+    bowCross?.side === "right" ? Math.max(0, Math.min(1, bowCross.progress)) : 0;
 
   // 3D 长方体深度面参数（参考实体 3D 玩偶体积关系：侧面 #BE684D、顶面受光 #E99374、底面阴影 #AE5B42）
   const absTurn = Math.abs(sideTurn);
@@ -294,8 +299,9 @@ export const ClawdBody: React.FC<ClawdBodyProps> = ({
   const dabRightLen = interpolate(dab, [0, 1], [2.0, 3.3]);
   const dabRightH = interpolate(dab, [0, 1], [2.0, 1.82]);
   const dabRightPivotY = 4.2 + bodyOffsetY;
-  // Dab 时左臂收回并改由 ClawdHandsOverlay 渲染为斜跨脸前的弯臂
-  const leftNormalScale = Math.max(0, 1 - dab * 2.2);
+  // Dab 或左臂斜跨鞠躬时收回常规左短臂；右臂斜跨鞠躬时收回常规右短臂（改由 ClawdHandsOverlay 画实线弯臂）
+  const leftNormalScale = Math.max(0, 1 - Math.max(dab, bowCrossLeft) * 2.2);
+  const rightNormalScale = Math.max(0, 1 - bowCrossRight * 2.2);
 
   const legConfigs = legBaseX.map((baseX, idx) => {
     const cx = baseX + 0.5;
@@ -354,11 +360,12 @@ export const ClawdBody: React.FC<ClawdBodyProps> = ({
             />
           </g>
         ) : (
-          rightProtrudeW > armInset && (
+          rightProtrudeW > armInset &&
+          rightNormalScale > 0.01 && (
             <rect
               x={rightProtrudeX}
               y={hands.right.y}
-              width={rightProtrudeW}
+              width={(rightProtrudeRight - 14) * rightNormalScale + armInset}
               height={hands.right.height}
             />
           )
@@ -651,8 +658,10 @@ export const ClawdHandsOverlay: React.FC<ClawdBodyProps> = ({
   sideTurn = 0,
 }) => {
   const dab = pose.dabProgress ?? 0;
+  const bowCross = pose.bowCrossArm;
+  const bowCrossP = bowCross ? Math.max(0, Math.min(1, bowCross.progress)) : 0;
   const hands = computeHandBoxes(pose, sideTurn);
-  if (hands.h <= 0.001 && dab <= 0.001) return null;
+  if (hands.h <= 0.001 && dab <= 0.001 && bowCrossP <= 0.001) return null;
 
   const { bodyOffsetX, bodyOffsetY, torsoTiltDeg, rotPivotX } = pose;
   const tsx = pose.torsoScaleX ?? 1;
@@ -684,6 +693,41 @@ export const ClawdHandsOverlay: React.FC<ClawdBodyProps> = ({
             x={x0}
             y={y0}
             width={x1 - x0}
+            height={armH}
+            fill={bodyColor}
+            stroke={outlineColor}
+            strokeWidth={outlineWidth * 2}
+            strokeLinejoin="round"
+            paintOrder="stroke fill"
+          />
+        </g>
+      </g>
+    );
+  }
+
+  // 绅士鞠躬斜跨实线弯臂（借用 Dab 画法，从肩膀连续横搭到胸前中央，轮廓清晰）
+  if (bowCross && bowCrossP > 0.001) {
+    const armLen = interpolate(bowCrossP, [0, 1], [2.0, 5.25]);
+    const armH = 1.76;
+    const isLeft = bowCross.side === "left";
+    const shoulderX = isLeft ? 1.95 : 14.05;
+    const shoulderY = interpolate(
+      bowCrossP,
+      [0, 1],
+      [4.95 + bodyOffsetY, 5.18 + bodyOffsetY],
+    );
+    const armAngle = interpolate(bowCrossP, [0, 1], [0, isLeft ? 8 : -8]);
+    const x0 = isLeft ? shoulderX - 0.38 * bowCrossP : shoulderX - armLen;
+    const width = armLen + 0.38 * bowCrossP;
+    const y0 = shoulderY - armH * 0.5;
+
+    return (
+      <g transform={upperBodyTransform}>
+        <g transform={`rotate(${armAngle}, ${shoulderX}, ${shoulderY})`}>
+          <rect
+            x={x0}
+            y={y0}
+            width={width}
             height={armH}
             fill={bodyColor}
             stroke={outlineColor}

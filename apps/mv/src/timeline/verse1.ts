@@ -35,12 +35,12 @@ export {
 
 export type Verse1PlanId = (typeof VERSE1_RHYTHM.plans)[number]["id"];
 
-/** 截至 L050（黎曼猜想研究证明收束、衔接 L051 终局副歌）的完整时长：170.717s (10243 帧 @ 60fps) */
-export const VERSE1_MV_DURATION_SEC = 170.717;
+/** 延伸至全曲结尾（覆盖终局副歌 L051–L063 及尾音余韵）的完整时长：211.0s (12660 帧 @ 60fps) */
+export const VERSE1_MV_DURATION_SEC = 211.0;
 export const VERSE1_MV_FPS = VIDEO_FPS;
 export const VERSE1_MV_FRAMES = Math.round(
   VERSE1_MV_DURATION_SEC * VERSE1_MV_FPS,
-); // 10243
+); // 12660
 
 export interface Verse1EventMeta {
   id: string;

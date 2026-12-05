@@ -95,6 +95,8 @@ export interface ClawdPose {
   handTrumpetProgress?: number;
   /** L014 Superstar 卡点 Dab 动作进度 (0 ~ 1)：右臂斜上伸直、左臂斜跨挡在脸前 */
   dabProgress?: number;
+  /** 绅士鞠躬时内侧手臂从肩膀斜跨横搭胸前的实线弯臂（借用 Dab 实线臂画法，层次清晰） */
+  bowCrossArm?: { side: "left" | "right"; progress: number };
   /** L015 底部近景扒窗探头双拳收至胸前内侧的进度 (0 ~ 1) */
   peekPawsProgress?: number;
   /** 左前肢「背后拿取 / 胸前重叠放置」动作状态 */
