@@ -112,6 +112,10 @@ export interface ClawdPose {
   selfPointOpacity: number;
   /** 踉跄慌乱时的汗滴进度（仅 stumble-left 时有效，null 表示不显示） */
   sweatDropsProgress: number | null;
+  /** 可选 3D 侧身/转身量 (-1 ~ 1，>0 朝右转，<0 朝左转)；未设时按视线与重心自动推导 */
+  sideTurn?: number;
+  /** 可选 3D 仰俯角 (-1 ~ 1，<0 仰头露出底面，>0 低头露出顶面)；未设时按视线与动作自动推导 */
+  pitch?: number;
 }
 
 /** Cowork / 多 agent 小 Clawd 专属波普小帽样式 */
@@ -187,4 +191,12 @@ export interface ClawdProps {
   showGrid?: boolean;
   /** 是否开启自动眨眼 */
   autoBlink?: boolean;
+  /** 显式覆盖 3D 侧身/转身量 (-1 ~ 1，设为 0 可锁定纯正脸)；3D 模式下未传时自动推导 */
+  sideTurn?: number;
+  /** 显式覆盖 3D 仰俯角 (-1 ~ 1，<0 仰头，>0 低头，设为 0 锁定平视)；3D 模式下未传时自动推导 */
+  pitch?: number;
+  /** 3D 侧身背侧暗橙色深度阴影颜色（默认 #BE684D） */
+  sideShadeColor?: string;
+  /** 显式覆盖渲染身体框架（默认跟随 ClawdRenderModeContext：2d 经典平面 / 3d 真立体立方体） */
+  renderMode?: "2d" | "3d";
 }

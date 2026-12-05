@@ -11,6 +11,12 @@ export interface ClawdBodyProps {
   outlineWidth: number;
   /** L013–L014 过度思考过热程度 (0 ~ 1)，驱动额头逐渐涨红 */
   overheatLevel?: number;
+  /** 3D 侧身/转身量 (-1 ~ 1，>0 朝右转，<0 朝左转) */
+  sideTurn?: number;
+  /** 3D 仰俯角 (-1 ~ 1，<0 仰头露出底面，>0 低头露出顶面) */
+  pitch?: number;
+  /** 3D 侧身背侧暗橙色深度阴影颜色（默认 #BE684D） */
+  sideShadeColor?: string;
 }
 
 const SWEAT_DROPS = [
@@ -49,7 +55,7 @@ const SWEAT_DROPS = [
  * - handHoldProgress = 0 -> 1 时：左右手方块连续向躯干内侧平移至 [1.75, 3.75] 与 [12.25, 14.25]，
  *   下移至胸前书本两侧 (y = 5.05)，远端自然越过躯干边界 x=2 / x=14 与主体重合。
  */
-export function computeHandBoxes(pose: ClawdPose) {
+export function computeHandBoxes(pose: ClawdPose, sideTurn = 0) {
   const hBook = pose.handHoldProgress;
   const hKey = pose.handKeyboardProgress ?? 0;
   const hTrumpet = pose.handTrumpetProgress ?? 0;
@@ -63,6 +69,12 @@ export function computeHandBoxes(pose: ClawdPose) {
   const h = Math.max(hBook, hKey, hTrumpet, hPeekPaws, leftFront, rightFront);
   const handWidth = 2.0;
   const handHeight = interpolate(h, [0, 1], [2.0, 1.85]);
+
+  // 3D 侧身时背侧手臂略微内收，凸显 3/4 立体层次
+  const leftTuck =
+    sideTurn > 0 ? sideTurn * CLAWD_MODEL.sideTurn.maxBackArmTuck : 0;
+  const rightTuck =
+    sideTurn < 0 ? -sideTurn * CLAWD_MODEL.sideTurn.maxBackArmTuck : 0;
 
   if (hPeekPaws > 0.001) {
     // 双前肢往身体内侧收进 3/4（留 1/4 探出躯干外沿），举在胸前偏下扒住视频窗口底边
@@ -91,13 +103,13 @@ export function computeHandBoxes(pose: ClawdPose) {
   }
 
   if (hTrumpet > hBook && hTrumpet > hKey && hTrumpet > 0) {
-    // 握持小号时：左手留在躯干左侧保持平衡，右手连续平移至胸前右侧稳稳托握小号号管
-    const leftOuterW = Math.max(0.6, 2 + pose.leftArmExtend);
+    // 握持小号时：左手留在躯干左侧保持平衡（随 3D 右侧身微内收），右手连续平移至胸前右侧稳稳托握小号号管
+    const leftOuterW = Math.max(0.6, 2 + pose.leftArmExtend - leftTuck);
     const rightStartW = Math.max(0.6, 2 + pose.rightArmExtend);
     return {
       h: hTrumpet,
       left: {
-        x: Math.min(1.4, -pose.leftArmExtend),
+        x: Math.min(1.4, 2 - leftOuterW),
         y: 4 + pose.leftArmOffsetY,
         width: leftOuterW,
         height: 2.0,
@@ -149,12 +161,12 @@ export function computeHandBoxes(pose: ClawdPose) {
     };
   }
 
+  const baseLeftW =
+    hBook > 0 ? handWidth : Math.max(0.6, 2 + pose.leftArmExtend - leftTuck);
   const baseLeftX =
     hBook > 0
       ? interpolate(hBook, [0, 1], [0, 1.75])
-      : Math.min(1.4, -pose.leftArmExtend);
-  const baseLeftW =
-    hBook > 0 ? handWidth : Math.max(0.6, 2 + pose.leftArmExtend);
+      : Math.min(1.4, 2 - baseLeftW);
   const baseLeftY = interpolate(
     hBook,
     [0, 1],
@@ -177,9 +189,9 @@ export function computeHandBoxes(pose: ClawdPose) {
   }
 
   const baseRightW =
-    hBook > 0 ? handWidth : Math.max(0.6, 2 + pose.rightArmExtend);
+    hBook > 0 ? handWidth : Math.max(0.6, 2 + pose.rightArmExtend - rightTuck);
   const baseRightX =
-    hBook > 0 ? interpolate(hBook, [0, 1], [14, 12.25]) : 16 - baseRightW;
+    hBook > 0 ? interpolate(hBook, [0, 1], [14, 12.25]) : 14;
   const baseRightY = interpolate(
     hBook,
     [0, 1],
@@ -224,6 +236,9 @@ export const ClawdBody: React.FC<ClawdBodyProps> = ({
   outlineColor,
   outlineWidth,
   overheatLevel = 0,
+  sideTurn = 0,
+  pitch = 0,
+  sideShadeColor = CLAWD_MODEL.colors.sideShade,
 }) => {
   const overheatGradId = useId();
   const clampedHeat = Math.max(0, Math.min(1, overheatLevel));
@@ -239,8 +254,24 @@ export const ClawdBody: React.FC<ClawdBodyProps> = ({
   } = pose;
 
   const { armInset, hipInset, legBaseX } = CLAWD_MODEL.joints;
-  const hands = computeHandBoxes(pose);
+  const hands = computeHandBoxes(pose, sideTurn);
   const dab = pose.dabProgress ?? 0;
+
+  // 3D 长方体深度面参数（参考实体 3D 玩偶体积关系：侧面 #BE684D、顶面受光 #E99374、底面阴影 #AE5B42）
+  const absTurn = Math.abs(sideTurn);
+  const sidePanelWidth = absTurn * CLAWD_MODEL.sideTurn.maxSideWidth;
+  const legSideWidth = absTurn * CLAWD_MODEL.sideTurn.maxLegSideWidth;
+  const armSideWidth = absTurn * CLAWD_MODEL.sideTurn.maxArmSideWidth;
+  const topBevelH =
+    pitch > 0 ? pitch * CLAWD_MODEL.pitch.maxTopHeight : 0;
+  const bottomBevelH =
+    pitch < 0 ? -pitch * CLAWD_MODEL.pitch.maxBottomHeight : 0;
+  const armTopBevelH =
+    pitch > 0 ? pitch * CLAWD_MODEL.pitch.maxArmBevelHeight : 0;
+  const armBottomBevelH =
+    pitch < 0 ? -pitch * CLAWD_MODEL.pitch.maxArmBevelHeight : 0;
+  const topHighlightColor = CLAWD_MODEL.colors.topHighlight;
+  const bottomShadeColor = CLAWD_MODEL.colors.bottomShade;
 
   // 位于躯干外侧 (x < 2 或 x > 14) 的手臂部分与躯干无缝融合，共享外轮廓
   const leftProtrudeX = Math.min(2, hands.left.x);
@@ -266,10 +297,34 @@ export const ClawdBody: React.FC<ClawdBodyProps> = ({
   // Dab 时左臂收回并改由 ClawdHandsOverlay 渲染为斜跨脸前的弯臂
   const leftNormalScale = Math.max(0, 1 - dab * 2.2);
 
-  const legConfigs = legBaseX.map((baseX, idx) => ({
-    baseX,
-    lift: legLifts[idx],
-  }));
+  const legConfigs = legBaseX.map((baseX, idx) => {
+    const cx = baseX + 0.5;
+    const torsoBottomAtLeg =
+      8 + bodyOffsetY + (cx - rotPivotX) * Math.tan(tiltRad);
+    const hipY = torsoBottomAtLeg - hipInset;
+    const lift = legLifts[idx];
+    const footY = isAirborneAction
+      ? 10 + Math.min(0, bodyOffsetY) - lift
+      : 10 - lift;
+    const isRightLeg = baseX >= 10;
+    const hipX = isStumbleHop
+      ? baseX
+      : baseX + (isAirborneAction ? bodyOffsetX : bodyOffsetX * 0.78);
+    const footX = isStumbleHop
+      ? isRightLeg
+        ? baseX + 0.35
+        : baseX
+      : baseX + (isAirborneAction ? bodyOffsetX : bodyOffsetX * 0.22);
+    return {
+      baseX,
+      hipX,
+      hipY,
+      footX,
+      footY,
+      torsoBottomAtLeg,
+      points: `${hipX},${hipY} ${hipX + 1},${hipY} ${footX + 1},${footY} ${footX},${footY}`,
+    };
+  });
 
   const renderBodyParts = (fill: string, stroke?: string, strokeWidth = 0) => (
     <g
@@ -312,33 +367,26 @@ export const ClawdBody: React.FC<ClawdBodyProps> = ({
 
       {/* 四条腿: 顶部髋锚点内嵌于倾斜躯干内部并随身体拉伸，底端足尖锚定地面 y=10 */}
       <g>
-        {legConfigs.map(({ baseX, lift }) => {
-          const cx = baseX + 0.5;
-          const torsoBottomAtLeg =
-            8 + bodyOffsetY + (cx - rotPivotX) * Math.tan(tiltRad);
-          const hipY = torsoBottomAtLeg - hipInset;
-          const footY = isAirborneAction
-            ? 10 + Math.min(0, bodyOffsetY) - lift
-            : 10 - lift;
-          const isRightLeg = baseX >= 10;
-          const hipX = isStumbleHop
-            ? baseX
-            : baseX + (isAirborneAction ? bodyOffsetX : bodyOffsetX * 0.78);
-          const footX = isStumbleHop
-            ? isRightLeg
-              ? baseX + 0.35
-              : baseX
-            : baseX + (isAirborneAction ? bodyOffsetX : bodyOffsetX * 0.22);
-          return (
-            <polygon
-              key={baseX}
-              points={`${hipX},${hipY} ${hipX + 1},${hipY} ${footX + 1},${footY} ${footX},${footY}`}
-            />
-          );
-        })}
+        {legConfigs.map((leg) => (
+          <polygon key={leg.baseX} points={leg.points} />
+        ))}
       </g>
     </g>
   );
+
+  // 躯干 3D 长方体顶点（确保顶面、侧面、底面共享棱线，呈现真实积木体积）
+  const yTop = bodyOffsetY;
+  const yBot = 8 + bodyOffsetY;
+  const frontLeftX = sideTurn > 0 ? 2 + sidePanelWidth : 2;
+  const frontRightX = sideTurn < 0 ? 14 - sidePanelWidth : 14;
+  const frontTopY = yTop + topBevelH;
+  const frontBotY = yBot - bottomBevelH;
+
+  const leftArmOuterX = 2 - (2 - leftProtrudeX) * leftNormalScale;
+  const leftArmOuterW = (2 - leftProtrudeX) * leftNormalScale;
+  const rightArmOuterW = rightProtrudeRight - 14;
+  const has3DShading =
+    sidePanelWidth > 0.06 || topBevelH > 0.04 || bottomBevelH > 0.04;
 
   return (
     <>
@@ -348,6 +396,167 @@ export const ClawdBody: React.FC<ClawdBodyProps> = ({
 
       {/* 第 2 层：实体填充层 */}
       {renderBodyParts(bodyColor)}
+
+      {/* 第 2.2 层：3D 玩偶体积光影（四足局部细侧面 + 腹下接缝影 + 躯干与双臂的侧/顶/底三面） */}
+      {has3DShading && (
+        <g pointerEvents="none">
+          {/* 1. 四条独立 3D 方柱短足：每条腿保持正面亮橙，仅在转向同侧露出一道细侧面阴影 + 躯干底沿投影 */}
+          <g>
+            {legConfigs.map((leg) => {
+              const shadowTopY = Math.max(leg.hipY, leg.torsoBottomAtLeg - 0.05);
+              const shadowBotY = Math.min(leg.footY, shadowTopY + 0.36 + bottomBevelH * 0.25);
+              const legLen = Math.max(0.01, leg.footY - leg.hipY);
+              const tTop = (shadowTopY - leg.hipY) / legLen;
+              const tBot = (shadowBotY - leg.hipY) / legLen;
+              const sxTop = leg.hipX + (leg.footX - leg.hipX) * tTop;
+              const sxBot = leg.hipX + (leg.footX - leg.hipX) * tBot;
+
+              return (
+                <g key={`leg-3d-${leg.baseX}`}>
+                  {legSideWidth > 0.04 &&
+                    (sideTurn > 0 ? (
+                      <polygon
+                        points={`${leg.hipX},${leg.hipY} ${leg.hipX + legSideWidth},${leg.hipY} ${leg.footX + legSideWidth},${leg.footY} ${leg.footX},${leg.footY}`}
+                        fill={sideShadeColor}
+                      />
+                    ) : (
+                      <polygon
+                        points={`${leg.hipX + 1 - legSideWidth},${leg.hipY} ${leg.hipX + 1},${leg.hipY} ${leg.footX + 1},${leg.footY} ${leg.footX + 1 - legSideWidth},${leg.footY}`}
+                        fill={sideShadeColor}
+                      />
+                    ))}
+                  {shadowBotY > shadowTopY + 0.02 && (
+                    <polygon
+                      points={`${sxTop},${shadowTopY} ${sxTop + 1},${shadowTopY} ${sxBot + 1},${shadowBotY} ${sxBot},${shadowBotY}`}
+                      fill={bottomShadeColor}
+                      opacity={0.45 + (bottomBevelH > 0 ? 0.25 : 0)}
+                    />
+                  )}
+                </g>
+              );
+            })}
+          </g>
+
+          {/* 2. 上半身 3D 方块面（躯干 + 双臂） */}
+          <g transform={upperBodyTransform}>
+            {/* 双臂：保持正面亮橙，仅在外端加细侧厚边、顶面受光条或底面阴影条 */}
+            {leftProtrudeW > armInset &&
+              leftNormalScale > 0.01 &&
+              leftArmOuterW > 0.15 && (
+                <>
+                  {sideTurn > 0 && armSideWidth > 0.04 && (
+                    <rect
+                      x={leftArmOuterX}
+                      y={hands.left.y}
+                      width={Math.min(armSideWidth, leftArmOuterW * 0.45)}
+                      height={hands.left.height}
+                      fill={sideShadeColor}
+                    />
+                  )}
+                  {armTopBevelH > 0.03 && (
+                    <rect
+                      x={leftArmOuterX}
+                      y={hands.left.y}
+                      width={leftArmOuterW}
+                      height={Math.min(armTopBevelH, hands.left.height * 0.35)}
+                      fill={topHighlightColor}
+                    />
+                  )}
+                  {armBottomBevelH > 0.03 && (
+                    <rect
+                      x={leftArmOuterX}
+                      y={
+                        hands.left.y +
+                        hands.left.height -
+                        Math.min(armBottomBevelH, hands.left.height * 0.35)
+                      }
+                      width={leftArmOuterW}
+                      height={Math.min(
+                        armBottomBevelH,
+                        hands.left.height * 0.35,
+                      )}
+                      fill={bottomShadeColor}
+                    />
+                  )}
+                </>
+              )}
+
+            {dab <= 0.01 &&
+              rightProtrudeW > armInset &&
+              rightArmOuterW > 0.15 && (
+                <>
+                  {sideTurn < 0 && armSideWidth > 0.04 && (
+                    <rect
+                      x={
+                        rightProtrudeRight -
+                        Math.min(armSideWidth, rightArmOuterW * 0.45)
+                      }
+                      y={hands.right.y}
+                      width={Math.min(armSideWidth, rightArmOuterW * 0.45)}
+                      height={hands.right.height}
+                      fill={sideShadeColor}
+                    />
+                  )}
+                  {armTopBevelH > 0.03 && (
+                    <rect
+                      x={14}
+                      y={hands.right.y}
+                      width={rightArmOuterW}
+                      height={Math.min(armTopBevelH, hands.right.height * 0.35)}
+                      fill={topHighlightColor}
+                    />
+                  )}
+                  {armBottomBevelH > 0.03 && (
+                    <rect
+                      x={14}
+                      y={
+                        hands.right.y +
+                        hands.right.height -
+                        Math.min(armBottomBevelH, hands.right.height * 0.35)
+                      }
+                      width={rightArmOuterW}
+                      height={Math.min(
+                        armBottomBevelH,
+                        hands.right.height * 0.35,
+                      )}
+                      fill={bottomShadeColor}
+                    />
+                  )}
+                </>
+              )}
+
+            {/* 躯干侧面（共享 3D 棱角） */}
+            {sidePanelWidth > 0.06 &&
+              (sideTurn > 0 ? (
+                <polygon
+                  points={`2,${yTop} ${frontLeftX},${frontTopY} ${frontLeftX},${frontBotY} 2,${yBot}`}
+                  fill={sideShadeColor}
+                />
+              ) : (
+                <polygon
+                  points={`14,${yTop} ${frontRightX},${frontTopY} ${frontRightX},${frontBotY} 14,${yBot}`}
+                  fill={sideShadeColor}
+                />
+              ))}
+
+            {/* 躯干顶面（低头时露出受光面） */}
+            {topBevelH > 0.04 && (
+              <polygon
+                points={`2,${yTop} 14,${yTop} ${frontRightX},${frontTopY} ${frontLeftX},${frontTopY}`}
+                fill={topHighlightColor}
+              />
+            )}
+
+            {/* 躯干底面（仰头时露出腹底阴影面） */}
+            {bottomBevelH > 0.04 && (
+              <polygon
+                points={`2,${yBot} 14,${yBot} ${frontRightX},${frontBotY} ${frontLeftX},${frontBotY}`}
+                fill={bottomShadeColor}
+              />
+            )}
+          </g>
+        </g>
+      )}
 
       {/* 第 2.5 层：L013–L014 过度思考过热时额头逐渐涨红（随躯干同步位移/倾斜/颤抖） */}
       {clampedHeat > 0.01 && (
@@ -439,9 +648,10 @@ export const ClawdHandsOverlay: React.FC<ClawdBodyProps> = ({
   bodyColor,
   outlineColor,
   outlineWidth,
+  sideTurn = 0,
 }) => {
   const dab = pose.dabProgress ?? 0;
-  const hands = computeHandBoxes(pose);
+  const hands = computeHandBoxes(pose, sideTurn);
   if (hands.h <= 0.001 && dab <= 0.001) return null;
 
   const { bodyOffsetX, bodyOffsetY, torsoTiltDeg, rotPivotX } = pose;

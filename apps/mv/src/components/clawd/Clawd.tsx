@@ -11,10 +11,12 @@ import {
   KeyboardProp,
   TrumpetProp,
 } from "../props";
+import { Clawd3DActor } from "./Clawd3DActor";
 import { ClawdBody, ClawdHandsOverlay, computeHandBoxes } from "./ClawdBody";
 import { ClawdFace } from "./ClawdFace";
 import { CLAWD_MODEL, getClawdViewBox } from "./model";
 import { ClawdOutfitLayer, GlassesOutfit } from "./outfits";
+import { useClawdRenderMode } from "./render-mode-context";
 import type { ClawdProps } from "./types";
 
 const DEFAULT_LOOK_OFFSET = { x: 0, y: 0 };
@@ -23,7 +25,16 @@ const DEFAULT_LOOK_OFFSET = { x: 0, y: 0 };
  * Clawd 像素角色组合组件：
  * 将身体 (ClawdBody)、五官视线 (ClawdFace)、外观服装 (outfits) 与手持道具 (props) 组装在 16×10 坐标系中。
  */
-export const Clawd: React.FC<ClawdProps> = ({
+export const Clawd: React.FC<ClawdProps> = (props) => {
+  const contextMode = useClawdRenderMode();
+  const resolvedMode = props.renderMode ?? contextMode;
+  if (resolvedMode === "3d") {
+    return <Clawd3DActor {...props} />;
+  }
+  return <Clawd2D {...props} />;
+};
+
+const Clawd2D: React.FC<ClawdProps> = ({
   width = 320,
   pose: externalPose,
   action = "idle",
@@ -45,10 +56,13 @@ export const Clawd: React.FC<ClawdProps> = ({
   beatPulse = 0,
   rhythm,
   bodyColor = CLAWD_MODEL.colors.body,
+  sideShadeColor = CLAWD_MODEL.colors.sideShade,
   eyeColor = CLAWD_MODEL.colors.eye,
   outlineColor = CLAWD_MODEL.colors.outline,
   outlineWidth = CLAWD_MODEL.defaultOutlineWidth,
   lookOffset = DEFAULT_LOOK_OFFSET,
+  sideTurn: explicitSideTurn,
+  pitch: explicitPitch,
   showGrid = false,
   autoBlink = true,
 }) => {
@@ -75,6 +89,10 @@ export const Clawd: React.FC<ClawdProps> = ({
       timeSec,
     });
 
+  // 2D 轴默认保持纯 2D 原版表现（仅当显式传入 sideTurn/pitch 时才启用 2D 侧影）
+  const sideTurn = explicitSideTurn ?? 0;
+  const pitch = explicitPitch ?? 0;
+
   const { viewBoxWidth, viewBoxHeight, viewBoxString } = getClawdViewBox();
   const height = Math.round(width * (viewBoxHeight / viewBoxWidth));
   const tsx = pose.torsoScaleX ?? 1;
@@ -85,7 +103,9 @@ export const Clawd: React.FC<ClawdProps> = ({
     : undefined;
   const chestAnchorTransform = `translate(${pose.bodyOffsetX}, 0) rotate(${pose.torsoTiltDeg}, ${pose.rotPivotX}, 8)${torsoExpandTransform ? ` ${torsoExpandTransform}` : ""}`;
   const pointerHandBoxes =
-    pointerStick && pointerStick.opacity > 0.01 ? computeHandBoxes(pose) : null;
+    pointerStick && pointerStick.opacity > 0.01
+      ? computeHandBoxes(pose, sideTurn)
+      : null;
 
   return (
     <svg
@@ -104,10 +124,13 @@ export const Clawd: React.FC<ClawdProps> = ({
           scale: `${pose.scaleX} ${pose.scaleY}`,
         }}
       >
-        {/* 1–2 层：无缝外轮廓与实体填充身体、过热额头涨红、胸前内折线、踉跄汗滴 */}
+        {/* 1–2 层：无缝外轮廓与实体填充身体、3D 玩偶体积光影（侧/顶/底面与四足细侧面）、过热额头涨红、踉跄汗滴 */}
         <ClawdBody
           pose={pose}
           bodyColor={bodyColor}
+          sideShadeColor={sideShadeColor}
+          sideTurn={sideTurn}
+          pitch={pitch}
           outlineColor={outlineColor}
           outlineWidth={outlineWidth}
           overheatLevel={overheatLevel}
@@ -116,7 +139,7 @@ export const Clawd: React.FC<ClawdProps> = ({
         {/* Cowork / 多 agent 小 Clawd 左胸迷你抽象工号牌（无具体数字，随躯干同步位移动画） */}
         {agentBadge && (
           <g
-            transform={`translate(${pose.bodyOffsetX}, ${pose.bodyOffsetY}) rotate(${pose.torsoTiltDeg}, ${pose.rotPivotX}, 10)`}
+            transform={`translate(${pose.bodyOffsetX + sideTurn * 0.45}, ${pose.bodyOffsetY + pitch * 0.35}) rotate(${pose.torsoTiltDeg}, ${pose.rotPivotX}, 10)`}
           >
             {/* 顶部迷你挂扣 */}
             <rect
@@ -172,10 +195,12 @@ export const Clawd: React.FC<ClawdProps> = ({
           </g>
         )}
 
-        {/* 3–4 层：眼睛、视线、眨眼与嘴部表情（同步上半身方块微膨胀） */}
+        {/* 3–4 层：眼睛、视线、眨眼与嘴部表情（同步上半身方块微膨胀与 3D 侧身/仰俯透视） */}
         <g transform={torsoExpandTransform}>
           <ClawdFace
             pose={pose}
+            sideTurn={sideTurn}
+            pitch={pitch}
             action={action}
             eyes={eyes}
             mouth={mouth}
@@ -193,7 +218,7 @@ export const Clawd: React.FC<ClawdProps> = ({
         {chestTie && chestTie.opacity > 0.01 && (
           <g transform={chestAnchorTransform} opacity={chestTie.opacity}>
             <g
-              transform={`translate(${8 + (chestTie.flyX ?? 0)}, ${5.28 + pose.bodyOffsetY + (chestTie.flyY ?? 0)}) rotate(${chestTie.flyRot ?? 0}) scale(${chestTie.scale ?? 1})`}
+              transform={`translate(${8 + sideTurn * 0.55 + (chestTie.flyX ?? 0)}, ${5.28 + pitch * 0.35 + pose.bodyOffsetY + (chestTie.flyY ?? 0)}) rotate(${chestTie.flyRot ?? 0}) scale(${chestTie.scale ?? 1})`}
             >
               <defs>
                 <clipPath id="clawdChestTieBladeClip">
@@ -311,11 +336,14 @@ export const Clawd: React.FC<ClawdProps> = ({
           );
         })()}
 
-        {/* L009–L010 / L017 白反光眼镜（同步 lookOffset 随眼神自然移动） */}
+        {/* L009–L010 / L017 白反光眼镜（同步 lookOffset 与 3D 侧身/仰俯自然移动） */}
         <GlassesOutfit
           pose={pose}
           glassesProgress={glassesProgress}
-          lookOffset={lookOffset}
+          lookOffset={{
+            x: lookOffset.x + sideTurn * 0.55,
+            y: lookOffset.y + pitch * 0.42,
+          }}
         />
 
         {/* 5 层：头饰、胡须、单片镜与项链配件 */}
@@ -516,6 +544,7 @@ export const Clawd: React.FC<ClawdProps> = ({
         {/* 当双手向胸前移动捧书、弹奏键盘或握持小号时，远端与主体/道具重合的手部色块与描边层 */}
         <ClawdHandsOverlay
           pose={pose}
+          sideTurn={sideTurn}
           bodyColor={bodyColor}
           outlineColor={outlineColor}
           outlineWidth={outlineWidth}

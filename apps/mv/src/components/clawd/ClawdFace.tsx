@@ -12,6 +12,8 @@ import type {
 
 export interface ClawdFaceProps {
   pose: ClawdPose;
+  sideTurn?: number;
+  pitch?: number;
   action: ClawdAction;
   eyes: ClawdEyes;
   mouth: ClawdMouth;
@@ -26,6 +28,8 @@ export interface ClawdFaceProps {
 
 export const ClawdFace: React.FC<ClawdFaceProps> = ({
   pose,
+  sideTurn = 0,
+  pitch = 0,
   action,
   eyes,
   mouth,
@@ -78,25 +82,36 @@ export const ClawdFace: React.FC<ClawdFaceProps> = ({
       ? CLAWD_MODEL.eyes.happyFlatWidth
       : CLAWD_MODEL.eyes.normalWidth;
 
+  const absTurn = Math.abs(sideTurn);
+  const turnShiftX = sideTurn * CLAWD_MODEL.sideTurn.maxEyeShiftX;
+  const pitchShiftY = pitch * CLAWD_MODEL.pitch.maxEyeShiftY;
+  const halfSpacing =
+    3.5 * (1 - absTurn * CLAWD_MODEL.sideTurn.eyeSpacingCompress);
+  const exprLeftCx = 8 - halfSpacing;
+  const exprRightCx = 8 + halfSpacing;
+
   const eyeHeight = baseEyeHeight * eyeScaleY;
   const eyeY =
     2 +
     bodyOffsetY +
     (2 - eyeHeight) / 2 +
+    pitchShiftY +
     lookOffset.y +
     actionLook.y +
     readingLookY +
     nodLookY;
   const leftEyeX =
-    4 -
-    (baseEyeWidth - 1) / 2 +
+    exprLeftCx -
+    baseEyeWidth / 2 +
+    turnShiftX +
     lookOffset.x +
     actionLook.x +
     readingLookX +
     bodyOffsetX;
   const rightEyeX =
-    11 -
-    (baseEyeWidth - 1) / 2 +
+    exprRightCx -
+    baseEyeWidth / 2 +
+    turnShiftX +
     lookOffset.x +
     actionLook.x +
     readingLookX +
@@ -116,7 +131,7 @@ export const ClawdFace: React.FC<ClawdFaceProps> = ({
       {/* 眼部与表情符号层 */}
       {outfit === "swag" ? (
         <g
-          transform={`translate(${bodyOffsetX}, ${bodyOffsetY}) rotate(${torsoTiltDeg}, 8, 8)`}
+          transform={`translate(${bodyOffsetX + turnShiftX * 0.55}, ${bodyOffsetY + pitchShiftY}) rotate(${torsoTiltDeg}, 8, 8)`}
         >
           <rect x={2} y={1.55} width={12} height={0.5} fill="#14131D" />
           <rect x={2.7} y={1.9} width={3.4} height={1.85} fill="#14131D" />
@@ -126,7 +141,7 @@ export const ClawdFace: React.FC<ClawdFaceProps> = ({
         </g>
       ) : mouth === "blush" || eyes === "happy" ? (
         <g
-          transform={`translate(${bodyOffsetX + lookOffset.x + actionLook.x}, ${bodyOffsetY + lookOffset.y + actionLook.y}) rotate(${torsoTiltDeg}, ${rotPivotX}, 8)`}
+          transform={`translate(${bodyOffsetX + turnShiftX + lookOffset.x + actionLook.x}, ${bodyOffsetY + pitchShiftY + lookOffset.y + actionLook.y}) rotate(${torsoTiltDeg}, ${rotPivotX}, 8)`}
         >
           <g
             fill="none"
@@ -135,20 +150,24 @@ export const ClawdFace: React.FC<ClawdFaceProps> = ({
             strokeLinecap="square"
             strokeLinejoin="miter"
           >
-            <polyline points="3.55,3.15 4.45,1.95 5.35,3.15" />
-            <polyline points="10.65,3.15 11.55,1.95 12.45,3.15" />
+            <polyline
+              points={`${exprLeftCx - 0.9},3.15 ${exprLeftCx},1.95 ${exprLeftCx + 0.9},3.15`}
+            />
+            <polyline
+              points={`${exprRightCx - 0.9},3.15 ${exprRightCx},1.95 ${exprRightCx + 0.9},3.15`}
+            />
           </g>
           {mouth === "blush" && (
             <>
               <rect
-                x={2.6}
+                x={exprLeftCx - 1.9}
                 y={3.45}
                 width={1.4}
                 height={0.65}
                 fill={CLAWD_MODEL.colors.blush}
               />
               <rect
-                x={12.0}
+                x={exprRightCx + 0.5}
                 y={3.45}
                 width={1.4}
                 height={0.65}
@@ -159,14 +178,18 @@ export const ClawdFace: React.FC<ClawdFaceProps> = ({
         </g>
       ) : eyes === "closed" ? (
         <g
-          transform={`translate(${bodyOffsetX + lookOffset.x + actionLook.x}, ${bodyOffsetY + lookOffset.y + actionLook.y}) rotate(${torsoTiltDeg}, ${rotPivotX}, 8)`}
+          transform={`translate(${bodyOffsetX + turnShiftX + lookOffset.x + actionLook.x}, ${bodyOffsetY + pitchShiftY + lookOffset.y + actionLook.y}) rotate(${torsoTiltDeg}, ${rotPivotX}, 8)`}
           fill="none"
           stroke={eyeColor}
           strokeWidth={0.56}
           strokeLinecap="round"
         >
-          <path d="M 3.4 2.72 Q 4.45 3.16 5.5 2.72" />
-          <path d="M 10.5 2.72 Q 11.55 3.16 12.6 2.72" />
+          <path
+            d={`M ${exprLeftCx - 1.05} 2.72 Q ${exprLeftCx} 3.16 ${exprLeftCx + 1.05} 2.72`}
+          />
+          <path
+            d={`M ${exprRightCx - 1.05} 2.72 Q ${exprRightCx} 3.16 ${exprRightCx + 1.05} 2.72`}
+          />
         </g>
       ) : eyes === "shock" ? (
         <g
@@ -178,15 +201,19 @@ export const ClawdFace: React.FC<ClawdFaceProps> = ({
         </g>
       ) : eyes === "wince" ? (
         <g
-          transform={`translate(${bodyOffsetX}, ${bodyOffsetY}) rotate(${torsoTiltDeg}, ${rotPivotX}, 8)`}
+          transform={`translate(${bodyOffsetX + turnShiftX}, ${bodyOffsetY + pitchShiftY}) rotate(${torsoTiltDeg}, ${rotPivotX}, 8)`}
           fill="none"
           stroke={eyeColor}
           strokeWidth={0.58}
           strokeLinecap="square"
           strokeLinejoin="miter"
         >
-          <polyline points="3.15,1.75 4.75,2.6 3.15,3.45" />
-          <polyline points="12.85,1.75 11.25,2.6 12.85,3.45" />
+          <polyline
+            points={`${exprLeftCx - 1.35},1.75 ${exprLeftCx + 0.25},2.6 ${exprLeftCx - 1.35},3.45`}
+          />
+          <polyline
+            points={`${exprRightCx + 1.35},1.75 ${exprRightCx - 0.25},2.6 ${exprRightCx + 1.35},3.45`}
+          />
         </g>
       ) : (
         <g
