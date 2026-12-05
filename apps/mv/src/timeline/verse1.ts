@@ -35,12 +35,12 @@ export {
 
 export type Verse1PlanId = (typeof VERSE1_RHYTHM.plans)[number]["id"];
 
-/** 截至 L040（副歌 2 结束）的完整时长：144.000s (8640 帧 @ 60fps) */
-export const VERSE1_MV_DURATION_SEC = 144.0;
+/** 截至 L050（黎曼猜想研究证明收束、衔接 L051 终局副歌）的完整时长：170.717s (10243 帧 @ 60fps) */
+export const VERSE1_MV_DURATION_SEC = 170.717;
 export const VERSE1_MV_FPS = VIDEO_FPS;
 export const VERSE1_MV_FRAMES = Math.round(
   VERSE1_MV_DURATION_SEC * VERSE1_MV_FPS,
-); // 8640
+); // 10243
 
 export interface Verse1EventMeta {
   id: string;

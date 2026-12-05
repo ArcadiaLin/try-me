@@ -99,6 +99,13 @@ import {
   resolveReadBookPlacement,
 } from "./ReadBook";
 import {
+  resolveRiemannMainActor,
+  resolveRiemannMainPlacement,
+  RIEMANN_END_SEC,
+  RIEMANN_START_SEC,
+  RiemannResearchPerformance,
+} from "./RiemannResearch";
+import {
   resolveSpeakLanguagesActor,
   resolveSpeakLanguagesPlacement,
   SpeakLanguagesPerformance,
@@ -231,7 +238,12 @@ export {
   L040_START_SEC,
   PlayTrumpetPerformance,
   ReadBookPerformance,
+  RiemannResearchPerformance,
+  RIEMANN_END_SEC,
+  RIEMANN_START_SEC,
   resolvePlayKeyboardActor,
+  resolveRiemannMainActor,
+  resolveRiemannMainPlacement,
   resolveVerse1Spotlight,
   resolveVerse1Trapdoor,
   SpeakLanguagesPerformance,
@@ -351,10 +363,14 @@ export function resolveVerse1ClawdPerformance(
     // 117.160s – 125.841s: L032 性能爬坡冲顶皇冠 → L033 D026 记忆纸片拼台阶仰望星星 → L034 /goal 冲刺 + Rate limit 打脸
     placement = resolveVerse2TopDreamGoalPlacement(sec);
     actor = resolveVerse2TopDreamGoalActor(sec, rhythm, baseActor);
-  } else if (sec <= L040_END_SEC + 0.05) {
-    // 125.841s – 144.000s: L035–L036 满血振臂放话待命 → L037–L040 D044 S002–S005 人机协作研究黎曼猜想引入
+  } else if (sec < RIEMANN_START_SEC) {
+    // 125.841s – 137.620s: L035–L038 举牌自信 → Levent 回车震惊砸牌 → 拉牌碰头 → 原地叹气
     placement = resolveChorus2RiemannPlacement(sec);
     actor = resolveChorus2RiemannActor(sec, rhythm, baseActor);
+  } else if (sec <= RIEMANN_END_SEC + 0.05) {
+    // 137.620s – 170.717s: L039 叹气后 → L050 D045 人机协作研究黎曼猜想连续喜剧与 Lean 验证收束
+    placement = resolveRiemannMainPlacement(sec);
+    actor = resolveRiemannMainActor(sec, rhythm, baseActor);
   } else {
     placement = resolveVerse2BandPlacement();
     actor = resolveVerse2BandActor(sec, rhythm, baseActor);

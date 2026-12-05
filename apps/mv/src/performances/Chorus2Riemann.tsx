@@ -879,7 +879,7 @@ export const Chorus2RiemannPerformance: React.FC<{
   sec: number;
   rhythm?: ClawdRhythmMotion;
 }> = ({ sec, rhythm }) => {
-  if (sec < L035_START_SEC - 0.05 || sec > L040_END_SEC + 0.06) {
+  if (sec < L035_START_SEC - 0.05 || sec >= L039_SIGH_END) {
     return null;
   }
 

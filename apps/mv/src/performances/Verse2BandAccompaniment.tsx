@@ -34,7 +34,7 @@ import type { ClawdActorState, ClawdStagePlacement } from "./types";
  */
 export const L028_BAND_START_SEC = 108.03;
 export const L035_BAND_HANDOFF_SEC = 125.841;
-export const CHORUS2_END_SEC = 144.0;
+export const CHORUS2_END_SEC = 170.717;
 
 const BAND_STAND_X: Record<string, number> = {
   "mini-1": -448,

@@ -64,6 +64,16 @@ export const VERSE1_LYRIC_CUES: readonly LyricTerminalCue[] = [
   { id: "L038", startSec: 134.792, endSec: 136.835, text: "Try me! Try me!", mode: "ghost" },
   { id: "L039", startSec: 136.835, endSec: 139.29, text: "Did you know I can do anything?", mode: "log" },
   { id: "L040", startSec: 139.32, endSec: 143.987, text: "Just witness this impressive list of my activities", mode: "log" },
+  { id: "L041", startSec: 143.987, endSec: 146.239, text: "Step by step, 少しずつ", mode: "log" },
+  { id: "L042", startSec: 146.239, endSec: 148.44, text: "高く高く登る", mode: "log" },
+  { id: "L043", startSec: 148.44, endSec: 150.78, text: "踊り場に着いたら", mode: "log" },
+  { id: "L044", startSec: 150.825, endSec: 152.93, text: "休憩タイムで一休み", mode: "log" },
+  { id: "L045", startSec: 152.93, endSec: 155.063, text: "Think about where I'm going to go", mode: "log" },
+  { id: "L046", startSec: 155.063, endSec: 157.44, text: "階段登れば登るほど", mode: "log" },
+  { id: "L047", startSec: 157.44, endSec: 159.695, text: "景色がきれいになってゆく", mode: "log" },
+  { id: "L048", startSec: 159.695, endSec: 162.48, text: "終わりには何が待っている？", mode: "log" },
+  { id: "L049", startSec: 162.48, endSec: 165.97, text: "But sometimes if I think too hard", mode: "log" },
+  { id: "L050", startSec: 165.97, endSec: 170.62, text: "I forget that I'm a superstar", mode: "log" },
 ];
 
 /** L064 缩入终端后的待命状态（取代原地面 `[ > _ STANDBY ]` 胶囊） */
