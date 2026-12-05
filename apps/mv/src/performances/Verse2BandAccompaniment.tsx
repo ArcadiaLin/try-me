@@ -36,10 +36,10 @@ export const L028_BAND_START_SEC = 108.03;
 export const CHORUS2_END_SEC = 144.0;
 
 const BAND_STAND_X: Record<string, number> = {
-  "mini-1": -438,
-  "mini-2": -296,
-  "mini-3": 296,
-  "mini-4": 438,
+  "mini-1": -448,
+  "mini-2": -340,
+  "mini-3": 340,
+  "mini-4": 448,
 };
 
 const CLAWD_VB = getClawdViewBox();
