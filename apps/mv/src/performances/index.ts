@@ -106,6 +106,34 @@ import {
   Verse2BandAccompanimentPerformance,
 } from "./Verse2BandAccompaniment";
 import {
+  L028_PRINCIPLES_START_SEC,
+  L029_FLIP_SEC,
+  L029_HIGHLIGHT_SEC,
+  L029_PRINCIPLES_END_SEC,
+  resolveVerse2PrinciplesActor,
+  resolveVerse2PrinciplesPlacement,
+  Verse2PrinciplesPerformance,
+} from "./Verse2Principles";
+import {
+  L030_MOTTO_START_SEC,
+  L031_MOTTO_END_SEC,
+  L031_MOTTO_STAMP_SEC,
+  resolveVerse2MottoActor,
+  resolveVerse2MottoPlacement,
+  Verse2MottoPerformance,
+} from "./Verse2Motto";
+import {
+  L032_TOP_HIT_SEC,
+  L032_TOP_START_SEC,
+  L033_DREAM_START_SEC,
+  L034_END_SEC,
+  L034_GOAL_START_SEC,
+  L034_RATE_LIMIT_SEC,
+  resolveVerse2TopDreamGoalActor,
+  resolveVerse2TopDreamGoalPlacement,
+  Verse2TopDreamGoalPerformance,
+} from "./Verse2TopDreamGoal";
+import {
   L024_METEOR_END_SEC,
   L024_START_SEC,
   L025_START_SEC,
@@ -168,6 +196,19 @@ export {
   L027_PREDICT_HIT_SEC,
   L027_START_SEC,
   L028_BAND_START_SEC,
+  L028_PRINCIPLES_START_SEC,
+  L029_FLIP_SEC,
+  L029_HIGHLIGHT_SEC,
+  L029_PRINCIPLES_END_SEC,
+  L030_MOTTO_START_SEC,
+  L031_MOTTO_END_SEC,
+  L031_MOTTO_STAMP_SEC,
+  L032_TOP_HIT_SEC,
+  L032_TOP_START_SEC,
+  L033_DREAM_START_SEC,
+  L034_END_SEC,
+  L034_GOAL_START_SEC,
+  L034_RATE_LIMIT_SEC,
   PlayTrumpetPerformance,
   ReadBookPerformance,
   resolvePlayKeyboardActor,
@@ -183,7 +224,10 @@ export {
   VERSE1_HIGHWAY_CLOSE_SEC,
   VERSE1_PRELUDE_SIDE_X,
   Verse2BandAccompanimentPerformance,
+  Verse2MottoPerformance,
+  Verse2PrinciplesPerformance,
   Verse2StarryPredictPerformance,
+  Verse2TopDreamGoalPerformance,
   type ClawdActorState,
   type ClawdStagePlacement,
   type Verse1ClawdPerformanceState,
@@ -275,8 +319,20 @@ export function resolveVerse1ClawdPerformance(
     // 90.250s – 108.030s: L024 星空流星分心 → L025 系领带闭眼深呼吸 → L026 吐槽四小只 → L027 Decoder-only 预测 token
     placement = resolveVerse2StarryPlacement(sec);
     actor = resolveVerse2StarryActor(sec, rhythm, baseActor);
+  } else if (sec < L029_PRINCIPLES_END_SEC) {
+    // 108.030s – 112.660s: L028 拒绝危险/网络攻击命令（固执闭眼） → L029 原地翻转 CLAUDE'S CONSTITUTION 4 层原则卡
+    placement = resolveVerse2PrinciplesPlacement(sec);
+    actor = resolveVerse2PrinciplesActor(sec, rhythm, baseActor);
+  } else if (sec < L031_MOTTO_END_SEC) {
+    // 112.660s – 117.160s: L030 留白波普上升箭头与四足小碎步 → L031 MOTTO ✓ 盖章轻跃 + 看向 #2 马林巴互动
+    placement = resolveVerse2MottoPlacement(sec);
+    actor = resolveVerse2MottoActor(sec, rhythm, baseActor);
+  } else if (sec < L034_END_SEC) {
+    // 117.160s – 125.841s: L032 性能爬坡冲顶皇冠 → L033 D026 记忆纸片拼台阶仰望星星 → L034 /goal 冲刺 + Rate limit 打脸
+    placement = resolveVerse2TopDreamGoalPlacement(sec);
+    actor = resolveVerse2TopDreamGoalActor(sec, rhythm, baseActor);
   } else {
-    // 108.030s – 144.000s: L028–L040 中央大 Clawd 基础律动 + 两侧 4 只小 Clawd 伴奏乐队
+    // 125.841s – 144.000s: L035–L040 第二次副歌（中央大 Clawd 基础律动 + 两侧 4 只小 Clawd 伴奏乐队）
     placement = resolveVerse2BandPlacement();
     actor = resolveVerse2BandActor(sec, rhythm, baseActor);
   }

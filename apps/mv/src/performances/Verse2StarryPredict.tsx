@@ -800,6 +800,7 @@ const NextTokenPredictPanel: React.FC<{ sec: number }> = ({ sec }) => {
   return (
     <TerminalCard
       visibility={vis}
+      top={112}
       command="decoder-only · next_token_logits()"
       statusText={`temp=0.0 · ${sampled ? "✓ sampled" : "predicting..."}`}
     >
