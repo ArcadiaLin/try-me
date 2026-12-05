@@ -4,6 +4,8 @@
 
 ## 当前环境与待办
 
+2026-12-05 接缝修复（D047）：运行 `.venv/Scripts/python.exe tools/audio-analyzer/repair-final-chorus.py` 可由原 FLAC 本地生成私有平滑剪辑音轨 A004，无新依赖；有 A004 时主 MV 单音频播放，无 A004 时回退原曲双段硬剪，无私有音源时仍可静音预览。原音轨不修改，A/B 试听文件与报告放 `out/final-chorus-audio-repair/`；听感验收待进行。
+
 2026-11-21 输出规格更新（D033）：全部 Remotion 合成采用 60 FPS、2560×1440（16:9，2K/QHD），集中配置于 `apps/mv/src/video-spec.ts`。现有舞台设计坐标经矢量/CSS 等比缩放；30 FPS 节奏快照保留独立时间基准。已实际加载合成元数据，完整播放与最终导出待验收。
 
 2026-11-19更新：按用户要求移除效果不理想的AudioSep和SAM Audio分离方案，包括CLAP/RoBERTa、T5及DACVAE相关权重/源码、两套GPU环境、专用缓存、试验输出和npm入口。当前制作及已确认鼓组轨不依赖这些模型；基础CPU波形分析和排谱环境保留。原始音轨、人工标注和鼓谱不变。历史决策D021/D022已由D025终止，清理记录见 `out/model-cleanup-20261119-result.json`。

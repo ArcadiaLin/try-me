@@ -23,6 +23,12 @@
 
 转码时保留原 FLAC，派生文件放同一私有目录并登记参数、裁剪情况和时间零点变化。第一次接入时验证 FLAC 预览与渲染兼容性，不提前假定已经验证。
 
+## A004 — 终局副歌平滑剪辑音轨（私有）
+
+- A001 本地派生：`public/private/audio/try-me-final-chorus-smooth.flac`；不提交或上传，原始 FLAC 保留。
+- 44100Hz 双声道 PCM_24 FLAC，删除 791328 采样，181.892993s → 199.836939s，居中 40ms 互补余弦交叉淡化；无变速、变调或全曲增益调整。
+- 由 `.venv/Scripts/python.exe tools/audio-analyzer/repair-final-chorus.py` 生成；报告、哈希与前后 A/B WAV 在 `out/final-chorus-audio-repair/`。输出长度约 191.775669s，峰值不增加，读回校验通过；用户确认修复通过，见 D047。
+
 ## 公开边界
 
 仓库只公开代码、原创文档、允许再分发的素材与必要署名。歌曲、转码版本、含歌曲的成片及含私有资源的 bundle 不随仓库、Release、Actions artifacts 或 Pages 发布。Git LFS 也会上传文件，不用于存放这首歌。

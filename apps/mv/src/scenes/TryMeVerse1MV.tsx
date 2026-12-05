@@ -6,6 +6,7 @@ import {
   Composition,
   getStaticFiles,
   Html5Audio,
+  Sequence,
   staticFile,
   useCurrentFrame,
   useVideoConfig,
@@ -53,6 +54,9 @@ import {
 } from "../timeline/rhythm-timing";
 import {
   beatPosition,
+  finalChorusAudioEdit,
+  FINAL_CHORUS_SKIP_SEC,
+  FINAL_CHORUS_SMOOTH_AUDIO,
   rhythmMotion,
   VERSE1_MV_DURATION_SEC,
   VERSE1_MV_FPS,
@@ -71,11 +75,24 @@ export interface TryMeVerse1MVProps {
   startSec?: number;
 }
 
-function hasPrivateAudio(): boolean {
+function hasPrivateAudio(path = "private/audio/try-me.flac"): boolean {
   return getStaticFiles().some(
-    (file) => file.name.replace(/\\/g, "/") === "private/audio/try-me.flac",
+    (file) => file.name.replace(/\\/g, "/") === path,
   );
 }
+
+/** Stop the native element when a cut unmounts it during Studio playback. */
+const CutSafeAudio: React.FC<React.ComponentProps<typeof Html5Audio>> = (props) => {
+  const element = React.useRef<HTMLAudioElement | null>(null);
+  const attachAudio = React.useCallback((audio: HTMLAudioElement | null) => {
+    if (element.current && element.current !== audio) {
+      element.current.pause();
+    }
+    element.current = audio;
+  }, []);
+
+  return <Html5Audio {...props} ref={attachAudio} />;
+};
 
 export const TryMeVerse1MV: React.FC<TryMeVerse1MVProps> = ({
   silentPreview = false,
@@ -88,16 +105,22 @@ export const TryMeVerse1MV: React.FC<TryMeVerse1MVProps> = ({
   const frame = localFrame + startFrame;
   const sec = frame / fps;
   const authoredFrame = (frame * VERSE1_RHYTHM.fps) / fps;
-  const beatPos = beatPosition(authoredFrame, VERSE1_RHYTHM.beatFrames);
+  const { cutFrame, resumeFrame } = finalChorusAudioEdit(fps);
+  const audioSec = sec + (frame >= cutFrame ? FINAL_CHORUS_SKIP_SEC : 0);
+  const beatPos = beatPosition(
+    audioSec * VERSE1_RHYTHM.fps,
+    VERSE1_RHYTHM.beatFrames,
+  );
 
   // 1. 采样全局节拍律动
-  const rhythm = rhythmMotion(sec, beatPos);
+  const rhythm = rhythmMotion(audioSec, beatPos);
 
   // 2. 编排唯一 Clawd 实例的连续舞台位置、各段动作/视线/道具、聚光灯与台面小洞状态
   const { placement, actor, spotlight, trapdoor } =
     resolveVerse1ClawdPerformance(sec, authoredFrame, rhythm);
 
-  const canPlayAudio = !silentPreview && hasPrivateAudio();
+  const hasSmoothAudio = hasPrivateAudio(FINAL_CHORUS_SMOOTH_AUDIO);
+  const canPlayAudio = !silentPreview && (hasSmoothAudio || hasPrivateAudio());
 
   return (
     <AbsoluteFill
@@ -108,13 +131,49 @@ export const TryMeVerse1MV: React.FC<TryMeVerse1MVProps> = ({
         overflow: "hidden"
       }}
     >
-      {/* 私有音源同步播放 */}
-      {canPlayAudio && (
-        <Html5Audio
-          src={staticFile("private/audio/try-me.flac")}
+      {/* 派生音轨已做采样级对齐与交叉淡化，单实例连续播放消除浏览器换轨停顿。 */}
+      {canPlayAudio && hasSmoothAudio && (
+        <CutSafeAudio
+          src={staticFile(FINAL_CHORUS_SMOOTH_AUDIO)}
           trimBefore={startFrame}
         />
       )}
+      {/* 无本地派生音轨时仍可用原音轨预览；此回退不含采样级交叉淡化。 */}
+      {canPlayAudio && !hasSmoothAudio && (() => {
+        const part1Duration = Math.max(0, cutFrame - startFrame);
+        const part2SeqFrom = Math.max(0, cutFrame - startFrame);
+        const part2ExtraTrim = Math.max(0, startFrame - cutFrame);
+        const part2AudioTrimBefore = resumeFrame + part2ExtraTrim;
+
+        return (
+          <>
+            {part1Duration > 0 && (
+              <Sequence
+                key="audio-part-1"
+                name="Audio Part 1 (0 → 3:01.893)"
+                durationInFrames={part1Duration}
+              >
+                <CutSafeAudio
+                  src={staticFile("private/audio/try-me.flac")}
+                  trimBefore={startFrame}
+                  trimAfter={cutFrame}
+                  volume={(f) => (f + startFrame < cutFrame ? 1 : 0)}
+                />
+              </Sequence>
+            )}
+            <Sequence
+              key="audio-part-2"
+              name="Audio Part 2 (aligned ending)"
+              from={part2SeqFrom}
+            >
+              <CutSafeAudio
+                src={staticFile("private/audio/try-me.flac")}
+                trimBefore={part2AudioTrimBefore}
+              />
+            </Sequence>
+          </>
+        );
+      })()}
 
       {/* 舞台环境层：追光与固定稳固的舞台上沿 */}
       <StageDeck clawdStageX={placement.x} />
@@ -145,7 +204,7 @@ export const TryMeVerse1MV: React.FC<TryMeVerse1MVProps> = ({
       />
 
       {/* 舞台环境节奏弹出层：鼓掌、鼓组、镲片与 Bass 小图标随节奏弹出 */}
-      <RhythmPopups sec={sec} />
+      <RhythmPopups sec={audioSec} />
 
       {/* 协同表演层：按时间区间安排背景、画外道具与多元素交互 */}
       <HeyBubblePerformance sec={sec} offsetX={VERSE1_PRELUDE_SIDE_X} />

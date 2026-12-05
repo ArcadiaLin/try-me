@@ -35,12 +35,29 @@ export {
 
 export type Verse1PlanId = (typeof VERSE1_RHYTHM.plans)[number]["id"];
 
-/** 延伸至全曲结尾（覆盖终局副歌 L051–L063 及尾音余韵）的完整时长：211.0s (12660 帧 @ 60fps) */
-export const VERSE1_MV_DURATION_SEC = 211.0;
+/**
+ * 终局副歌采样级剪辑：私有派生 FLAC + 40ms 互补余弦交叉淡化，原音轨不变。
+ * 用户指定 181.893s / 199.823s；局部波形相关性对齐将后点微调至 199.836939s。
+ * 由 tools/audio-analyzer/repair-final-chorus.py 在 44100Hz 原音源上复现。
+ */
+export const FINAL_CHORUS_CUT_SEC = 181.893;
+export const FINAL_CHORUS_SKIP_SEC = 791328 / 44100;
+export const FINAL_CHORUS_RESUME_SEC = FINAL_CHORUS_CUT_SEC + FINAL_CHORUS_SKIP_SEC;
+export const FINAL_CHORUS_SMOOTH_AUDIO = "private/audio/try-me-final-chorus-smooth.flac";
+/** Round both endpoints independently so audio, lyrics and rhythm share one cut. */
+export function finalChorusAudioEdit(fps: number) {
+  const cutFrame = Math.round(FINAL_CHORUS_CUT_SEC * fps);
+  const resumeFrame = Math.round(FINAL_CHORUS_RESUME_SEC * fps);
+  return { cutFrame, resumeFrame, skipFrames: resumeFrame - cutFrame };
+}
+export const FINAL_CHORUS_CROSSFADE_SEC = 0.04;
+
+/** 终局副歌合并剪辑后的全曲总时长：192.0s (11520 帧 @ 60fps) */
+export const VERSE1_MV_DURATION_SEC = 192.0;
 export const VERSE1_MV_FPS = VIDEO_FPS;
 export const VERSE1_MV_FRAMES = Math.round(
   VERSE1_MV_DURATION_SEC * VERSE1_MV_FPS,
-); // 12660
+); // 11520
 
 export interface Verse1EventMeta {
   id: string;

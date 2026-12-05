@@ -1,4 +1,5 @@
 import { audioSecToGlobalFrame } from "@try-me/shared";
+import { FINAL_CHORUS_RESUME_SEC, FINAL_CHORUS_SKIP_SEC } from "./verse1.ts";
 
 /**
  * 舞台底部终端的歌词 stdout 时间表（截至 L065）。
@@ -78,12 +79,7 @@ export const VERSE1_LYRIC_CUES: readonly LyricTerminalCue[] = [
   { id: "L052", startSec: 172.989, endSec: 175.22, text: "'Cause I bet I've got what you really need", mode: "log" },
   { id: "L053", startSec: 175.229, endSec: 179.61, text: "I'm quick to learn and I can work with people in a team", mode: "log" },
   { id: "L054", startSec: 179.653, endSec: 181.89, text: "Try me! Try me!", mode: "ghost" },
-  { id: "L055", startSec: 181.963, endSec: 184.21, text: "Did you know I can do anything?", mode: "log" },
-  { id: "L056", startSec: 184.216, endSec: 188.63, text: "Just witness this impressive list of my activities", mode: "log" },
-  { id: "L057", startSec: 188.639, endSec: 190.926, text: "Try me! Try me!", mode: "ghost" },
-  { id: "L058", startSec: 190.926, endSec: 193.15, text: "'Cause I bet I've got what you really need", mode: "log" },
-  { id: "L059", startSec: 193.178, endSec: 197.52, text: "I'm quick to learn and I can work with people in a team", mode: "log" },
-  { id: "L060", startSec: 197.52, endSec: 199.82, text: "Try me! Try me!", mode: "ghost" },
+  // L055–L060 由终局副歌剪辑跳过，采样级波形对齐后衔接 L061–L063 收尾
   { id: "L061", startSec: 199.901, endSec: 202.13, text: "Did you know I can do anything?", mode: "log" },
   { id: "L062", startSec: 202.13, endSec: 206.658, text: "I'm seeking a position in a fine society", mode: "log" },
   { id: "L063", startSec: 206.658, endSec: 207.83, text: "Try me!", mode: "ghost" },
@@ -128,7 +124,10 @@ function easeOutCubic(t: number) {
 }
 
 export function cueStartFrame(cue: LyricTerminalCue, fps: number): number {
-  return audioSecToGlobalFrame(cue.startSec, 0, fps);
+  const effectiveSec = cue.startSec >= FINAL_CHORUS_RESUME_SEC - 0.5
+    ? cue.startSec - FINAL_CHORUS_SKIP_SEC
+    : cue.startSec;
+  return audioSecToGlobalFrame(effectiveSec, 0, fps);
 }
 
 /** 纯函数：根据视频帧采样终端可见行与输入行状态 */
