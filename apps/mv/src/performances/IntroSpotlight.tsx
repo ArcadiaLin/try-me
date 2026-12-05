@@ -211,7 +211,9 @@ export function resolvePreludeAndSpotlightStage(
       };
 
   let pose: ClawdPose;
-  if (diving) {
+  if (actor.pose) {
+    pose = actor.pose;
+  } else if (diving) {
     const idle = resolveClawdPose({ action: "idle", timeSec: sec });
     const load = interpolate(
       sec,

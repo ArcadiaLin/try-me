@@ -44,6 +44,9 @@ export const FINAL_CHORUS_CUT_SEC = 181.893;
 export const FINAL_CHORUS_SKIP_SEC = 791328 / 44100;
 export const FINAL_CHORUS_RESUME_SEC = FINAL_CHORUS_CUT_SEC + FINAL_CHORUS_SKIP_SEC;
 export const FINAL_CHORUS_SMOOTH_AUDIO = "private/audio/try-me-final-chorus-smooth.flac";
+/** 终局谢幕叠加音效（私有音频，与主曲同目录，静音预览时自动跳过） */
+export const FINALE_AUDIENCE_CLAPPING_AUDIO = "private/audio/audience-clapping.wav";
+export const FINALE_AUDIENCE_CHEERING_AUDIO = "private/audio/audience-cheering.mp3";
 /** Round both endpoints independently so audio, lyrics and rhythm share one cut. */
 export function finalChorusAudioEdit(fps: number) {
   const cutFrame = Math.round(FINAL_CHORUS_CUT_SEC * fps);
@@ -52,12 +55,14 @@ export function finalChorusAudioEdit(fps: number) {
 }
 export const FINAL_CHORUS_CROSSFADE_SEC = 0.04;
 
-/** 终局副歌合并剪辑后的全曲总时长：192.0s (11520 帧 @ 60fps) */
-export const VERSE1_MV_DURATION_SEC = 192.0;
+/** 开场演出前留白（4.0s）：电子琴已在胸前，Clawd 先向观众招手 → 闭眼深呼吸 → 正式起乐 */
+export const PRE_SHOW_LEAD_SEC = 4.0;
+/** 开场留白 (4s) + 终局副歌合并剪辑 + 8 秒谢幕掌声与熄灯余韵总时长：204.0s (12240 帧 @ 60fps) */
+export const VERSE1_MV_DURATION_SEC = 200.0 + PRE_SHOW_LEAD_SEC;
 export const VERSE1_MV_FPS = VIDEO_FPS;
 export const VERSE1_MV_FRAMES = Math.round(
   VERSE1_MV_DURATION_SEC * VERSE1_MV_FPS,
-); // 11520
+); // 12240
 
 export interface Verse1EventMeta {
   id: string;

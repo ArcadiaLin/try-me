@@ -74,9 +74,12 @@ import {
 } from "./ExitTerminal";
 import {
   FINAL_CHORUS_START_SEC,
+  FINALE_AUDIENCE_START_SEC,
+  FINALE_SPOT_NARROW_START_SEC,
   FinalChorusPerformance,
   resolveFinalChorusMainActor,
   resolveFinalChorusMainPlacement,
+  resolveFinalChorusSpotlight,
 } from "./FinalChorus";
 import {
   IntroSpotlightPerformance,
@@ -187,6 +190,8 @@ export {
   ChorusTryMePerformance,
   ExitTerminalPerformance,
   FINAL_CHORUS_START_SEC,
+  FINALE_AUDIENCE_START_SEC,
+  FINALE_SPOT_NARROW_START_SEC,
   FinalChorusPerformance,
   HeyBubblePerformance,
   IntroSpotlightPerformance,
@@ -378,7 +383,7 @@ export function resolveVerse1ClawdPerformance(
     placement = resolveRiemannMainPlacement(sec);
     actor = resolveRiemannMainActor(sec, rhythm, baseActor);
   } else {
-    // 170.701s – 211.000s: L051–L063 终局副歌（L051 两侧礼炮礼花 + 主角左右绅士鞠躬亮相）
+    // 170.701s – 200.000s: L051–L063 终局副歌 + 谢幕 Pose / 欢呼庆祝 / 聚光灯聚拢独照与快速熄灯
     placement = resolveFinalChorusMainPlacement(sec);
     actor = resolveFinalChorusMainActor(sec, rhythm, baseActor);
   }
@@ -404,7 +409,8 @@ export function resolveVerse1ClawdPerformance(
   return {
     placement,
     actor,
-    spotlight: resolveVerse1Spotlight(sec, options),
+    spotlight:
+      resolveFinalChorusSpotlight(sec) ?? resolveVerse1Spotlight(sec, options),
     trapdoor: resolveVerse1Trapdoor(sec),
   };
 }

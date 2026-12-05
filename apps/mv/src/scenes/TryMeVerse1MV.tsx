@@ -30,6 +30,8 @@ import {
   ChorusTryMe2Performance,
   ChorusTryMePerformance,
   ExitTerminalPerformance,
+  FINALE_AUDIENCE_START_SEC,
+  FINALE_SPOT_NARROW_START_SEC,
   FinalChorusPerformance,
   HeyBubblePerformance,
   IntroSpotlightPerformance,
@@ -57,6 +59,9 @@ import {
   finalChorusAudioEdit,
   FINAL_CHORUS_SKIP_SEC,
   FINAL_CHORUS_SMOOTH_AUDIO,
+  FINALE_AUDIENCE_CHEERING_AUDIO,
+  FINALE_AUDIENCE_CLAPPING_AUDIO,
+  PRE_SHOW_LEAD_SEC,
   rhythmMotion,
   VERSE1_MV_DURATION_SEC,
   VERSE1_MV_FPS,
@@ -103,17 +108,22 @@ export const TryMeVerse1MV: React.FC<TryMeVerse1MVProps> = ({
   const { fps } = useVideoConfig();
   const startFrame = Math.round(startSec * fps);
   const frame = localFrame + startFrame;
-  const sec = frame / fps;
-  const authoredFrame = (frame * VERSE1_RHYTHM.fps) / fps;
+  const musicStartFrame = Math.round(PRE_SHOW_LEAD_SEC * fps);
+  const musicFrame = frame - musicStartFrame;
+  const sec = musicFrame / fps;
+  const authoredFrame = (musicFrame * VERSE1_RHYTHM.fps) / fps;
   const { cutFrame, resumeFrame } = finalChorusAudioEdit(fps);
-  const audioSec = sec + (frame >= cutFrame ? FINAL_CHORUS_SKIP_SEC : 0);
-  const beatPos = beatPosition(
-    audioSec * VERSE1_RHYTHM.fps,
-    VERSE1_RHYTHM.beatFrames,
-  );
+  const audioSec = sec + (musicFrame >= cutFrame ? FINAL_CHORUS_SKIP_SEC : 0);
+  const beatPos =
+    sec >= 0
+      ? beatPosition(
+          audioSec * VERSE1_RHYTHM.fps,
+          VERSE1_RHYTHM.beatFrames,
+        )
+      : 0;
 
-  // 1. 采样全局节拍律动
-  const rhythm = rhythmMotion(audioSec, beatPos);
+  // 1. 采样全局节拍律动（开场 4 秒留白期间无音乐律动）
+  const rhythm = sec >= 0 ? rhythmMotion(audioSec, beatPos) : undefined;
 
   // 2. 编排唯一 Clawd 实例的连续舞台位置、各段动作/视线/道具、聚光灯与台面小洞状态
   const { placement, actor, spotlight, trapdoor } =
@@ -121,6 +131,27 @@ export const TryMeVerse1MV: React.FC<TryMeVerse1MVProps> = ({
 
   const hasSmoothAudio = hasPrivateAudio(FINAL_CHORUS_SMOOTH_AUDIO);
   const canPlayAudio = !silentPreview && (hasSmoothAudio || hasPrivateAudio());
+  const musicSeqFrom = Math.max(0, musicStartFrame - startFrame);
+  const musicTrimBefore = Math.max(0, startFrame - musicStartFrame);
+  const hasClappingAudio =
+    !silentPreview && hasPrivateAudio(FINALE_AUDIENCE_CLAPPING_AUDIO);
+  const hasCheeringAudio =
+    !silentPreview && hasPrivateAudio(FINALE_AUDIENCE_CHEERING_AUDIO);
+  const audienceStartFrame =
+    musicStartFrame + Math.round(FINALE_AUDIENCE_START_SEC * fps);
+  const audienceSeqFrom = Math.max(0, audienceStartFrame - startFrame);
+  const audienceTrimBefore = Math.max(0, startFrame - audienceStartFrame);
+  const audienceVolume = (localF: number) => {
+    const absMusicSec =
+      (audienceStartFrame - musicStartFrame + audienceTrimBefore + localF) / fps;
+    const fadeIn = Math.max(
+      0,
+      Math.min(1, (absMusicSec - FINALE_AUDIENCE_START_SEC) / 0.55),
+    );
+    const fadeOut =
+      1 - Math.max(0, Math.min(1, (absMusicSec - 198.25) / 1.35));
+    return fadeIn * fadeOut;
+  };
 
   return (
     <AbsoluteFill
@@ -131,18 +162,24 @@ export const TryMeVerse1MV: React.FC<TryMeVerse1MVProps> = ({
         overflow: "hidden"
       }}
     >
-      {/* 派生音轨已做采样级对齐与交叉淡化，单实例连续播放消除浏览器换轨停顿。 */}
+      {/* 派生音轨已做采样级对齐与交叉淡化，在 4 秒开场留白结束后单实例连续播放。 */}
       {canPlayAudio && hasSmoothAudio && (
-        <CutSafeAudio
-          src={staticFile(FINAL_CHORUS_SMOOTH_AUDIO)}
-          trimBefore={startFrame}
-        />
+        <Sequence
+          key="audio-smooth-main"
+          name="Main Audio (after 4s pre-show)"
+          from={musicSeqFrom}
+        >
+          <CutSafeAudio
+            src={staticFile(FINAL_CHORUS_SMOOTH_AUDIO)}
+            trimBefore={musicTrimBefore}
+          />
+        </Sequence>
       )}
       {/* 无本地派生音轨时仍可用原音轨预览；此回退不含采样级交叉淡化。 */}
       {canPlayAudio && !hasSmoothAudio && (() => {
-        const part1Duration = Math.max(0, cutFrame - startFrame);
-        const part2SeqFrom = Math.max(0, cutFrame - startFrame);
-        const part2ExtraTrim = Math.max(0, startFrame - cutFrame);
+        const part1Duration = Math.max(0, cutFrame - musicTrimBefore);
+        const part2SeqFrom = musicSeqFrom + Math.max(0, cutFrame - musicTrimBefore);
+        const part2ExtraTrim = Math.max(0, musicTrimBefore - cutFrame);
         const part2AudioTrimBefore = resumeFrame + part2ExtraTrim;
 
         return (
@@ -151,13 +188,14 @@ export const TryMeVerse1MV: React.FC<TryMeVerse1MVProps> = ({
               <Sequence
                 key="audio-part-1"
                 name="Audio Part 1 (0 → 3:01.893)"
+                from={musicSeqFrom}
                 durationInFrames={part1Duration}
               >
                 <CutSafeAudio
                   src={staticFile("private/audio/try-me.flac")}
-                  trimBefore={startFrame}
+                  trimBefore={musicTrimBefore}
                   trimAfter={cutFrame}
-                  volume={(f) => (f + startFrame < cutFrame ? 1 : 0)}
+                  volume={(f) => (f + musicTrimBefore < cutFrame ? 1 : 0)}
                 />
               </Sequence>
             )}
@@ -175,11 +213,39 @@ export const TryMeVerse1MV: React.FC<TryMeVerse1MVProps> = ({
         );
       })()}
 
+      {/* 终局谢幕观众掌声 + 欢呼声双轨叠加（190.8s 淡入，198.25s–199.6s 随熄灯柔和淡出） */}
+      {hasClappingAudio && (
+        <Sequence
+          key="finale-audience-clapping"
+          name="Finale Audience Clapping"
+          from={audienceSeqFrom}
+        >
+          <CutSafeAudio
+            src={staticFile(FINALE_AUDIENCE_CLAPPING_AUDIO)}
+            trimBefore={audienceTrimBefore}
+            volume={(f) => audienceVolume(f) * 0.72}
+          />
+        </Sequence>
+      )}
+      {hasCheeringAudio && (
+        <Sequence
+          key="finale-audience-cheering"
+          name="Finale Audience Cheering"
+          from={audienceSeqFrom}
+        >
+          <CutSafeAudio
+            src={staticFile(FINALE_AUDIENCE_CHEERING_AUDIO)}
+            trimBefore={audienceTrimBefore}
+            volume={(f) => audienceVolume(f) * 0.62}
+          />
+        </Sequence>
+      )}
+
       {/* 舞台环境层：追光与固定稳固的舞台上沿 */}
       <StageDeck clawdStageX={placement.x} />
 
       {/* 舞台底部终端：歌词 stdout 逐句打印上滚，Clawd 站在终端顶边 */}
-      <LyricTerminal frame={frame} fps={fps} beatPos={beatPos} />
+      <LyricTerminal frame={musicFrame} fps={fps} beatPos={beatPos} />
 
       {/* 左侧台面小洞（L064 退场入口，层级高于台面上沿） */}
       <AbsoluteFill style={{ zIndex: 4, pointerEvents: "none" }}>
@@ -290,8 +356,13 @@ export const TryMeVerse1MV: React.FC<TryMeVerse1MVProps> = ({
         </div>
       </AbsoluteFill>
 
-      {/* 聚光灯空气光束与场内压暗遮罩（L064 跳洞后张开消散，L005 起完全回归初版全场光） */}
-      <AbsoluteFill style={{ zIndex: 6, pointerEvents: "none" }}>
+      {/* 聚光灯空气光束与场内压暗遮罩（终局谢幕收光时提至最顶层 zIndex: 12，让卡片/小 Clawd/终端一同沉入暗场并干脆熄灯） */}
+      <AbsoluteFill
+        style={{
+          zIndex: sec >= FINALE_SPOT_NARROW_START_SEC ? 12 : 6,
+          pointerEvents: "none",
+        }}
+      >
         <Spotlight layer="air" {...spotlight} />
       </AbsoluteFill>
 

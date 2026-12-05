@@ -29,6 +29,8 @@ export type ClawdMouth = "none" | "smile" | "talk" | "yawn" | "blush";
 export type ClawdEyes =
   | "normal"
   | "happy"
+  | "gentle"
+  | "wink"
   | "wince"
   | "closed"
   | "shock"

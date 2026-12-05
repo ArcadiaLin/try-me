@@ -14,7 +14,10 @@ import {
 import type { ClawdEyes, ClawdPose } from "../components/clawd/types";
 import { PopStar4 } from "../components/stage";
 import { POP_PALETTE } from "../styles/palette";
-import type { ClawdRhythmMotion } from "../timeline/verse1";
+import {
+  FINAL_CHORUS_SKIP_SEC,
+  type ClawdRhythmMotion,
+} from "../timeline/verse1";
 import type { ClawdActorState, ClawdStagePlacement } from "./types";
 
 export const FINAL_CHORUS_START_SEC = 170.701;
@@ -24,6 +27,39 @@ export const L051_END_SEC = 172.93;
 /** 右侧背景火箭烟花：自副歌起点 170.701s 发射渐行渐远，于 2:54.00 (174.00s) 在高空轰然炸开超大礼花 */
 export const FIREWORK_LAUNCH_SEC = 170.701;
 export const FIREWORK_EXPLODE_SEC = 174.0;
+/** L053（175.23s 起）：三拍依次落下三张微缩简历卡片，并一直保留在舞台上方作为简历墙 */
+export const L053_CARD1_SEC = 175.23;
+export const L053_CARD2_SEC = 176.35;
+export const L053_CARD3_SEC = 177.47;
+export const L053_END_SEC = 179.48;
+/** L054（179.653s → 181.890s）：第一声 Try me! 侧身招手邀左侧两只踱步贴近；第二声邀右侧两只踱步贴近 */
+export const L054_START_SEC = 179.653;
+export const L054_RIGHT_INVITE_SEC = 180.76;
+export const L054_END_SEC = 181.89;
+/** 剪辑拼接后的终局三句（扣除 FINAL_CHORUS_SKIP_SEC） */
+export const L061_START_SEC = 199.901 - FINAL_CHORUS_SKIP_SEC; // ~181.96s: Did you know I can do anything?
+export const L062_START_SEC = 202.13 - FINAL_CHORUS_SKIP_SEC; // ~184.19s: I'm seeking a position in a fine society
+export const L063_START_SEC = 206.658 - FINAL_CHORUS_SKIP_SEC; // ~188.71s: Try me!
+/** L062 剪辑后时间轴上的人声锚点："fine" 起音 (3:06.41) 与句尾结束 (3:08.08) */
+export const L062_FINE_START_SEC = 186.41;
+export const L062_VOCAL_END_SEC = 188.08;
+/** L062 "fine" 起音（3:06.41）：主角从真诚凝视绽放出独属的温和圆弧微笑 ⌒ ⌒ */
+export const L062_GENTLE_SMILE_SEC = L062_FINE_START_SEC;
+/** L063 终局小跳 + 摆 Pose → 2s 后欢呼庆祝 → 聚光灯聚拢独照主角 → 温柔微笑 → 快速关闭 */
+export const FINALE_HOP_END_SEC = L063_START_SEC + 0.38; // ~189.09s
+export const FINALE_CELEBRATE_SEC = 191.15; // Pose 定格 ~2s 后小 Clawd 们开始各自欢呼庆祝
+export const FINALE_SPOT_NARROW_START_SEC = 192.2; // 灯光开始聚拢、周围暗下来
+export const FINALE_SPOT_SOLO_SEC = 196.4; // 灯光完全收拢到只照主角
+export const FINALE_GENTLE_SMILE_SEC = 197.15; // 独照停顿后主角露出温柔圆弧微笑
+export const FINALE_BLACKOUT_START_SEC = 198.6; // 快速关闭（咔嗒熄灯）
+export const FINALE_BLACKOUT_END_SEC = 198.82; // 0.22s 内干脆全黑
+/** 观众掌声 + 欢呼声起止（叠加在最后 8 秒延展段） */
+export const FINALE_AUDIENCE_START_SEC = 190.8;
+
+const TERMINAL_MONO_FONT =
+  '"JetBrains Mono", "Cascadia Mono", "Consolas", monospace';
+const COMIC_FONT =
+  '"Fredoka", "M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", sans-serif';
 
 const MINI_X_DEFAULT = {
   "mini-1": -356,
@@ -55,22 +91,59 @@ const CANNON_BURST_PARTICLES: readonly ConfettiSpec[] = [
   { kind: "dot", vx: 175, vy: -215, rot0: 0, rotV: 80, color: POP_PALETTE.yellow, size: 6 },
 ];
 
-export function resolveFinalChorusMainPlacement(
-  sec: number,
-): ClawdStagePlacement {
-  // L051 绅士鞠躬稳居舞台中央
-  let y = 0;
-  if (sec >= L051_END_SEC) {
-    // 后续段落暂作轻快跟拍微律动占位
-    y = -Math.abs(Math.sin(sec * Math.PI * 1.78)) * 4;
-  }
+export function resolveFinalChorusMainPlacement(sec = 0): ClawdStagePlacement {
+  // L063 最后一个 Try me! 全员一起小跳一下，随后稳踩舞台中央定格与收尾
+  const hopT =
+    sec >= L063_START_SEC && sec <= FINALE_HOP_END_SEC
+      ? (sec - L063_START_SEC) / (FINALE_HOP_END_SEC - L063_START_SEC)
+      : 0;
+  const hopY = hopT > 0 ? -Math.sin(hopT * Math.PI) * 26 : 0;
+
   return {
     x: 0,
-    y,
+    y: hopY,
     scale: 1,
     rotateDeg: 0,
     opacity: 1,
     zIndex: 5,
+  };
+}
+
+/** 终局聚光灯收拢与快速关灯（192.2s 起从全场亮收束到只照主角，198.6s 干脆熄灭） */
+export function resolveFinalChorusSpotlight(
+  sec: number,
+): {
+  x: number;
+  iris: number;
+  ambient: number;
+  rx: number;
+  ry: number;
+  lampHalfWidth: number;
+  glow: number;
+} | null {
+  if (sec < FINALE_SPOT_NARROW_START_SEC) return null;
+
+  const narrowT = smoothStep(
+    sec,
+    FINALE_SPOT_NARROW_START_SEC,
+    FINALE_SPOT_SOLO_SEC,
+  );
+  // 198.60s → 198.82s 快速关闭（0.22s 干脆切灭）
+  const blackoutT = smoothStep(
+    sec,
+    FINALE_BLACKOUT_START_SEC,
+    FINALE_BLACKOUT_END_SEC,
+  );
+  const open = 1 - blackoutT;
+
+  return {
+    x: 0,
+    iris: open,
+    ambient: 0.94 * narrowT + 0.06 * blackoutT,
+    rx: 720 + (122 - 720) * narrowT,
+    ry: 165 + (28 - 165) * narrowT,
+    lampHalfWidth: 420 + (12 - 420) * narrowT,
+    glow: 0.92 * narrowT * open,
   };
 }
 
@@ -80,19 +153,23 @@ export function resolveFinalChorusMainActor(
   base: ClawdActorState,
 ): ClawdActorState {
   const idle = resolveClawdPose({ action: "idle", rhythm, timeSec: sec });
+  const beatPulse = rhythm?.pulse ?? Math.abs(Math.sin(sec * Math.PI * 1.78));
+  const beatSway = rhythm?.sway ?? Math.sin(sec * Math.PI * 1.78);
 
-  // ── L051（170.701s → 172.93s）：先向左侧绅士鞠躬 → 再向右侧绅士鞠躬 ──
+  // ── L051（170.701s → 172.93s）：先笑 → 鞠躬时转为得意闭眼 ~~ → 再向右侧鞠躬 ──
   if (sec < L051_END_SEC + 0.08) {
-    // 第一声 Try me!：向左侧优雅鞠躬（左臂展开、右爪绅士轻收胸前）
     const bowLeft =
       smoothStep(sec, L051_LEFT_FIRE_SEC - 0.02, L051_LEFT_FIRE_SEC + 0.2) *
       (1 - smoothStep(sec, L051_RIGHT_FIRE_SEC - 0.24, L051_RIGHT_FIRE_SEC - 0.02));
-    // 第二声 Try me!：向右侧优雅鞠躬（右臂展开、左爪绅士轻收胸前）
     const bowRight =
       smoothStep(sec, L051_RIGHT_FIRE_SEC - 0.02, L051_RIGHT_FIRE_SEC + 0.2) *
       (1 - smoothStep(sec, L051_END_SEC - 0.16, L051_END_SEC + 0.06));
 
     const bowAmt = Math.max(bowLeft, bowRight);
+    // 先笑一下 (0.14s)，鞠躬下去转为得意满足的闭眼 (closed / ~~)，起身时短暂回笑
+    const eyes: ClawdEyes =
+      bowAmt > 0.62 ? "closed" : bowAmt > 0.15 ? "happy" : "normal";
+
     const pose: ClawdPose = {
       ...idle,
       bodyOffsetY: idle.bodyOffsetY * (1 - bowAmt) + 0.62 * bowAmt,
@@ -115,7 +192,7 @@ export function resolveFinalChorusMainActor(
     return {
       ...base,
       action: "idle",
-      eyes: bowAmt > 0.25 ? "happy" : "normal",
+      eyes,
       pose,
       lookOffset: {
         x: -0.62 * bowLeft + 0.62 * bowRight,
@@ -124,13 +201,221 @@ export function resolveFinalChorusMainActor(
     };
   }
 
-  // ── L052 之后暂用轻快欢呼待命，方便听歌继续构思 ──
+  // ── L054（179.653s → 181.89s）：第一声侧身挥手邀左侧两只，第二声侧身挥手邀右侧两只！ ──
+  if (sec >= L054_START_SEC - 0.06 && sec < L054_END_SEC + 0.06) {
+    const invLeft =
+      smoothStep(sec, L054_START_SEC - 0.04, L054_START_SEC + 0.14) *
+      (1 - smoothStep(sec, L054_RIGHT_INVITE_SEC - 0.18, L054_RIGHT_INVITE_SEC));
+    const invRight =
+      smoothStep(sec, L054_RIGHT_INVITE_SEC - 0.04, L054_RIGHT_INVITE_SEC + 0.14) *
+      (1 - smoothStep(sec, L054_END_SEC - 0.14, L054_END_SEC + 0.04));
+
+    // 欢快招手来回小摆动（约 2.5 次挥手）
+    const waveLeft = Math.sin((sec - L054_START_SEC) * Math.PI * 5.2) * 0.42;
+    const waveRight =
+      Math.sin((sec - L054_RIGHT_INVITE_SEC) * Math.PI * 5.2) * 0.42;
+
+    const pose: ClawdPose = {
+      ...idle,
+      bodyOffsetY: idle.bodyOffsetY * 0.4 - 0.12 * Math.max(invLeft, invRight),
+      torsoTiltDeg: -6.2 * invLeft + 6.2 * invRight,
+      leftArmExtend: idle.leftArmExtend + (0.62 + waveLeft * 0.3) * invLeft,
+      leftArmOffsetY:
+        idle.leftArmOffsetY + (-1.18 + waveLeft) * invLeft,
+      rightArmExtend:
+        idle.rightArmExtend + (0.62 + waveRight * 0.3) * invRight,
+      rightArmOffsetY:
+        idle.rightArmOffsetY + (-1.18 + waveRight) * invRight,
+    };
+
+    return {
+      ...base,
+      action: "idle",
+      eyes: "happy",
+      pose,
+      lookOffset: {
+        x: -0.64 * invLeft + 0.64 * invRight,
+        y: 0.08 * Math.max(invLeft, invRight),
+      },
+    };
+  }
+
+  // ── L061（181.96s → 184.19s，Did you know I can do anything?）：降低律动，温柔抬头再次看看上方三张简历卡 ──
+  if (sec >= L054_END_SEC + 0.06 && sec < L062_START_SEC) {
+    const scanT = clamp01(
+      (sec - L061_START_SEC) / (L062_START_SEC - L061_START_SEC),
+    );
+    // 柔和地从左卡 (-0.42) → 中卡 (0) → 右卡 (+0.42) 扫视
+    const scanX = -0.42 + scanT * 0.84;
+    const softSway = Math.sin(sec * Math.PI * 1.1) * 1.4;
+    const pose: ClawdPose = {
+      ...idle,
+      bodyOffsetY: idle.bodyOffsetY * 0.3,
+      torsoTiltDeg: softSway + scanX * 2.2,
+      leftArmOffsetY: idle.leftArmOffsetY * 0.4,
+      rightArmOffsetY: idle.rightArmOffsetY * 0.4,
+      legLifts: [0, 0, 0, 0],
+    };
+    return {
+      ...base,
+      action: "idle",
+      eyes: "normal",
+      pose,
+      lookOffset: { x: scanX, y: -0.62 },
+    };
+  }
+
+  // ── L062（184.19s → 188.71s，I'm seeking a position in a fine society）：
+  // 主角先真诚转回面向观众，到 3:06.41 ("fine" 起音) 绽放出独属的温和圆弧微笑 ⌒ ⌒！ ──
+  if (sec >= L062_START_SEC && sec < L063_START_SEC) {
+    const settleFront = smoothStep(sec, L062_START_SEC, L062_START_SEC + 0.45);
+    const calmSway = Math.sin(sec * Math.PI * 0.9) * 1.25;
+    const pose: ClawdPose = {
+      ...idle,
+      bodyOffsetY: idle.bodyOffsetY * 0.25 + Math.sin(sec * 2.2) * 0.05,
+      torsoTiltDeg: calmSway,
+      leftArmOffsetY: idle.leftArmOffsetY * 0.3,
+      rightArmOffsetY: idle.rightArmOffsetY * 0.3,
+      legLifts: [0, 0, 0, 0],
+    };
+    return {
+      ...base,
+      action: "idle",
+      eyes: sec >= L062_GENTLE_SMILE_SEC ? "gentle" : "normal",
+      pose,
+      lookOffset: {
+        x: (1 - settleFront) * 0.35,
+        y: (1 - settleFront) * -0.55,
+      },
+    };
+  }
+
+  // ── L063 → 终局谢幕（188.71s 起）：
+  // 1) 188.71s–191.15s：小跳一下 + 自信收尾 Pose（右手潇洒高举、左手帅气外展）定格约 2 秒
+  // 2) 191.15s–196.40s：小 Clawd 们兴高采烈庆祝，主角沉稳环顾四周享受观众掌声与欢呼
+  // 3) 196.40s–197.15s：聚光灯只照主角，收回目光面向观众稍微停顿
+  // 4) 197.15s–200.00s：露出温柔圆弧微笑 ⌒ ⌒，198.60s 追光灯快速关闭落幕！ ──
+  if (sec >= L063_START_SEC) {
+    if (sec < FINALE_CELEBRATE_SEC) {
+      // 小跳落定摆出终局招牌 Pose
+      const poseIn = smoothStep(sec, L063_START_SEC + 0.08, FINALE_HOP_END_SEC + 0.06);
+      const breathe = Math.sin((sec - FINALE_HOP_END_SEC) * 2.4) * 0.06;
+      const pose: ClawdPose = {
+        ...idle,
+        bodyOffsetY: breathe,
+        torsoTiltDeg: -2.8 * poseIn + Math.sin(sec * 2.1) * 0.6,
+        leftArmExtend: idle.leftArmExtend + 0.52 * poseIn,
+        rightArmExtend: idle.rightArmExtend + 0.68 * poseIn,
+        leftArmOffsetY: -0.32 * poseIn,
+        rightArmOffsetY: -1.42 * poseIn,
+        legLifts: [0, 0, 0, 0],
+      };
+      return {
+        ...base,
+        action: "idle",
+        eyes: "happy",
+        pose,
+        lookOffset: { x: 0.08 * poseIn, y: -0.14 * poseIn },
+      };
+    }
+
+    if (sec < FINALE_SPOT_SOLO_SEC) {
+      // 沉稳放下手臂，缓缓环顾左右伙伴与观众席，享受欢呼与掌声
+      const relaxIn = smoothStep(sec, FINALE_CELEBRATE_SEC, FINALE_CELEBRATE_SEC + 0.55);
+      const backToCenter = smoothStep(
+        sec,
+        FINALE_SPOT_SOLO_SEC - 0.85,
+        FINALE_SPOT_SOLO_SEC,
+      );
+      const panT = sec - FINALE_CELEBRATE_SEC;
+      // 柔和的环顾曲线：先向左看 → 扫向右看 → 再望向远方观众席 → 收回正前方
+      const lookAroundX = Math.sin(panT * 1.18 - 0.4) * 0.62 * (1 - backToCenter);
+      const lookAroundY =
+        (-0.16 - 0.14 * Math.sin(panT * 0.85)) * (1 - backToCenter);
+      const gentleNod = Math.sin(panT * 2.2) * 0.1 * (1 - backToCenter * 0.6);
+
+      const pose: ClawdPose = {
+        ...idle,
+        bodyOffsetY: gentleNod + Math.sin(sec * 1.9) * 0.04,
+        torsoTiltDeg: lookAroundX * 3.6 + Math.sin(sec * 1.3) * 0.8,
+        leftArmExtend: idle.leftArmExtend + 0.52 * (1 - relaxIn),
+        rightArmExtend: idle.rightArmExtend + 0.68 * (1 - relaxIn),
+        leftArmOffsetY: -0.32 * (1 - relaxIn) + idle.leftArmOffsetY * 0.25 * relaxIn,
+        rightArmOffsetY: -1.42 * (1 - relaxIn) + idle.rightArmOffsetY * 0.25 * relaxIn,
+        legLifts: [0, 0, 0, 0],
+      };
+      return {
+        ...base,
+        action: "idle",
+        eyes: "normal",
+        pose,
+        lookOffset: { x: lookAroundX, y: lookAroundY },
+      };
+    }
+
+    // 196.40s 起：聚光灯只照主角 → 稍微停顿 (196.40–197.15) → 197.15 露出温柔圆弧微笑 ⌒ ⌒ → 198.60 快速关闭
+    const smileNod = pulseSin(sec, FINALE_GENTLE_SMILE_SEC, 0.55) * 0.22;
+    const pose: ClawdPose = {
+      ...idle,
+      bodyOffsetY: smileNod + Math.sin(sec * 1.6) * 0.03,
+      torsoTiltDeg: Math.sin(sec * 1.1) * 0.55,
+      leftArmOffsetY: idle.leftArmOffsetY * 0.2,
+      rightArmOffsetY: idle.rightArmOffsetY * 0.2,
+      legLifts: [0, 0, 0, 0],
+    };
+    return {
+      ...base,
+      action: "idle",
+      eyes: sec >= FINALE_GENTLE_SMILE_SEC ? "gentle" : "normal",
+      pose,
+      lookOffset: { x: 0, y: 0 },
+    };
+  }
+
+  // ── L052–L053：主角改为克制俏皮的左右点头律动 + 笑与常态自然交替 ──
+  const fireworkSmile =
+    sec >= FIREWORK_EXPLODE_SEC && sec < FIREWORK_EXPLODE_SEC + 0.65;
+  const p1 = pulseSin(sec, L053_CARD1_SEC, 0.34);
+  const p2 = pulseSin(sec, L053_CARD2_SEC, 0.34);
+  const p3 = pulseSin(sec, L053_CARD3_SEC, 0.34);
+  const cardBeat = Math.max(p1, p2, p3);
+  const inCards = sec >= L053_CARD1_SEC - 0.08 && sec < L053_END_SEC;
+  // 每 2 拍左右在笑与常态之间自然交替，重音瞬间必笑
+  const grooveSmile = Math.sin(sec * Math.PI * 0.9) > 0.28;
+  const eyes: ClawdEyes =
+    fireworkSmile || cardBeat > 0.15 || grooveSmile ? "happy" : "normal";
+
+  const cardLookX = inCards
+    ? sec < L053_CARD2_SEC
+      ? -0.45
+      : sec < L053_CARD3_SEC
+        ? 0
+        : 0.45
+    : beatSway * 0.2;
+
+  const pose: ClawdPose = {
+    ...idle,
+    // 左右点头律动：强拍微微向下轻点，幅度柔和稳重
+    bodyOffsetY: beatPulse * 0.34 + 0.16 * cardBeat,
+    torsoTiltDeg: beatSway * 3.6 + (inCards ? cardLookX * 2.8 : 0),
+    torsoScaleX: 1 + 0.025 * beatPulse,
+    torsoScaleY: 1 - 0.03 * beatPulse,
+    leftArmExtend: idle.leftArmExtend + 0.32 * p1,
+    rightArmExtend: idle.rightArmExtend + 0.32 * p3,
+    leftArmOffsetY: -beatSway * 0.36 - 0.52 * p1,
+    rightArmOffsetY: beatSway * 0.36 - 0.52 * p3,
+    legLifts: [0, 0, 0, 0],
+  };
+
   return {
     ...base,
     action: "idle",
-    eyes: "happy",
-    pose: idle,
-    lookOffset: { x: 0, y: 0 },
+    eyes,
+    pose,
+    lookOffset: {
+      x: cardLookX,
+      y: inCards ? -0.44 + beatPulse * 0.14 : beatPulse * 0.18,
+    },
   };
 }
 
@@ -608,6 +893,720 @@ const RecedingRocketFirework: React.FC<{ sec: number }> = ({ sec }) => {
   );
 };
 
+interface ActSummaryCard {
+  readonly id: "act-1" | "act-2" | "act-3";
+  readonly dropSec: number;
+  readonly cx: number;
+  readonly rotDeg: number;
+  readonly badge: string;
+  readonly title: string;
+  readonly headerColor: string;
+}
+
+const ACT_SUMMARY_CARDS: readonly ActSummaryCard[] = [
+  {
+    id: "act-1",
+    dropSec: L053_CARD1_SEC,
+    cx: 322,
+    rotDeg: -2.2,
+    badge: "01",
+    title: "CORE & TOOLS",
+    headerColor: POP_PALETTE.yellow,
+  },
+  {
+    id: "act-2",
+    dropSec: L053_CARD2_SEC,
+    cx: 640,
+    rotDeg: 0,
+    badge: "02",
+    title: "TEAM & SAFE",
+    headerColor: POP_PALETTE.mint,
+  },
+  {
+    id: "act-3",
+    dropSec: L053_CARD3_SEC,
+    cx: 958,
+    rotDeg: 2.2,
+    badge: "03",
+    title: "MATH & GOAL",
+    headerColor: POP_PALETTE.pink,
+  },
+];
+
+/** 微缩卡片 01 内部图形：GitHub 365 天热力图 + 多语言漫画气泡 + 手绘工具/书本/小号三联图标 */
+const Card01VisualBody: React.FC = () => {
+  const greens = ["#216E39", "#30A14E", "#40C463", "#9BE9A8"] as const;
+  return (
+    <g>
+      {/* 1. 微缩 GitHub Contribution 365 天热力图 */}
+      <g transform="translate(14, 54)">
+        <rect
+          x={0}
+          y={0}
+          width={258}
+          height={64}
+          rx={9}
+          fill="#181929"
+          stroke={POP_PALETTE.ink}
+          strokeWidth={2.6}
+        />
+        <text
+          x={10}
+          y={15}
+          fontFamily={TERMINAL_MONO_FONT}
+          fontSize={9.5}
+          fontWeight={800}
+          fill={POP_PALETTE.lime}
+        >
+          365 DAYS · 24/7
+        </text>
+        <text
+          x={248}
+          y={15}
+          textAnchor="end"
+          fontFamily={TERMINAL_MONO_FONT}
+          fontSize={9}
+          fontWeight={700}
+          fill="rgba(255,240,208,0.68)"
+        >
+          100%
+        </text>
+        {Array.from({ length: 16 }).map((_, col) =>
+          Array.from({ length: 3 }).map((__, row) => {
+            const level = (col * 5 + row * 3 + 1) % 4;
+            return (
+              <rect
+                key={`gh-${col}-${row}`}
+                x={10 + col * 15}
+                y={22 + row * 12}
+                width={11}
+                height={9}
+                rx={2}
+                fill={greens[level]}
+              />
+            );
+          }),
+        )}
+      </g>
+
+      {/* 2. 左下：多语言双漫画气泡 (あ / Hi) */}
+      <g transform="translate(14, 130)">
+        <rect
+          x={0}
+          y={0}
+          width={118}
+          height={72}
+          rx={10}
+          fill="#FFF7E6"
+          stroke={POP_PALETTE.ink}
+          strokeWidth={2.6}
+        />
+        {/* 泡泡 1：薄荷青 あ */}
+        <rect
+          x={10}
+          y={10}
+          width={52}
+          height={32}
+          rx={9}
+          fill={POP_PALETTE.mintLight}
+          stroke={POP_PALETTE.ink}
+          strokeWidth={2.4}
+        />
+        <text
+          x={36}
+          y={31}
+          textAnchor="middle"
+          fontFamily={COMIC_FONT}
+          fontSize={16}
+          fontWeight={900}
+          fill={POP_PALETTE.ink}
+        >
+          あ
+        </text>
+        {/* 泡泡 2：泡泡糖粉 Hi */}
+        <rect
+          x={56}
+          y={28}
+          width={52}
+          height={32}
+          rx={9}
+          fill={POP_PALETTE.pink}
+          stroke={POP_PALETTE.ink}
+          strokeWidth={2.4}
+        />
+        <text
+          x={82}
+          y={49}
+          textAnchor="middle"
+          fontFamily={COMIC_FONT}
+          fontSize={15.5}
+          fontWeight={900}
+          fill={POP_PALETTE.cream}
+        >
+          Hi!
+        </text>
+      </g>
+
+      {/* 3. 右下：手绘工具三联图标（扳手 + 书本 + 小号） */}
+      <g transform="translate(142, 130)">
+        <rect
+          x={0}
+          y={0}
+          width={130}
+          height={72}
+          rx={10}
+          fill="#FFF7E6"
+          stroke={POP_PALETTE.ink}
+          strokeWidth={2.6}
+        />
+        {/* 小扳手 */}
+        <g transform="translate(26, 36) rotate(-32)">
+          <rect
+            x={-4}
+            y={-12}
+            width={8}
+            height={28}
+            rx={3}
+            fill="#94A3B8"
+            stroke={POP_PALETTE.ink}
+            strokeWidth={2.2}
+          />
+          <circle
+            cx={0}
+            cy={-14}
+            r={8}
+            fill="#CBD5E1"
+            stroke={POP_PALETTE.ink}
+            strokeWidth={2.2}
+          />
+          <rect x={-3.2} y={-22} width={6.4} height={9} fill="#FFF7E6" />
+        </g>
+        {/* 小书本 */}
+        <g transform="translate(65, 36)">
+          <rect
+            x={-14}
+            y={-14}
+            width={28}
+            height={28}
+            rx={4}
+            fill={POP_PALETTE.mint}
+            stroke={POP_PALETTE.ink}
+            strokeWidth={2.2}
+          />
+          <line
+            x1={-5}
+            y1={-14}
+            x2={-5}
+            y2={14}
+            stroke={POP_PALETTE.ink}
+            strokeWidth={2.2}
+          />
+          <rect x={0} y={-8} width={9} height={5} rx={1.5} fill={POP_PALETTE.cream} />
+        </g>
+        {/* 小金号 */}
+        <g transform="translate(104, 36) rotate(-18)">
+          <rect
+            x={-14}
+            y={-3.5}
+            width={18}
+            height={7}
+            rx={2}
+            fill={POP_PALETTE.yellow}
+            stroke={POP_PALETTE.ink}
+            strokeWidth={2}
+          />
+          <polygon
+            points="4,-3.5 14,-11 14,11 4,3.5"
+            fill={POP_PALETTE.yellow}
+            stroke={POP_PALETTE.ink}
+            strokeWidth={2.2}
+            strokeLinejoin="round"
+          />
+        </g>
+      </g>
+    </g>
+  );
+};
+
+/** 微缩卡片 02 内部图形：5 只小 Clawd 团队剪影 + 终端彩色命令条 + 安全红叉盾牌 & Business 领带 */
+const Card02VisualBody: React.FC = () => (
+  <g>
+    {/* 1. 微缩终端命令条（带语法高亮） */}
+    <g transform="translate(14, 54)">
+      <rect
+        x={0}
+        y={0}
+        width={258}
+        height={40}
+        rx={9}
+        fill="#161828"
+        stroke={POP_PALETTE.ink}
+        strokeWidth={2.6}
+      />
+      <text
+        x={12}
+        y={25}
+        fontFamily={TERMINAL_MONO_FONT}
+        fontSize={13.5}
+        fontWeight={800}
+      >
+        <tspan fill="#D87757">&gt; </tspan>
+        <tspan fill={POP_PALETTE.yellow}>/cowork </tspan>
+        <tspan fill={POP_PALETTE.mintLight}>--agents=5</tspan>
+      </text>
+      <rect x={238} y={13} width={7} height={14} rx={1.5} fill={POP_PALETTE.lime} />
+    </g>
+
+    {/* 2. 中部：5 只迷你 Clawd 排排站剪影 */}
+    <g transform="translate(14, 102)">
+      <rect
+        x={0}
+        y={0}
+        width={258}
+        height={44}
+        rx={9}
+        fill="#FFF7E6"
+        stroke={POP_PALETTE.ink}
+        strokeWidth={2.4}
+      />
+      {[0, 1, 2, 3, 4].map((k) => {
+        const cx = 32 + k * 48;
+        const hatColors = [
+          POP_PALETTE.mint,
+          POP_PALETTE.yellow,
+          null,
+          POP_PALETTE.pink,
+          "#4A3D6E",
+        ];
+        return (
+          <g key={`mc-${k}`} transform={`translate(${cx}, 23)`}>
+            <rect
+              x={-11}
+              y={-7}
+              width={22}
+              height={14}
+              rx={2}
+              fill="#D87757"
+              stroke={POP_PALETTE.ink}
+              strokeWidth={2}
+            />
+            <rect x={-14} y={-2} width={3} height={5} fill="#D87757" stroke={POP_PALETTE.ink} strokeWidth={1.6} />
+            <rect x={11} y={-2} width={3} height={5} fill="#D87757" stroke={POP_PALETTE.ink} strokeWidth={1.6} />
+            <rect x={-5} y={-3} width={2.4} height={4.5} fill={POP_PALETTE.ink} />
+            <rect x={2.6} y={-3} width={2.4} height={4.5} fill={POP_PALETTE.ink} />
+            {hatColors[k] && (
+              <rect
+                x={-9}
+                y={-12}
+                width={18}
+                height={5}
+                rx={2.5}
+                fill={hatColors[k] ?? undefined}
+                stroke={POP_PALETTE.ink}
+                strokeWidth={1.8}
+              />
+            )}
+          </g>
+        );
+      })}
+    </g>
+
+    {/* 3. 底部双徽章：安全盾牌（拒 rm -rf）+ Business 领带 */}
+    <g transform="translate(14, 154)">
+      {/* 安全盾牌 */}
+      <rect
+        x={0}
+        y={0}
+        width={136}
+        height={48}
+        rx={9}
+        fill="#FFF7E6"
+        stroke={POP_PALETTE.ink}
+        strokeWidth={2.4}
+      />
+      <path
+        d="M 24 10 L 38 14 L 38 25 C 38 33 31 38 24 41 C 17 38 10 33 10 25 L 10 14 Z"
+        fill={POP_PALETTE.shoutRed}
+        stroke={POP_PALETTE.ink}
+        strokeWidth={2.2}
+        strokeLinejoin="round"
+      />
+      <polyline
+        points="19,20 29,30 M 29,20 19,30"
+        stroke={POP_PALETTE.cream}
+        strokeWidth={2.6}
+        strokeLinecap="round"
+      />
+      <text
+        x={48}
+        y={22}
+        fontFamily={TERMINAL_MONO_FONT}
+        fontSize={10.5}
+        fontWeight={900}
+        fill={POP_PALETTE.shoutRed}
+      >
+        NO rm -rf
+      </text>
+      <text
+        x={48}
+        y={36}
+        fontFamily={TERMINAL_MONO_FONT}
+        fontSize={9.5}
+        fontWeight={800}
+        fill={POP_PALETTE.ink}
+      >
+        SAFE GUARD
+      </text>
+
+      {/* Business 小领带 */}
+      <g transform="translate(146, 0)">
+        <rect
+          x={0}
+          y={0}
+          width={112}
+          height={48}
+          rx={9}
+          fill="#FFF7E6"
+          stroke={POP_PALETTE.ink}
+          strokeWidth={2.4}
+        />
+        <polygon
+          points="20,10 28,10 26,17 22,17"
+          fill={POP_PALETTE.shoutRed}
+          stroke={POP_PALETTE.ink}
+          strokeWidth={2}
+        />
+        <polygon
+          points="22,17 26,17 29,33 24,40 19,33"
+          fill={POP_PALETTE.shoutRed}
+          stroke={POP_PALETTE.ink}
+          strokeWidth={2}
+          strokeLinejoin="round"
+        />
+        <text
+          x={40}
+          y={28}
+          fontFamily={COMIC_FONT}
+          fontSize={13.5}
+          fontWeight={900}
+          fill={POP_PALETTE.ink}
+        >
+          BIZ PRO
+        </text>
+      </g>
+    </g>
+  </g>
+);
+
+/** 微缩卡片 03 内部图形：终端 /goal RH + 迷你做梦云朵滑块 + Θ阶梯 & Lean ✓ Q.E.D. 绿牌 */
+const Card03VisualBody: React.FC = () => (
+  <g>
+    {/* 1. 迷你终端 /goal RH 命令条 */}
+    <g transform="translate(14, 54)">
+      <rect
+        x={0}
+        y={0}
+        width={258}
+        height={40}
+        rx={9}
+        fill="#161828"
+        stroke={POP_PALETTE.ink}
+        strokeWidth={2.6}
+      />
+      <text
+        x={12}
+        y={25}
+        fontFamily={TERMINAL_MONO_FONT}
+        fontSize={13.5}
+        fontWeight={800}
+      >
+        <tspan fill="#D87757">&gt; </tspan>
+        <tspan fill={POP_PALETTE.yellow}>/goal </tspan>
+        <tspan fill={POP_PALETTE.cream}>Prove RH</tspan>
+      </text>
+      <circle cx={240} cy={20} r={5} fill={POP_PALETTE.lime} />
+    </g>
+
+    {/* 2. 中左：迷你做梦云朵（dreaming + 滑块） & 中右：公式对消卡 */}
+    <g transform="translate(14, 102)">
+      {/* 迷你做梦云朵 */}
+      <g transform="translate(0, 0)">
+        <path
+          d="M 22 10 C 28 2, 46 2, 54 8 C 64 2, 84 4, 92 12 C 106 10, 118 20, 114 32 C 118 44, 104 52, 90 48 C 78 54, 54 54, 42 48 C 26 52, 10 46, 12 32 C 6 20, 12 10, 22 10 Z"
+          fill="#FFF7E6"
+          stroke={POP_PALETTE.ink}
+          strokeWidth={2.6}
+          strokeLinejoin="round"
+        />
+        <text
+          x={63}
+          y={25}
+          textAnchor="middle"
+          fontFamily={TERMINAL_MONO_FONT}
+          fontSize={10.5}
+          fontWeight={900}
+          fill={POP_PALETTE.ink}
+        >
+          dreaming
+        </text>
+        <rect
+          x={26}
+          y={32}
+          width={74}
+          height={6}
+          rx={3}
+          fill="rgba(34,24,46,0.2)"
+          stroke={POP_PALETTE.ink}
+          strokeWidth={1.4}
+        />
+        <rect x={27} y={33} width={52} height={4} rx={2} fill={POP_PALETTE.mint} />
+        <circle
+          cx={78}
+          cy={35}
+          r={4.2}
+          fill={POP_PALETTE.yellow}
+          stroke={POP_PALETTE.ink}
+          strokeWidth={1.6}
+        />
+      </g>
+
+      {/* 中右：微缩数学公式块 (m≍√x & h−h=0) */}
+      <g transform="translate(126, 2)">
+        <rect
+          x={0}
+          y={0}
+          width={132}
+          height={48}
+          rx={9}
+          fill={POP_PALETTE.mintLight}
+          stroke={POP_PALETTE.ink}
+          strokeWidth={2.6}
+        />
+        <text
+          x={66}
+          y={20}
+          textAnchor="middle"
+          fontFamily={TERMINAL_MONO_FONT}
+          fontSize={12}
+          fontWeight={900}
+          fill={POP_PALETTE.ink}
+        >
+          Θ-lift · m ≍ √x
+        </text>
+        <text
+          x={66}
+          y={38}
+          textAnchor="middle"
+          fontFamily={TERMINAL_MONO_FONT}
+          fontSize={11.5}
+          fontWeight={900}
+          fill="#0F766E"
+        >
+          h − h = 0 → R_d
+        </text>
+      </g>
+    </g>
+
+    {/* 3. 底部：青柠绿 Lean 4 Verified · Q.E.D. 大绿牌 */}
+    <g transform="translate(14, 160)">
+      <rect
+        x={0}
+        y={0}
+        width={258}
+        height={42}
+        rx={10}
+        fill={POP_PALETTE.lime}
+        stroke={POP_PALETTE.ink}
+        strokeWidth={2.8}
+      />
+      <text
+        x={16}
+        y={26}
+        fontFamily={TERMINAL_MONO_FONT}
+        fontSize={13}
+        fontWeight={900}
+        fill={POP_PALETTE.ink}
+      >
+        ✓ Lean 4 verified
+      </text>
+      <rect
+        x={186}
+        y={7}
+        width={62}
+        height={28}
+        rx={7}
+        fill={POP_PALETTE.yellow}
+        stroke={POP_PALETTE.ink}
+        strokeWidth={2.4}
+      />
+      <text
+        x={217}
+        y={26}
+        textAnchor="middle"
+        fontFamily={COMIC_FONT}
+        fontSize={14}
+        fontWeight={900}
+        fill={POP_PALETTE.ink}
+      >
+        Q.E.D.
+      </text>
+    </g>
+  </g>
+);
+
+/**
+ * L053（175.23s → 179.65s）：三拍依次落下的三张图形化波普卡通战绩图鉴卡
+ * - 第 1 拍（175.23s）：微缩 GitHub 365 热力图 + 多语言气泡 + 手绘工具/书本/小号图标
+ * - 第 2 拍（176.35s）：彩色终端 `/cowork --agents=5` + 5 只迷你 Clawd + 安全盾牌 & Business 领带
+ * - 第 3 拍（177.47s）：彩色终端 `/goal Prove RH` + 迷你做梦云朵滑块 + 公式块 + Lean 4 Q.E.D. 绿牌
+ */
+const FinalChorusActCards: React.FC<{ sec: number }> = ({ sec }) => {
+  if (sec < L053_CARD1_SEC - 0.05) return null;
+
+  const cardW = 286;
+  const cardH = 216;
+  const baseTop = 104;
+
+  return (
+    <div
+      style={{
+        position: "absolute",
+        inset: 0,
+        zIndex: 7,
+        pointerEvents: "none",
+      }}
+    >
+      {ACT_SUMMARY_CARDS.map((card, cardIdx) => {
+        const age = sec - card.dropSec;
+        if (age < 0) return null;
+
+        // 重力加速下落（0.20s 落到位）+ 落地瞬间弹性轻压回弹（squash & stretch）
+        const dropU = clamp01(age / 0.2);
+        const dropEase = dropU * dropU;
+        const dropY = (1 - dropEase) * -280;
+        const landSquash =
+          age >= 0.19 && age <= 0.36
+            ? Math.sin(clamp01((age - 0.19) / 0.17) * Math.PI)
+            : 0;
+        const scaleX = 1 + 0.065 * landSquash;
+        const scaleY = 1 - 0.075 * landSquash;
+
+        // 落地瞬间四角小星芒闪烁
+        const starOp =
+          age >= 0.18 && age <= 0.44
+            ? 1 - smoothStep(age, 0.26, 0.44)
+            : 0;
+
+        // 作为常驻简历墙一直保留，落地后带极轻柔的悬浮呼吸微动
+        const floatY =
+          age > 0.36 ? Math.sin(sec * 1.45 + cardIdx * 1.1) * 2.4 : 0;
+        const opacity = clamp01(dropU * 2.5);
+
+        return (
+          <div
+            key={card.id}
+            style={{
+              position: "absolute",
+              left: card.cx - cardW / 2,
+              top: baseTop,
+              width: cardW,
+              height: cardH,
+              opacity,
+              transform: `translateY(${dropY + floatY}px) rotate(${card.rotDeg}deg) scale(${scaleX}, ${scaleY})`,
+              transformOrigin: "center bottom",
+            }}
+          >
+            <svg
+              width={cardW + 18}
+              height={cardH + 18}
+              viewBox={`0 0 ${cardW + 18} ${cardH + 18}`}
+              style={{ overflow: "visible" }}
+            >
+              {/* 同向硬偏移投影 */}
+              <rect
+                x={8}
+                y={8}
+                width={cardW}
+                height={cardH}
+                rx={16}
+                fill={POP_PALETTE.ink}
+              />
+              {/* 暖奶油卡通卡面 */}
+              <rect
+                x={0}
+                y={0}
+                width={cardW}
+                height={cardH}
+                rx={16}
+                fill={POP_PALETTE.cream}
+                stroke={POP_PALETTE.ink}
+                strokeWidth={4.5}
+              />
+              {/* 彩色顶栏 */}
+              <path
+                d={`M 2 16 Q 2 2 16 2 L ${cardW - 16} 2 Q ${cardW - 2} 2 ${cardW - 2} 16 L ${cardW - 2} 44 L 2 44 Z`}
+                fill={card.headerColor}
+              />
+              <line
+                x1={2}
+                y1={44}
+                x2={cardW - 2}
+                y2={44}
+                stroke={POP_PALETTE.ink}
+                strokeWidth={3.6}
+              />
+              {/* 序号胶囊 + 标题 */}
+              <rect
+                x={14}
+                y={10}
+                width={32}
+                height={24}
+                rx={7}
+                fill={POP_PALETTE.ink}
+              />
+              <text
+                x={30}
+                y={26.5}
+                textAnchor="middle"
+                fontFamily={TERMINAL_MONO_FONT}
+                fontSize={12.5}
+                fontWeight={900}
+                fill={POP_PALETTE.cream}
+              >
+                {card.badge}
+              </text>
+              <text
+                x={56}
+                y={28.5}
+                fontFamily={COMIC_FONT}
+                fontSize={17.5}
+                fontWeight={900}
+                fill={POP_PALETTE.ink}
+                letterSpacing="0.03em"
+              >
+                {card.title}
+              </text>
+
+              {/* 专属微缩图形拼贴内容 */}
+              {card.id === "act-1" && <Card01VisualBody />}
+              {card.id === "act-2" && <Card02VisualBody />}
+              {card.id === "act-3" && <Card03VisualBody />}
+
+              {/* 落地瞬间右上角小星芒 */}
+              {starOp > 0.02 && (
+                <g opacity={starOp}>
+                  <PopStar4 cx={cardW + 6} cy={-4} r={14} fill={POP_PALETTE.yellow} />
+                  <PopStar4 cx={-6} cy={cardH - 8} r={11} fill={POP_PALETTE.mint} />
+                </g>
+              )}
+            </svg>
+          </div>
+        );
+      })}
+    </div>
+  );
+};
+
 /**
  * 终局副歌表演层（L051 170.701s 起无缝接管全部 4 只小 Clawd）：
  * - L051 第一声 Try me! (170.74s)：左侧 #1/#2 掏出礼炮齐放礼花，主角向左侧绅士鞠躬；
@@ -638,53 +1637,331 @@ export const FinalChorusPerformance: React.FC<{
       {/* 右侧背景升空远去的火箭烟花 → 2:54.00 (174.00s) 超大号高空礼花爆炸 (zIndex: 2) */}
       <RecedingRocketFirework sec={sec} />
 
-      {/* 4 只小 Clawd 无缝接管站位（#1:-356, #2:-254, #3:+254, #4:+356） */}
+      {/* 4 只小 Clawd：L051–L053 站在 (±356, ±254)，L054 收到邀请后高兴踱步紧挨主角两侧 (±270, ±164，双手垂直边界刚好相邻！) */}
       {MINI_CLAWD_ROSTER.map((spec, idx) => {
-        const baseIdle = resolveClawdPose({
-          action: "idle",
-          rhythm,
-          timeSec: sec + idx * 0.12,
-        });
-        const x = MINI_X_DEFAULT[spec.id as keyof typeof MINI_X_DEFAULT] ?? spec.partyX;
         const isLeftPair = spec.id === "mini-1" || spec.id === "mini-2";
+        const baseX = MINI_X_DEFAULT[spec.id as keyof typeof MINI_X_DEFAULT] ?? spec.partyX;
+        const gatheredX =
+          spec.id === "mini-1"
+            ? -270
+            : spec.id === "mini-2"
+              ? -164
+              : spec.id === "mini-3"
+                ? 164
+                : 270;
 
+        // 左侧两只在第一声 Try me! (179.86s → 180.72s) 高兴踱步贴近；右侧两只在第二声 (180.94s → 181.80s) 高兴踱步贴近
+        const walkStart = isLeftPair
+          ? L054_START_SEC + 0.2
+          : L054_RIGHT_INVITE_SEC + 0.18;
+        const walkEnd = walkStart + 0.84;
+        const gatherT = smoothStep(sec, walkStart, walkEnd);
+        const isGatherWalking = sec >= walkStart && sec <= walkEnd;
+        const hasGathered = sec > walkEnd;
+        const x = baseX + (gatheredX - baseX) * gatherT;
+
+        const baseIdle = resolveClawdPose({
+          action: isGatherWalking ? "walk" : "idle",
+          rhythm,
+          timeSec: isGatherWalking ? sec * 1.32 + idx * 0.18 : sec + idx * 0.12,
+        });
+        const beatPulse = rhythm?.pulse ?? Math.abs(Math.sin(sec * Math.PI * 1.78));
+        const beatSway =
+          (rhythm?.sway ?? Math.sin(sec * Math.PI * 1.78)) *
+          (idx % 2 === 0 ? 1 : -1);
+
+        let miniY = 0;
         let tilt = baseIdle.torsoTiltDeg * 0.6;
+        let bodyOffY = baseIdle.bodyOffsetY * 0.55;
         let leftArmExt = baseIdle.leftArmExtend;
         let rightArmExt = baseIdle.rightArmExtend;
         let leftArmY = baseIdle.leftArmOffsetY;
         let rightArmY = baseIdle.rightArmOffsetY;
-        let eyes: ClawdEyes = "happy";
+        let legLifts: [number, number, number, number] = baseIdle.legLifts;
+        let eyes: ClawdEyes = "normal";
         let lookX = isLeftPair ? 0.45 : -0.45;
         let lookY = -0.18;
 
-        if (sec < L051_END_SEC + 0.12) {
+        if (sec < L051_END_SEC + 0.08) {
+          // L051：放礼炮的时候开心笑，没放礼炮时保持常态眼睛
           if (isLeftPair && leftCannonAppear > 0.02) {
-            // 举起礼炮朝右上方放礼花 + 后坐力微后仰
             rightArmExt += 0.55 * leftCannonAppear;
             rightArmY -= 0.72 * leftCannonAppear;
             tilt = -8.5 * leftRecoil + 2.5 * leftCannonAppear;
             lookX = 0.58;
             lookY = -0.42;
-            eyes = leftRecoil > 0.2 ? "happy" : "normal";
+            eyes = leftFireAge >= 0 && leftFireAge < 0.65 ? "happy" : "normal";
           } else if (!isLeftPair && rightCannonAppear > 0.02) {
-            // 举起礼炮朝左上方放礼花 + 后坐力微后仰
             leftArmExt += 0.55 * rightCannonAppear;
             leftArmY -= 0.72 * rightCannonAppear;
             tilt = 8.5 * rightRecoil - 2.5 * rightCannonAppear;
             lookX = -0.58;
             lookY = -0.42;
-            eyes = rightRecoil > 0.2 ? "happy" : "normal";
+            eyes = rightFireAge >= 0 && rightFireAge < 0.65 ? "happy" : "normal";
+          }
+        } else if (isGatherWalking) {
+          // L054 收到邀请后高兴地原生四足踱步走向主角身旁，临近落位时自然收柔进入安静站姿
+          const arriveBlend = smoothStep(sec, walkEnd - 0.16, walkEnd);
+          const walkTilt =
+            (isLeftPair ? 3.8 : -3.8) + Math.sin(sec * 16 + idx) * 2.0;
+          const calmTilt = Math.sin(sec * Math.PI * 1.1 + idx * 0.5) * 1.4;
+          eyes = "happy";
+          miniY = 0;
+          bodyOffY =
+            baseIdle.bodyOffsetY * (1 - arriveBlend * 0.72);
+          tilt = walkTilt * (1 - arriveBlend) + calmTilt * arriveBlend;
+          leftArmY =
+            (-0.35 + Math.sin(sec * 14 + idx) * 0.42) * (1 - arriveBlend) +
+            baseIdle.leftArmOffsetY * 0.35 * arriveBlend;
+          rightArmY =
+            (-0.35 - Math.sin(sec * 14 + idx) * 0.42) * (1 - arriveBlend) +
+            baseIdle.rightArmOffsetY * 0.35 * arriveBlend;
+          legLifts = [
+            baseIdle.legLifts[0] * (1 - arriveBlend),
+            baseIdle.legLifts[1] * (1 - arriveBlend),
+            baseIdle.legLifts[2] * (1 - arriveBlend),
+            baseIdle.legLifts[3] * (1 - arriveBlend),
+          ];
+          lookX = isLeftPair ? 0.55 - arriveBlend * 0.18 : -0.55 + arriveBlend * 0.18;
+          lookY = -0.1;
+        } else if (hasGathered && sec < L054_END_SEC) {
+          // 走到主角身旁后立刻降下律动，不再回到大幅度晃动，安稳开心地在旁边等着另一侧到位
+          eyes = "happy";
+          miniY = 0;
+          bodyOffY = baseIdle.bodyOffsetY * 0.25;
+          tilt = Math.sin(sec * Math.PI * 1.1 + idx * 0.5) * 1.4;
+          leftArmY = baseIdle.leftArmOffsetY * 0.35;
+          rightArmY = baseIdle.rightArmOffsetY * 0.35;
+          legLifts = [0, 0, 0, 0];
+          lookX = isLeftPair ? 0.37 : -0.37;
+          lookY = -0.08;
+        } else if (sec >= L054_END_SEC && sec < L062_START_SEC) {
+          // L061：招呼到身边后律动降下来，四只小 Clawd 稳踩地面，温柔地再次抬头扫视上方三张简历卡
+          const scanT = clamp01(
+            (sec - L061_START_SEC) / (L062_START_SEC - L061_START_SEC),
+          );
+          const scanX = -0.38 + scanT * 0.76;
+          eyes = "normal";
+          miniY = 0;
+          bodyOffY = baseIdle.bodyOffsetY * 0.25;
+          tilt = Math.sin(sec * Math.PI * 1.1 + idx * 0.5) * 1.4;
+          leftArmY = baseIdle.leftArmOffsetY * 0.35;
+          rightArmY = baseIdle.rightArmOffsetY * 0.35;
+          legLifts = [0, 0, 0, 0];
+          lookX = scanX;
+          lookY = -0.62;
+        } else if (sec >= L062_START_SEC && sec < L063_START_SEC) {
+          // L062：四只小 Clawd 不用圆弧笑，各自保持鲜明神态与主角区分：
+          // mini-1: ^ ^ 开心笑 | mini-2: 安详闭眼 | mini-3: 正常眼睛真诚注视 | mini-4: 仰头继续欣赏右侧简历卡
+          const settleFront = smoothStep(
+            sec,
+            L062_START_SEC,
+            L062_START_SEC + 0.45,
+          );
+          miniY = 0;
+          bodyOffY = baseIdle.bodyOffsetY * 0.22 + Math.sin(sec * 2.2 + idx * 0.4) * 0.04;
+          tilt = Math.sin(sec * Math.PI * 0.9 + idx * 0.4) * 1.2;
+          legLifts = [0, 0, 0, 0];
+
+          if (spec.id === "mini-1") {
+            eyes = settleFront > 0.35 ? "happy" : "normal";
+            leftArmY = baseIdle.leftArmOffsetY * 0.25;
+            rightArmY = baseIdle.rightArmOffsetY * 0.25;
+            lookX = (1 - settleFront) * 0.3;
+            lookY = (1 - settleFront) * -0.55;
+          } else if (spec.id === "mini-2") {
+            eyes = settleFront > 0.35 ? "closed" : "normal";
+            leftArmY = baseIdle.leftArmOffsetY * 0.25;
+            rightArmY = baseIdle.rightArmOffsetY * 0.25;
+            lookX = (1 - settleFront) * 0.25;
+            lookY = (1 - settleFront) * -0.5;
+          } else if (spec.id === "mini-3") {
+            eyes = "normal";
+            leftArmY = baseIdle.leftArmOffsetY * 0.25;
+            rightArmY = baseIdle.rightArmOffsetY * 0.25;
+            lookX = (1 - settleFront) * -0.25;
+            lookY = (1 - settleFront) * -0.55;
+          } else {
+            // mini-4：一直仰头专心看着上方的第三张卡片（03 MATH & GOAL）
+            eyes = "normal";
+            tilt = -1.8 + Math.sin(sec * Math.PI * 0.9 + idx * 0.4) * 1.0;
+            rightArmY = baseIdle.rightArmOffsetY * 0.25;
+            leftArmY = baseIdle.leftArmOffsetY * 0.25;
+            lookX = 0.08;
+            lookY = -0.66;
+          }
+        } else if (sec >= L063_START_SEC && sec < FINALE_CELEBRATE_SEC) {
+          // L063 最后一个 Try me!：全员一起小跳一下，落地摆出各自的招牌 Pose 定格约 2 秒！
+          const hopT =
+            sec <= FINALE_HOP_END_SEC
+              ? (sec - L063_START_SEC) / (FINALE_HOP_END_SEC - L063_START_SEC)
+              : 0;
+          const poseIn = smoothStep(
+            sec,
+            L063_START_SEC + 0.08,
+            FINALE_HOP_END_SEC + 0.06,
+          );
+          miniY = hopT > 0 ? -Math.sin(hopT * Math.PI) * 22 : 0;
+          bodyOffY = Math.sin(sec * 2.4 + idx) * 0.05;
+
+          if (spec.id === "mini-1") {
+            // 最左边：身体向左倾斜 + 双手举高 + 左侧双足向外探
+            eyes = "happy";
+            tilt = -11.5 * poseIn + Math.sin(sec * 2.2) * 0.8;
+            leftArmExt += 0.46 * poseIn;
+            rightArmExt += 0.26 * poseIn;
+            leftArmY = -1.42 * poseIn;
+            rightArmY = -1.24 * poseIn;
+            legLifts = [0.64 * poseIn, 0.34 * poseIn, 0, 0];
+            lookX = 0.28 * poseIn;
+            lookY = -0.18 * poseIn;
+          } else if (spec.id === "mini-2") {
+            // 中左：帅气向右微倾、右手高举向主角方向致意“请看主角！”
+            eyes = "happy";
+            tilt = 6.5 * poseIn + Math.sin(sec * 2.2 + 0.5) * 0.7;
+            rightArmExt += 0.62 * poseIn;
+            rightArmY = -1.22 * poseIn;
+            leftArmY = 0.28 * poseIn;
+            legLifts = [0.24 * poseIn, 0, 0, 0];
+            lookX = 0.35 * poseIn;
+            lookY = -0.12 * poseIn;
+          } else if (spec.id === "mini-3") {
+            // 中右：双爪乖巧高举欢呼 + 脚尖俏皮轻踮
+            eyes = "happy";
+            tilt = 5.8 * poseIn + Math.sin(sec * 2.2 + 1.0) * 0.7;
+            leftArmExt += 0.34 * poseIn;
+            rightArmExt += 0.34 * poseIn;
+            leftArmY = -1.32 * poseIn;
+            rightArmY = -1.32 * poseIn;
+            legLifts = [0.2 * poseIn, 0, 0, 0.2 * poseIn];
+            lookX = -0.18 * poseIn;
+            lookY = -0.15 * poseIn;
+          } else {
+            // 最右边：Ciallo～(∠・ω< )⌒★ 俏皮 wink + 左手敬礼斜举 + 右手轻展 + 最右侧小腿高高抬起！
+            eyes = "wink";
+            tilt = -7.8 * poseIn + Math.sin(sec * 2.2 + 1.4) * 0.7;
+            leftArmExt += 0.56 * poseIn;
+            leftArmY = -1.42 * poseIn;
+            rightArmExt += 0.52 * poseIn;
+            rightArmY = -0.26 * poseIn;
+            legLifts = [0, 0, 0.12 * poseIn, 1.08 * poseIn];
+            lookX = -0.26 * poseIn;
+            lookY = -0.1 * poseIn;
+          }
+        } else if (sec >= FINALE_CELEBRATE_SEC) {
+          // Pose 摆完 ~2 秒后：四只小 Clawd 各自兴高采烈地庆祝（4 种不同庆祝动作）！
+          const cT = sec - FINALE_CELEBRATE_SEC;
+          const ramp = smoothStep(sec, FINALE_CELEBRATE_SEC, FINALE_CELEBRATE_SEC + 0.35);
+
+          if (spec.id === "mini-1") {
+            // #1：高频欢快原地蹦跳 + 双爪交替高举挥舞
+            const hop = Math.abs(Math.sin(cT * Math.PI * 2.9));
+            eyes = "happy";
+            miniY = -hop * 22 * ramp;
+            bodyOffY = -hop * 0.45 * ramp;
+            tilt = Math.sin(cT * Math.PI * 2.9) * 7.5 * ramp;
+            leftArmExt += 0.38 * ramp;
+            rightArmExt += 0.38 * ramp;
+            leftArmY = (-1.1 + Math.sin(cT * Math.PI * 5.8) * 0.45) * ramp;
+            rightArmY = (-1.1 - Math.sin(cT * Math.PI * 5.8) * 0.45) * ramp;
+            legLifts = [hop * 0.5, hop * 0.35, hop * 0.35, hop * 0.5];
+            lookX = 0.25;
+            lookY = -0.22;
+          } else if (spec.id === "mini-2") {
+            // #2：左右大幅欢快摇摆 + 右手举高向观众热情挥手
+            const sway = Math.sin(cT * Math.PI * 2.2);
+            eyes = "happy";
+            miniY = -Math.abs(sway) * 9 * ramp;
+            bodyOffY = -Math.abs(sway) * 0.3 * ramp;
+            tilt = sway * 10.5 * ramp;
+            rightArmExt += 0.55 * ramp;
+            rightArmY = (-1.3 + Math.sin(cT * Math.PI * 6.4) * 0.45) * ramp;
+            leftArmY = (0.15 + sway * 0.35) * ramp;
+            legLifts = [
+              Math.max(0, sway) * 0.45,
+              0,
+              0,
+              Math.max(0, -sway) * 0.45,
+            ];
+            lookX = sway * 0.35;
+            lookY = -0.18;
+          } else if (spec.id === "mini-3") {
+            // #3：兴奋小碎步踏舞 + 双爪高举左右画彩虹弧
+            const step = Math.sin(cT * Math.PI * 4.4);
+            const arc = Math.sin(cT * Math.PI * 2.0);
+            eyes = "happy";
+            miniY = -Math.abs(step) * 8 * ramp;
+            bodyOffY = -Math.abs(step) * 0.25 * ramp;
+            tilt = arc * 8.0 * ramp;
+            leftArmExt += 0.36 * ramp;
+            rightArmExt += 0.36 * ramp;
+            leftArmY = (-1.28 + arc * 0.35) * ramp;
+            rightArmY = (-1.28 - arc * 0.35) * ramp;
+            legLifts = [
+              Math.max(0, step) * 0.65,
+              Math.max(0, -step) * 0.5,
+              Math.max(0, step) * 0.5,
+              Math.max(0, -step) * 0.65,
+            ];
+            lookX = -0.15 + arc * 0.25;
+            lookY = -0.2;
+          } else {
+            // #4：俏皮跳跃 + 间歇 Ciallo wink 挥爪庆祝
+            const bounce = Math.abs(Math.sin(cT * Math.PI * 2.5 + 0.6));
+            eyes = Math.sin(cT * Math.PI * 1.4) > 0.1 ? "wink" : "happy";
+            miniY = -bounce * 18 * ramp;
+            bodyOffY = -bounce * 0.4 * ramp;
+            tilt = (-4.5 + Math.sin(cT * Math.PI * 2.5) * 6.5) * ramp;
+            leftArmExt += 0.48 * ramp;
+            leftArmY = (-1.25 + Math.sin(cT * Math.PI * 5.0) * 0.4) * ramp;
+            rightArmExt += 0.42 * ramp;
+            rightArmY = (-0.55 - Math.sin(cT * Math.PI * 5.0) * 0.35) * ramp;
+            legLifts = [0, bounce * 0.25, bounce * 0.35, bounce * 0.85];
+            lookX = -0.25;
+            lookY = -0.18;
+          }
+        } else {
+          // L052 起（含卡片落下期间）：放大四只小 Clawd 节拍律动（类比第一段副歌刚出场）+ 笑与常态自然交替！
+          const cardNod = Math.max(
+            pulseSin(sec, L053_CARD1_SEC, 0.3),
+            pulseSin(sec, L053_CARD2_SEC, 0.3),
+            pulseSin(sec, L053_CARD3_SEC, 0.3),
+          );
+          const fireworkSmile =
+            sec >= FIREWORK_EXPLODE_SEC && sec < FIREWORK_EXPLODE_SEC + 0.65;
+          const grooveSmile = Math.sin(sec * Math.PI * 0.9 + idx * 0.65) > 0.32;
+          eyes =
+            fireworkSmile || cardNod > 0.15 || grooveSmile ? "happy" : "normal";
+
+          miniY = -beatPulse * 14;
+          bodyOffY = -beatPulse * 0.55;
+          tilt = beatSway * 8.2 + (isLeftPair ? 2.2 : -2.2) * cardNod;
+          leftArmExt += 0.24 * beatPulse;
+          rightArmExt += 0.24 * beatPulse;
+          leftArmY = -beatSway * 0.95 - beatPulse * 0.42;
+          rightArmY = beatSway * 0.95 - beatPulse * 0.42;
+          const lift = beatPulse * 0.45;
+          legLifts = [lift, lift * 0.75, lift * 0.75, lift];
+
+          if (sec >= L053_CARD1_SEC - 0.08 && sec < L053_END_SEC) {
+            lookX =
+              sec < L053_CARD2_SEC ? -0.42 : sec < L053_CARD3_SEC ? 0 : 0.42;
+            lookY = -0.56;
+          } else {
+            lookX = isLeftPair ? 0.32 : -0.32;
+            lookY = -0.2 * beatPulse;
           }
         }
 
         const pose: ClawdPose = {
           ...baseIdle,
-          bodyOffsetY: baseIdle.bodyOffsetY * 0.55,
+          bodyOffsetY: bodyOffY,
           torsoTiltDeg: tilt,
           leftArmExtend: leftArmExt,
           rightArmExtend: rightArmExt,
           leftArmOffsetY: leftArmY,
           rightArmOffsetY: rightArmY,
+          legLifts,
         };
 
         return (
@@ -692,7 +1969,7 @@ export const FinalChorusPerformance: React.FC<{
             key={spec.id}
             member={spec}
             x={x}
-            y={0}
+            y={miniY}
             bottom={MINI_CLAWD_STANDARD_BOTTOM}
             scale={1}
             zIndex={spec.id === "mini-2" || spec.id === "mini-3" ? 4 : 6}
@@ -704,6 +1981,9 @@ export const FinalChorusPerformance: React.FC<{
           />
         );
       })}
+
+      {/* L053 三拍依次落下的三张卡通战绩列表卡 (zIndex: 7) */}
+      <FinalChorusActCards sec={sec} />
 
       {/* L051 左右两侧礼炮与漫天礼花彩带层 (zIndex: 7) */}
       {sec < L051_END_SEC + 1.6 && (
@@ -755,6 +2035,53 @@ export const FinalChorusPerformance: React.FC<{
           />
         </svg>
       )}
+
+      {/* L063 最右小 Clawd 的 Ciallo～(∠・ω< )⌒★ 俏皮小弧线 + 手绘金星芒 (zIndex: 7) */}
+      {sec >= L063_START_SEC + 0.14 && sec <= FINALE_CELEBRATE_SEC + 0.12 && (() => {
+        const pop =
+          snapPop(clamp01((sec - (L063_START_SEC + 0.14)) / 0.2), 0.16) *
+          (1 - smoothStep(sec, FINALE_CELEBRATE_SEC - 0.14, FINALE_CELEBRATE_SEC + 0.1));
+        if (pop <= 0.01) return null;
+        const spin = Math.sin(sec * 5.2) * 10;
+        return (
+          <svg
+            width={1280}
+            height={720}
+            viewBox="0 0 1280 720"
+            style={{
+              position: "absolute",
+              inset: 0,
+              zIndex: 7,
+              pointerEvents: "none",
+            }}
+          >
+            <g
+              transform={`translate(972, 434) scale(${pop})`}
+              opacity={clamp01(pop * 1.4)}
+            >
+              {/* 弯弯的 ⌒ 轨迹弧线 */}
+              <path
+                d="M -26 16 Q -6 -10 18 -4"
+                fill="none"
+                stroke={POP_PALETTE.ink}
+                strokeWidth={5.2}
+                strokeLinecap="round"
+              />
+              <path
+                d="M -26 16 Q -6 -10 18 -4"
+                fill="none"
+                stroke={POP_PALETTE.cream}
+                strokeWidth={2.6}
+                strokeLinecap="round"
+              />
+              {/* 闪亮手绘四角星芒 ★ */}
+              <g transform={`translate(24, -6) rotate(${spin})`}>
+                <PopStar4 cx={0} cy={0} r={19} fill={POP_PALETTE.yellow} />
+              </g>
+            </g>
+          </svg>
+        );
+      })()}
     </>
   );
 };

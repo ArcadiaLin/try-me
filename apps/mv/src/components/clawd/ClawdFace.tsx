@@ -145,6 +145,46 @@ export const ClawdFace: React.FC<ClawdFaceProps> = ({
           <rect x={9.5} y={1.9} width={3.4} height={1.85} fill="#14131D" />
           <rect x={10.05} y={2.25} width={0.55} height={0.55} fill="#FFFFFF" />
         </g>
+      ) : eyes === "wink" ? (
+        /* Ciallo～(∠・ω< )⌒★ 俏皮单眼 wink：左眼圆睁 + 右眼 `<` 眨眼 */
+        <g
+          transform={`translate(${bodyOffsetX + turnShiftX + lookOffset.x + actionLook.x}, ${bodyOffsetY + pitchShiftY + lookOffset.y + actionLook.y}) rotate(${torsoTiltDeg}, ${rotPivotX}, 8)`}
+        >
+          <rect
+            x={exprLeftCx - baseEyeWidth * 0.5}
+            y={CLAWD_MODEL.eyes.baseY}
+            width={baseEyeWidth}
+            height={baseEyeHeight}
+            fill={eyeColor}
+          />
+          <polyline
+            points={`${exprRightCx + 0.85},1.86 ${exprRightCx - 0.65},2.62 ${exprRightCx + 0.85},3.38`}
+            fill="none"
+            stroke={eyeColor}
+            strokeWidth={0.56}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </g>
+      ) : eyes === "gentle" ? (
+        /* 温和圆弧笑眼 ⌒ ⌒（用于终局 L062 真诚致意，柔和圆润而非尖角 ^ ^） */
+        <g
+          transform={`translate(${bodyOffsetX + turnShiftX + lookOffset.x + actionLook.x}, ${bodyOffsetY + pitchShiftY + lookOffset.y + actionLook.y}) rotate(${torsoTiltDeg}, ${rotPivotX}, 8)`}
+        >
+          <g
+            fill="none"
+            stroke={eyeColor}
+            strokeWidth={0.54}
+            strokeLinecap="round"
+          >
+            <path
+              d={`M ${exprLeftCx - 0.92},3.04 Q ${exprLeftCx},1.68 ${exprLeftCx + 0.92},3.04`}
+            />
+            <path
+              d={`M ${exprRightCx - 0.92},3.04 Q ${exprRightCx},1.68 ${exprRightCx + 0.92},3.04`}
+            />
+          </g>
+        </g>
       ) : mouth === "blush" || eyes === "happy" ? (
         <g
           transform={`translate(${bodyOffsetX + turnShiftX + lookOffset.x + actionLook.x}, ${bodyOffsetY + pitchShiftY + lookOffset.y + actionLook.y}) rotate(${torsoTiltDeg}, ${rotPivotX}, 8)`}
