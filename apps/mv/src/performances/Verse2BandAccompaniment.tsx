@@ -19,6 +19,13 @@ import type { ClawdEyes, ClawdPose } from "../components/clawd/types";
 import { PopTrumpetArtwork } from "../components/props/TrumpetProp";
 import { PopStar4 } from "../components/stage";
 import { POP_PALETTE } from "../styles/palette";
+import {
+  E014_DRAW_SEC,
+  E014_RELEASE_SEC,
+  sampleE014BassState,
+  sampleE014ChipState,
+  type E014BassNoteName,
+} from "../timeline/e014-band";
 import type { ClawdRhythmMotion } from "../timeline/verse1";
 import type { ClawdActorState, ClawdStagePlacement } from "./types";
 
@@ -950,7 +957,208 @@ export interface Verse2BandAccompanimentProps {
 }
 
 /**
- * L028–L040 四只小 Clawd 伴奏乐队协同表演层（108.030s → 144.000s）
+ * E014 低音键盘（#1 薄荷贝雷帽，143.45s → 162.18s）：
+ * - 低音区 5 白键 (C3, D3, E3, F3, G3) + 3 黑键 (C#3, D#3, F#3)，与 16×10 网格严格对齐；
+ * - 精准按 trk_e014_grid_v1 的 C3 / C#3 / D#3 / E3 音高落键，末尾 C3 / C#3 长音持续按住不松。
+ */
+const E014BassKeyboardProp: React.FC<{
+  pose: ClawdPose;
+  appearT: number;
+  pressedNote: E014BassNoteName | null;
+  pressDepth: number;
+  isLongHold: boolean;
+}> = ({ pose, appearT, pressedNote, pressDepth, isLongHold }) => {
+  if (appearT <= 0.01) return null;
+
+  const whiteKeys: { label: string; note: E014BassNoteName | null; x: number }[] = [
+    { label: "C", note: "C3", x: 2.2 },
+    { label: "D", note: null, x: 4.52 },
+    { label: "E", note: "E3", x: 6.84 },
+    { label: "F", note: null, x: 9.16 },
+    { label: "G", note: null, x: 11.48 },
+  ];
+  const blackKeys: { note: E014BassNoteName | null; x: number }[] = [
+    { note: "C#3", x: 3.74 },
+    { note: "D#3", x: 6.06 },
+    { note: null, x: 10.7 },
+  ];
+
+  return (
+    <ClawdAlignedInstrumentSvg pose={pose}>
+      <g
+        transform={`translate(0, ${interpolate(appearT, [0, 1], [1.4, 0], CLAMP)})`}
+        opacity={clamp01(appearT * 1.4)}
+      >
+        {/* 紧凑塑料玩具键盘底座（位于胸前偏下 y=5.55..7.72，不遮挡眼睛与短腿） */}
+        <rect
+          x={1.6}
+          y={5.55}
+          width={12.8}
+          height={2.15}
+          rx={0.42}
+          fill="#252038"
+          stroke={POP_PALETTE.ink}
+          strokeWidth={0.28}
+        />
+        {/* 5 枚白键 */}
+        {whiteKeys.map((k) => {
+          const isDown = k.note !== null && pressedNote === k.note && pressDepth > 0.05;
+          const dy = isDown ? pressDepth * 0.24 : 0;
+          return (
+            <rect
+              key={k.label}
+              x={k.x}
+              y={5.78 + dy}
+              width={2.16}
+              height={1.68 - dy * 0.45}
+              rx={0.2}
+              fill={
+                isDown
+                  ? isLongHold
+                    ? POP_PALETTE.mintLight
+                    : POP_PALETTE.yellow
+                  : POP_PALETTE.cream
+              }
+              stroke={POP_PALETTE.ink}
+              strokeWidth={0.18}
+            />
+          );
+        })}
+        {/* 3 枚黑键（C#3 / D#3 / F#3） */}
+        {blackKeys.map((bk, idx) => {
+          const isDown = bk.note !== null && pressedNote === bk.note && pressDepth > 0.05;
+          const dy = isDown ? pressDepth * 0.2 : 0;
+          return (
+            <rect
+              key={idx}
+              x={bk.x}
+              y={5.74 + dy}
+              width={1.36}
+              height={1.06 - dy * 0.3}
+              rx={0.18}
+              fill={
+                isDown
+                  ? isLongHold
+                    ? POP_PALETTE.yellow
+                    : POP_PALETTE.mint
+                  : POP_PALETTE.ink
+              }
+              stroke={POP_PALETTE.ink}
+              strokeWidth={0.16}
+            />
+          );
+        })}
+      </g>
+    </ClawdAlignedInstrumentSvg>
+  );
+};
+
+/**
+ * E014 8-bit 桌面小合成器／音序器（#4 茄紫小礼帽，143.45s → 162.18s）：
+ * - 薄荷青紧凑塑料玩具机身、4 枚暖奶油方形按键、右侧 2 枚蛋黄旋钮（无霓虹辉光）；
+ * - 按 trk_e014_chip_confirmed_v1 全部 35 个已确认点触发下压短亮并回弹。
+ */
+const E014ChipSequencerProp: React.FC<{
+  pose: ClawdPose;
+  appearT: number;
+  pressedPad: 0 | 1 | 2 | 3 | null;
+  pressDepth: number;
+}> = ({ pose, appearT, pressedPad, pressDepth }) => {
+  if (appearT <= 0.01) return null;
+
+  const pads: { idx: 0 | 1 | 2 | 3; x: number }[] = [
+    { idx: 0, x: 2.35 },
+    { idx: 1, x: 4.55 },
+    { idx: 2, x: 6.75 },
+    { idx: 3, x: 8.95 },
+  ];
+
+  return (
+    <ClawdAlignedInstrumentSvg pose={pose}>
+      <g
+        transform={`translate(0, ${interpolate(appearT, [0, 1], [1.4, 0], CLAMP)})`}
+        opacity={clamp01(appearT * 1.4)}
+      >
+        {/* 薄荷青塑料玩具小音序器盒体 */}
+        <rect
+          x={1.7}
+          y={5.55}
+          width={12.6}
+          height={2.15}
+          rx={0.42}
+          fill={POP_PALETTE.mint}
+          stroke={POP_PALETTE.ink}
+          strokeWidth={0.28}
+        />
+        {/* 顶条深墨面板区 */}
+        <rect
+          x={2.1}
+          y={5.82}
+          width={11.8}
+          height={1.6}
+          rx={0.24}
+          fill="#22182E"
+        />
+        {/* 4 枚暖奶油方形触发键 */}
+        {pads.map((p) => {
+          const isDown = pressedPad === p.idx && pressDepth > 0.05;
+          const dy = isDown ? pressDepth * 0.18 : 0;
+          return (
+            <rect
+              key={p.idx}
+              x={p.x}
+              y={6.05 + dy}
+              width={1.82}
+              height={1.12 - dy * 0.35}
+              rx={0.2}
+              fill={isDown ? POP_PALETTE.yellow : POP_PALETTE.cream}
+              stroke={POP_PALETTE.ink}
+              strokeWidth={0.16}
+            />
+          );
+        })}
+        {/* 右侧 2 枚蛋黄小旋钮（右爪克制搭在旁边待命） */}
+        <circle
+          cx={11.85}
+          cy={6.38}
+          r={0.42}
+          fill={POP_PALETTE.yellow}
+          stroke={POP_PALETTE.ink}
+          strokeWidth={0.16}
+        />
+        <line
+          x1={11.85}
+          y1={6.38}
+          x2={12.05}
+          y2={6.12}
+          stroke={POP_PALETTE.ink}
+          strokeWidth={0.15}
+          strokeLinecap="round"
+        />
+        <circle
+          cx={13.05}
+          cy={6.88}
+          r={0.42}
+          fill={POP_PALETTE.yellow}
+          stroke={POP_PALETTE.ink}
+          strokeWidth={0.16}
+        />
+        <line
+          x1={13.05}
+          y1={6.88}
+          x2={12.88}
+          y2={6.62}
+          stroke={POP_PALETTE.ink}
+          strokeWidth={0.15}
+          strokeLinecap="round"
+        />
+      </g>
+    </ClawdAlignedInstrumentSvg>
+  );
+};
+
+/**
+ * L028–L050 四只小 Clawd 伴奏乐队协同表演层（108.030s → 170.717s）
  */
 export const Verse2BandAccompanimentPerformance: React.FC<
   Verse2BandAccompanimentProps
@@ -966,6 +1174,8 @@ export const Verse2BandAccompanimentPerformance: React.FC<
   const triangle = sampleTriangleState(sec);
   const brass = sampleBrassState(sec);
   const recorder = sampleEvenNotes(sec, E013_START_SEC, E013_END_SEC, E013_NOTES);
+  const e014Bass = sampleE014BassState(sec);
+  const e014Chip = sampleE014ChipState(sec);
 
   // #1 口风琴在 E013 竖笛拿出前提前收起（137.45s–137.85s）
   const melodicaAppear =
@@ -979,8 +1189,17 @@ export const Verse2BandAccompanimentPerformance: React.FC<
   const brassAppear =
     snapPop((sec - (BRASS_DRAW_SEC + 0.14)) / 0.22) *
     (1 - smoothStep(sec, 132.15, 132.55));
-  const triangleAppear = snapPop((sec - (TRIANGLE_DRAW_SEC + 0.12)) / 0.22);
-  const recorderAppear = snapPop((sec - (RECORDER_DRAW_SEC + 0.14)) / 0.22);
+  // #4 三角铁与 #1 竖笛在 E014 新乐器拿出前平滑收起（142.85s–143.25s）
+  const triangleAppear =
+    snapPop((sec - (TRIANGLE_DRAW_SEC + 0.12)) / 0.22) *
+    (1 - smoothStep(sec, 142.85, 143.25));
+  const recorderAppear =
+    snapPop((sec - (RECORDER_DRAW_SEC + 0.14)) / 0.22) *
+    (1 - smoothStep(sec, 142.85, 143.25));
+  // E014 低音键盘 (#1) 与 8-bit 小音序器 (#4)：143.45s 登场，162.18s 收起
+  const e014Appear =
+    snapPop((sec - (E014_DRAW_SEC + 0.12)) / 0.22) *
+    (1 - smoothStep(sec, E014_RELEASE_SEC, E014_RELEASE_SEC + 0.3));
 
   return (
     <>
@@ -994,7 +1213,19 @@ export const Verse2BandAccompanimentPerformance: React.FC<
           return null;
         }
         const targetX = BAND_STAND_X[spec.id] ?? spec.partyX;
-        const curX = interpolate(dismountT, [0, 1], [spec.seatX, targetX], CLAMP);
+        let curX = interpolate(dismountT, [0, 1], [spec.seatX, targetX], CLAMP);
+
+        // E014 乐器收起后（162.24s → 162.82s），#1 与 #4 原生四足踱步走到 #2/#3 旁边贴近站位（±356），
+        // 既让五只聚拢一起期待 Lean 结果，又让 169.18s 跳起击掌干脆利落、落地不挪位！
+        const isOuter = spec.id === "mini-1" || spec.id === "mini-4";
+        const gatherWalkT = isOuter ? smoothStep(sec, 162.24, 162.82) : 0;
+        const isGatherWalking = isOuter && sec >= 162.24 && sec <= 162.84;
+        if (spec.id === "mini-1") {
+          curX = interpolate(gatherWalkT, [0, 1], [curX, -356], CLAMP);
+        } else if (spec.id === "mini-4") {
+          curX = interpolate(gatherWalkT, [0, 1], [curX, 356], CLAMP);
+        }
+
         const curBottom = interpolate(
           dismountT,
           [0, 1],
@@ -1003,12 +1234,12 @@ export const Verse2BandAccompanimentPerformance: React.FC<
         );
         const curScale = interpolate(dismountT, [0, 1], [spec.seatScale, 1], CLAMP);
 
-        // 鲜活的闲置拍点摇摆与微弹跳律动
+        // 鲜活的闲置拍点摇摆与微弹跳律动（踱步贴近时切换原生四足 walk）
         const phaseOffset = rosterIdx % 2 === 0 ? 0 : 0.12;
         const baseIdle = resolveClawdPose({
-          action: "idle",
+          action: isGatherWalking ? "walk" : "idle",
           rhythm,
-          timeSec: sec + phaseOffset,
+          timeSec: isGatherWalking ? sec * 1.25 + phaseOffset : sec + phaseOffset,
         });
         const beatPulse = rhythm?.pulse ?? 0;
         const beatSway = rhythm?.sway ?? Math.sin((sec + phaseOffset) * Math.PI * 3.5);
@@ -1062,14 +1293,16 @@ export const Verse2BandAccompanimentPerformance: React.FC<
                 keyShiftX * 0.18 +
                 (melodica.active ? melodica.hitPulse * 0.28 : 0),
             });
-          } else if (sec >= RECORDER_DRAW_SEC) {
-            // #1 在 E013 接管塑料竖笛
+          } else if (sec >= RECORDER_DRAW_SEC && sec < E014_DRAW_SEC) {
+            // #1 在 E013 接管塑料竖笛（142.85s 前平滑收起）
             const liftY = recorder.active ? recorder.pitchIdx * 0.12 : 0;
             leftHandReach = sampleReachBehindToFront(sec, {
               behindStart: RECORDER_DRAW_SEC,
               behindEnd: RECORDER_DRAW_SEC + 0.14,
               frontStart: RECORDER_DRAW_SEC + 0.15,
               frontEnd: RECORDER_DRAW_SEC + 0.34,
+              releaseStart: 142.85,
+              releaseEnd: 143.25,
               frontX: 3.3,
               frontY: 5.95 - liftY,
             });
@@ -1078,8 +1311,46 @@ export const Verse2BandAccompanimentPerformance: React.FC<
               behindEnd: RECORDER_DRAW_SEC + 0.14,
               frontStart: RECORDER_DRAW_SEC + 0.15,
               frontEnd: RECORDER_DRAW_SEC + 0.34,
+              releaseStart: 142.85,
+              releaseEnd: 143.25,
               frontX: 5.4,
               frontY: 4.85 - liftY,
+            });
+          } else if (sec >= E014_DRAW_SEC) {
+            // #1 在 E014 弹奏紧凑黑白键低音小键盘：
+            // 左爪负责 C3 (x≈2.4) / C#3 黑键 (x≈3.55, y 略高)；右爪负责 D#3 黑键 (x≈5.9, y 略高) / E3 白键 (x≈7.0)
+            const isLeftC = e014Bass.pressedNote === "C3";
+            const isLeftCs = e014Bass.pressedNote === "C#3";
+            const isRightDs = e014Bass.pressedNote === "D#3";
+            const isRightE = e014Bass.pressedNote === "E3";
+            const lx = isLeftCs ? 3.45 : 2.3;
+            const ly =
+              (isLeftCs ? 4.85 : 5.25) +
+              (isLeftC || isLeftCs ? e014Bass.pressDepth * 0.42 : 0);
+            const rx = isRightDs ? 5.95 : isRightE ? 6.95 : 7.3;
+            const ry =
+              (isRightDs ? 4.85 : 5.25) +
+              (isRightDs || isRightE ? e014Bass.pressDepth * 0.42 : 0);
+
+            leftHandReach = sampleReachBehindToFront(sec, {
+              behindStart: E014_DRAW_SEC,
+              behindEnd: E014_DRAW_SEC + 0.14,
+              frontStart: E014_DRAW_SEC + 0.15,
+              frontEnd: E014_DRAW_SEC + 0.32,
+              releaseStart: E014_RELEASE_SEC,
+              releaseEnd: E014_RELEASE_SEC + 0.3,
+              frontX: lx,
+              frontY: ly,
+            });
+            rightHandReach = sampleReachBehindToFront(sec, {
+              behindStart: E014_DRAW_SEC,
+              behindEnd: E014_DRAW_SEC + 0.14,
+              frontStart: E014_DRAW_SEC + 0.15,
+              frontEnd: E014_DRAW_SEC + 0.32,
+              releaseStart: E014_RELEASE_SEC,
+              releaseEnd: E014_RELEASE_SEC + 0.3,
+              frontX: rx,
+              frontY: ry,
             });
           }
           if (melodica.active) {
@@ -1097,6 +1368,12 @@ export const Verse2BandAccompanimentPerformance: React.FC<
             extraBob = -0.28 * recorder.hitPulse;
             lookX = 0.24;
             lookY = -0.08 * recorder.pitchIdx;
+          } else if (e014Bass.active) {
+            // 手部精准落键为主，身体保持克制小幅律动，不随每个音整身大跳
+            extraTilt = e014Bass.isLongHold ? -1.8 : 0.9 * e014Bass.pressDepth;
+            extraBob = -0.1 * e014Bass.pressDepth;
+            lookX = 0.08;
+            lookY = 0.34;
           }
         } else if (spec.id === "mini-2") {
           if (sec >= MARIMBA_DRAW_SEC) {
@@ -1163,8 +1440,8 @@ export const Verse2BandAccompanimentPerformance: React.FC<
               frontX: 5.3,
               frontY: 4.5 - liftY,
             });
-          } else if (sec >= TRIANGLE_DRAW_SEC) {
-            // #4 在 E012 接管身前银色三角铁（左手拎丝带、右手握敲棒）
+          } else if (sec >= TRIANGLE_DRAW_SEC && sec < E014_DRAW_SEC) {
+            // #4 在 E012 接管身前银色三角铁（142.85s 前平滑收起）
             const lx = 3.65;
             const ly = 4.7;
             const rx = 10.6 + triangle.windup * 0.4 - triangle.strike * 0.55;
@@ -1177,6 +1454,8 @@ export const Verse2BandAccompanimentPerformance: React.FC<
               behindEnd: TRIANGLE_DRAW_SEC + 0.14,
               frontStart: TRIANGLE_DRAW_SEC + 0.15,
               frontEnd: TRIANGLE_DRAW_SEC + 0.34,
+              releaseStart: 142.85,
+              releaseEnd: 143.25,
               frontX: lx,
               frontY: ly,
             });
@@ -1185,8 +1464,37 @@ export const Verse2BandAccompanimentPerformance: React.FC<
               behindEnd: TRIANGLE_DRAW_SEC + 0.14,
               frontStart: TRIANGLE_DRAW_SEC + 0.15,
               frontEnd: TRIANGLE_DRAW_SEC + 0.34,
+              releaseStart: 142.85,
+              releaseEnd: 143.25,
               frontX: rx,
               frontY: ry,
+            });
+          } else if (sec >= E014_DRAW_SEC) {
+            // #4 操作桌面 8-bit 小音序器：左爪精准点按 4 枚方形按键，右爪克制搭在蛋黄旋钮旁待命
+            const targetPad = e014Chip.pressedPad ?? e014Chip.lastPad;
+            const padCentersX = [2.25, 4.45, 6.65, 8.85];
+            const lx = padCentersX[targetPad];
+            const ly = 5.2 + (e014Chip.active ? e014Chip.pressDepth * 0.42 : 0);
+
+            leftHandReach = sampleReachBehindToFront(sec, {
+              behindStart: E014_DRAW_SEC,
+              behindEnd: E014_DRAW_SEC + 0.14,
+              frontStart: E014_DRAW_SEC + 0.15,
+              frontEnd: E014_DRAW_SEC + 0.32,
+              releaseStart: E014_RELEASE_SEC,
+              releaseEnd: E014_RELEASE_SEC + 0.3,
+              frontX: lx,
+              frontY: ly,
+            });
+            rightHandReach = sampleReachBehindToFront(sec, {
+              behindStart: E014_DRAW_SEC,
+              behindEnd: E014_DRAW_SEC + 0.14,
+              frontStart: E014_DRAW_SEC + 0.15,
+              frontEnd: E014_DRAW_SEC + 0.32,
+              releaseStart: E014_RELEASE_SEC,
+              releaseEnd: E014_RELEASE_SEC + 0.3,
+              frontX: 11.4,
+              frontY: 5.5,
             });
           }
           if (brass.active) {
@@ -1203,25 +1511,130 @@ export const Verse2BandAccompanimentPerformance: React.FC<
             lookX = -0.06;
             lookY = 0.28;
             eyes = "normal";
+          } else if (e014Chip.active) {
+            extraTilt = -1.2 * e014Chip.pressDepth;
+            extraBob = -0.1 * e014Chip.pressDepth;
+            lookX = -0.1;
+            lookY = 0.34;
           }
         }
 
         const isPlayingAny =
-          (spec.id === "mini-1" && (melodica.active || recorder.active)) ||
+          (spec.id === "mini-1" &&
+            (melodica.active || recorder.active || e014Bass.active)) ||
           (spec.id === "mini-2" && marimba.active) ||
-          (spec.id === "mini-4" && (brass.active || triangle.active));
+          (spec.id === "mini-4" &&
+            (brass.active || triangle.active || e014Chip.active));
+
+        // L049–L050（162.56s → 168.44s）：#1 与 #4 收起 E014 乐器几帧后，与中间三只同步切亮晶晶期待眼 + 递增柔和微颤；
+        // 168.44s (2:48.44 superstar) Q.E.D. 彩球爆开瞬间：#1 与 #2、#3 与 #4 垂直跳起干脆击掌！
+        const isOuterBand = spec.id === "mini-1" || spec.id === "mini-4";
+        const leanExpecting = isOuterBand && sec >= 162.56 && sec < 168.44;
+        const leanQedCheer = isOuterBand && sec >= 168.44 && sec < 170.5;
+        let shiverX = 0;
+        let shiverTilt = 0;
+        let hfOffsetX = 0;
+        let hfJumpY = 0;
+        let cheerLeftArmY = 0;
+        let cheerRightArmY = 0;
+        let cheerLeftArmExt = 0;
+        let cheerRightArmExt = 0;
+        if (leanExpecting) {
+          const phase = spec.id === "mini-1" ? 0.4 : 2.1;
+          const tRamp = smoothStep(sec, 162.56, 168.44);
+          const amp = 0.15 + 0.72 * tRamp * tRamp;
+          const tiltAmp = 0.1 + 0.45 * tRamp * tRamp;
+          // 166.95s–167.85s：#1 轻轻转头与 #2 暖心对视互相缓解紧张；166.85s 起 #4 伸出左爪与 #3 牵手打气！
+          const eyeContact1 =
+            spec.id === "mini-1"
+              ? smoothStep(sec, 166.95, 167.12) *
+                (1 - smoothStep(sec, 167.68, 167.88))
+              : 0;
+          const holdHand4 =
+            spec.id === "mini-4"
+              ? smoothStep(sec, 166.85, 167.15) *
+                (1 - smoothStep(sec, 168.4, 168.48))
+              : 0;
+          eyes = "hopeful";
+          lookX =
+            spec.id === "mini-1"
+              ? eyeContact1 > 0.2
+                ? 0.74
+                : 0.56
+              : -0.56;
+          lookY = eyeContact1 > 0.2 ? 0.02 : -0.64;
+          shiverX = Math.sin(sec * 42 + phase) * amp;
+          shiverTilt =
+            Math.sin(sec * 34 + phase) * tiltAmp +
+            2.8 * eyeContact1 -
+            2.0 * holdHand4;
+          if (holdHand4 > 0.01) {
+            cheerLeftArmExt = 0.55 * holdHand4;
+            cheerLeftArmY = 0.28 * holdHand4;
+          }
+          torsoScaleX = 1.015;
+          torsoScaleY = 0.985;
+        } else if (leanQedCheer) {
+          // 已提前贴近至 ±356，现在只需干脆垂直跳起、互相微靠 10px 空中啪地击掌，落地即站稳！
+          const hfJump =
+            sec >= 168.44 && sec <= 168.78
+              ? Math.sin(((sec - 168.44) / 0.34) * Math.PI)
+              : 0;
+          const hfLean =
+            sec >= 168.44 && sec <= 168.8
+              ? Math.sin(((sec - 168.44) / 0.36) * Math.PI)
+              : 0;
+          const cheerT =
+            smoothStep(sec, 168.44, 168.58) *
+            (1 - smoothStep(sec, 170.18, 170.48));
+          eyes = cheerT > 0.25 ? "happy" : "normal";
+          hfJumpY = -hfJump * 42;
+          if (spec.id === "mini-1") {
+            hfOffsetX = 10 * hfLean;
+            shiverTilt = 6.5 * hfLean;
+            lookX = 0.6;
+            lookY = -0.2;
+            cheerRightArmExt = 0.72 * hfLean + 0.3 * cheerT;
+            cheerRightArmY = -1.45 * hfLean - 0.4 * cheerT;
+            cheerLeftArmY = -0.65 * cheerT;
+          } else {
+            hfOffsetX = -10 * hfLean;
+            shiverTilt = -6.5 * hfLean;
+            lookX = -0.6;
+            lookY = -0.2;
+            cheerLeftArmExt = 0.72 * hfLean + 0.3 * cheerT;
+            cheerLeftArmY = -1.45 * hfLean - 0.4 * cheerT;
+            cheerRightArmY = -0.65 * cheerT;
+          }
+        }
 
         const legLift = (1 - dismountT) * 1.1;
         const armDrop = (1 - dismountT) * 0.65;
         const pose: ClawdPose = {
           ...baseIdle,
-          bodyOffsetY: grooveBob * (isPlayingAny ? 0.35 : 1) + extraBob,
-          torsoTiltDeg: grooveTilt * (isPlayingAny ? 0.35 : 1) + extraTilt,
+          bodyOffsetY: isGatherWalking
+            ? baseIdle.bodyOffsetY
+            : leanExpecting
+              ? 0.06 + Math.sin(sec * 26) * 0.025
+              : grooveBob * (isPlayingAny ? 0.35 : 1) + extraBob,
+          torsoTiltDeg: isGatherWalking
+            ? (spec.id === "mini-1" ? 3.2 : -3.2)
+            : leanExpecting || leanQedCheer
+              ? shiverTilt
+              : grooveTilt * (isPlayingAny ? 0.35 : 1) + extraTilt,
           torsoScaleX,
           torsoScaleY,
-          legLifts: [legLift, legLift, legLift, legLift],
-          leftArmOffsetY: baseIdle.leftArmOffsetY * 0.8 + armDrop + idleArmSwing,
-          rightArmOffsetY: baseIdle.rightArmOffsetY * 0.8 + armDrop - idleArmSwing,
+          legLifts: isGatherWalking
+            ? baseIdle.legLifts
+            : [legLift, legLift, legLift, legLift],
+          leftArmExtend: baseIdle.leftArmExtend + cheerLeftArmExt,
+          rightArmExtend: baseIdle.rightArmExtend + cheerRightArmExt,
+          leftArmOffsetY:
+            (leanExpecting ? 0.15 : baseIdle.leftArmOffsetY * 0.8 + armDrop + idleArmSwing) +
+            cheerLeftArmY,
+          rightArmOffsetY:
+            (leanExpecting ? 0.15 : baseIdle.rightArmOffsetY * 0.8 + armDrop - idleArmSwing) +
+            cheerRightArmY,
           leftHandReach,
           rightHandReach,
         };
@@ -1245,6 +1658,13 @@ export const Verse2BandAccompanimentPerformance: React.FC<
                 pitchIdx={recorder.pitchIdx}
                 hitPulse={recorder.hitPulse}
                 noteProgress={recorder.noteProgress}
+              />
+              <E014BassKeyboardProp
+                pose={pose}
+                appearT={e014Appear}
+                pressedNote={e014Bass.pressedNote}
+                pressDepth={e014Bass.pressDepth}
+                isLongHold={e014Bass.isLongHold}
               />
             </>
           );
@@ -1298,6 +1718,12 @@ export const Verse2BandAccompanimentPerformance: React.FC<
                 triangleSince={triangle.sinceHit}
                 trianglePitchIdx={triangle.pitchIdx}
               />
+              <E014ChipSequencerProp
+                pose={pose}
+                appearT={e014Appear}
+                pressedPad={e014Chip.pressedPad}
+                pressDepth={e014Chip.pressDepth}
+              />
             </>
           );
         }
@@ -1306,8 +1732,8 @@ export const Verse2BandAccompanimentPerformance: React.FC<
           <MiniClawdSlot
             key={spec.id}
             member={spec}
-            x={curX}
-            y={dismountHop}
+            x={curX + shiverX + hfOffsetX}
+            y={dismountHop + hfJumpY}
             bottom={curBottom}
             scale={curScale}
             zIndex={spec.id === "mini-2" || spec.id === "mini-3" ? 4 : 6}

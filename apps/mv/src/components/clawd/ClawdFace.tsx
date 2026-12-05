@@ -50,7 +50,8 @@ export const ClawdFace: React.FC<ClawdFaceProps> = ({
     autoBlink &&
     action !== "static" &&
     outfit !== "swag" &&
-    eyes !== "inspect-right"
+    eyes !== "inspect-right" &&
+    eyes !== "hopeful"
   ) {
     const blinkCycle = timeSec % 3.2;
     if (blinkCycle > 2.95 && blinkCycle < 3.11) {
@@ -272,6 +273,37 @@ export const ClawdFace: React.FC<ClawdFaceProps> = ({
             }
             height={outfit === "gentleman" ? eyeHeight * 0.75 : eyeHeight}
           />
+          {eyes === "hopeful" && (
+            <>
+              {/* 殷切期待的亮晶晶高光点（左上主高光 + 右下微光点，带轻呼吸闪烁） */}
+              <circle
+                cx={leftEyeX + baseEyeWidth * 0.34}
+                cy={eyeY + eyeHeight * 0.28}
+                r={0.27 + Math.sin(timeSec * 9.5) * 0.03}
+                fill="#FFF7E6"
+              />
+              <circle
+                cx={leftEyeX + baseEyeWidth * 0.7}
+                cy={eyeY + eyeHeight * 0.68}
+                r={0.13}
+                fill="#FFF7E6"
+                opacity={0.85}
+              />
+              <circle
+                cx={rightEyeX + baseEyeWidth * 0.34}
+                cy={eyeY + eyeHeight * 0.28}
+                r={0.27 + Math.sin(timeSec * 9.5) * 0.03}
+                fill="#FFF7E6"
+              />
+              <circle
+                cx={rightEyeX + baseEyeWidth * 0.7}
+                cy={eyeY + eyeHeight * 0.68}
+                r={0.13}
+                fill="#FFF7E6"
+                opacity={0.85}
+              />
+            </>
+          )}
         </g>
       )}
 

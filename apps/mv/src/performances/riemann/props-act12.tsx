@@ -34,23 +34,18 @@ import {
   S007_RIGHT_TEAR,
   S007_RIGHT_WALK_START,
   S007_START,
-  S008_BIG_BLOCK,
-  S008_RULER_PRESS,
-  S008_START,
   S009_LEVENT_PING,
-  S009_PUT_BLOCK_DOWN,
-  S009_SIT_DOWN,
-  S009_START,
   S010_END,
   S010_HINT_OPEN,
   S010_START,
+  S010_STEP2_LOCK,
   S010_SWAP_THIN,
   S010_WRITE_SQRT,
   S011_STEP_1,
   S011_STEP_2,
   S011_STEP_3_PLACE,
   S012_START,
-  S013_END,
+  S013_START,
   S015_CHK_KERNELS,
   S015_EXIT_START,
   S015_QED_STAMP,
@@ -125,11 +120,20 @@ export const V05LeventCornerTerminal: React.FC<{ sec: number }> = ({ sec }) => {
         (1 - smoothStep(sec, S010_END - 0.15, S010_END + 0.35))
       : 0;
 
-  const isSolved = sec >= S015_CHK_KERNELS;
+  // 与 Q.E.D. (169.18s) 同步变绿、同步展开证毕消息，并在头像旁弹出手绘波普大拇指点赞！
+  const isSolved = sec >= S015_QED_STAMP;
   const cheerPop =
     sec >= S015_QED_STAMP
-      ? snapPop(linearProg(sec, S015_QED_STAMP, S015_QED_STAMP + 0.22), 0.16)
+      ? snapPop(linearProg(sec, S015_QED_STAMP, S015_QED_STAMP + 0.2), 0.18)
       : 0;
+  const cheerExpand = smoothStep(sec, S015_QED_STAMP, S015_QED_STAMP + 0.22);
+  // 期待最强阶段（166.4s → 169.18s），连 Levent 的头像也跟着紧张微颤！
+  const avatarTension =
+    sec >= 166.4 && sec < S015_QED_STAMP
+      ? smoothStep(sec, 166.4, S015_CHK_KERNELS)
+      : 0;
+  const avatarTremorX = Math.sin(sec * 50) * 1.45 * avatarTension;
+  const avatarTremorY = Math.cos(sec * 46) * 0.85 * avatarTension;
 
   const borderColor = isSolved
     ? POP_PALETTE.lime
@@ -216,15 +220,51 @@ export const V05LeventCornerTerminal: React.FC<{ sec: number }> = ({ sec }) => {
         >
           <div
             style={{
+              position: "relative",
               display: "flex",
               flexDirection: "column",
               alignItems: "center",
               gap: 2,
               flexShrink: 0,
-              transform: `scale(${1 + cheerPop * 0.08})`,
+              transform: `translate(${avatarTremorX}px, ${avatarTremorY}px) scale(${1 + cheerPop * 0.08})`,
             }}
           >
             <LeventAvatarCircle size={40} useImage={useImg} />
+            {/* Q.E.D. 同步弹出的手绘波普漫画大拇指点赞徽章（无 emoji） */}
+            {cheerPop > 0.02 && (
+              <svg
+                width={34}
+                height={34}
+                viewBox="0 0 34 34"
+                style={{
+                  position: "absolute",
+                  right: -13,
+                  top: -8,
+                  transform: `scale(${cheerPop}) rotate(${10 - cheerPop * 4}deg)`,
+                  transformOrigin: "center center",
+                  overflow: "visible",
+                }}
+              >
+                <circle cx={18.5} cy={18.5} r={14} fill={POP_PALETTE.ink} />
+                <circle
+                  cx={17}
+                  cy={17}
+                  r={14}
+                  fill={POP_PALETTE.yellow}
+                  stroke={POP_PALETTE.ink}
+                  strokeWidth={2.8}
+                />
+                {/* 手绘竖起的大拇指图标 */}
+                <path
+                  d="M 10 16 L 13 16 L 13 23 L 10 23 Z M 13.5 16 L 16.5 10.2 C 17.2 8.8 19.2 9.2 19.0 11.2 L 18.4 14.5 L 22.8 14.5 C 24.1 14.5 24.8 15.6 24.4 16.9 L 23.2 21.6 C 22.9 22.5 22.1 23 21.1 23 L 13.5 23 Z"
+                  fill={POP_PALETTE.cream}
+                  stroke={POP_PALETTE.ink}
+                  strokeWidth={2.1}
+                  strokeLinejoin="round"
+                  strokeLinecap="round"
+                />
+              </svg>
+            )}
             <span
               style={{
                 fontSize: 9,
@@ -296,24 +336,31 @@ export const V05LeventCornerTerminal: React.FC<{ sec: number }> = ({ sec }) => {
           </div>
         )}
 
-        {/* L050 证明完成：Levent 小幅回应 */}
-        {cheerPop > 0.01 && (
+        {/* L050 证明完成：与 Q.E.D. 变绿同步丝滑展开证毕回应 */}
+        {cheerExpand > 0.01 && (
           <div
             style={{
-              marginTop: 9,
-              padding: "7px 12px",
-              borderRadius: 8,
-              backgroundColor: "rgba(166, 232, 107, 0.16)",
-              border: `1.6px solid ${POP_PALETTE.lime}`,
-              fontSize: 13.5,
-              fontWeight: 800,
-              color: POP_PALETTE.lime,
-              opacity: cheerPop,
-              transform: `scale(${0.92 + 0.08 * cheerPop})`,
-              transformOrigin: "left center",
+              marginTop: 9 * cheerExpand,
+              maxHeight: Math.round(48 * cheerExpand),
+              overflow: "hidden",
+              opacity: cheerExpand,
             }}
           >
-            Levent: &quot;Clean proof. Verified in Lean ✓&quot;
+            <div
+              style={{
+                padding: "7px 12px",
+                borderRadius: 8,
+                backgroundColor: "rgba(166, 232, 107, 0.16)",
+                border: `1.6px solid ${POP_PALETTE.lime}`,
+                fontSize: 13.5,
+                fontWeight: 800,
+                color: POP_PALETTE.lime,
+                transform: `scale(${0.92 + 0.08 * cheerPop})`,
+                transformOrigin: "left center",
+              }}
+            >
+              Levent: &quot;Clean proof. Verified in Lean ✓&quot;
+            </div>
           </div>
         )}
       </div>
@@ -1424,92 +1471,52 @@ export const V02DoublePointBoard: React.FC<{ sec: number }> = ({ sec }) => {
 };
 
 /**
- * V03 Θ 升阶实体台阶 + V04 冷灰机械量尺与大小代价横挡板（L042 尾 → L048 尾）
- * - 每次扣合 Θ 模块才生出已完成的阶梯，不提前长完整楼梯
- * - L043：#2 塞进超大块 → 右侧冷灰量尺横挡板逼近主角头顶，迫使主角缩脖子
- * - L044：挡板退开但刻度保留；主角坐平台小凳，#2 把超大块慢慢放到地上
- * - L045：板上写下 `m ≍ √x`，轻按回超大块并递出薄模块
+ * V03 Θ 升阶实体台阶（L045 后半拍起升 → L048 尾）：
+ * - L043–L044 为双小弟奋笔疾书 + 主角静止 dreaming（见 L043L044DreamingStage）
+ * - L045：主角醒来看 Levent 提示后亮出 `m ≍ √x`，随后按拍点搭好前两级干净 Θ 起始阶梯
  * - L046：三块薄 Θ 模块顺滑接力，阶梯与 p 幂约束带同步累积
  */
 export const V03V04StairsAndRuler: React.FC<{ sec: number }> = ({ sec }) => {
-  if (sec < S008_START - 0.1 || sec > S013_END + 0.1) return null;
+  if (sec < S010_START - 0.1 || sec > S013_START + 0.45) return null;
 
   const step1 = snapPop(
-    linearProg(sec, S008_START, S008_START + 0.22),
-    0.12,
+    linearProg(sec, S010_SWAP_THIN - 0.04, S010_SWAP_THIN + 0.18),
+    0.1,
   );
   const step2 = snapPop(
-    linearProg(sec, S008_START + 0.14, S008_START + 0.36),
+    linearProg(sec, S010_STEP2_LOCK - 0.04, S010_STEP2_LOCK + 0.18),
     0.1,
   );
   const step3 = snapPop(
-    linearProg(sec, S011_STEP_1, S011_STEP_1 + 0.22),
-    0.12,
+    linearProg(sec, S011_STEP_1 - 0.04, S011_STEP_1 + 0.18),
+    0.1,
   );
   const step4 = snapPop(
-    linearProg(sec, S011_STEP_2, S011_STEP_2 + 0.22),
-    0.12,
+    linearProg(sec, S011_STEP_2 - 0.04, S011_STEP_2 + 0.18),
+    0.1,
   );
   const step5 = snapPop(
-    linearProg(sec, S011_STEP_3_PLACE, S011_STEP_3_PLACE + 0.22),
-    0.12,
+    linearProg(sec, S011_STEP_3_PLACE - 0.04, S011_STEP_3_PLACE + 0.18),
+    0.1,
   );
 
-  // L047 拉远时台阶整体轻微缩小下沉，给双纸卷腾空间
-  const pullBackT =
-    sec >= S012_START
-      ? smoothStep(sec, S012_START, S012_START + 0.3) *
-        (1 - smoothStep(sec, S013_END - 0.35, S013_END))
-      : 0;
-  const fadeOut = smoothStep(sec, S013_END - 0.3, S013_END);
+  // 2:39.47 (159.47s) 同步干脆收起阶梯，主角利落直落地面
+  const fadeOut = smoothStep(sec, 159.47, 159.65);
 
-  // V04 机械量尺与横挡板（L043 出现并逼近，L044 退开留刻度，贯穿至 L046 尾）
-  const rulerIn = smoothStep(sec, S008_START + 0.1, S008_START + 0.36);
-  const rulerOut = smoothStep(sec, S012_START - 0.1, S012_START + 0.22);
-  const rulerOpacity = rulerIn * (1 - rulerOut);
-
-  // 横挡板在 L043 压低逼近主角，L044 退回上方安全高度
-  const barPress =
-    smoothStep(sec, S008_RULER_PRESS, S008_RULER_PRESS + 0.28) *
-    (1 - smoothStep(sec, S009_START, S009_START + 0.36));
-  const barY = interpolate(barPress, [0, 1], [176, 232], CLAMP);
-
-  // L043–L045 那块惹祸的超大示意模块（先被塞进台面 → L044 被 #2 放到地上 → L045 被主角按回地面后淡出）
-  const bigBlockIn = smoothStep(sec, S008_BIG_BLOCK, S008_BIG_BLOCK + 0.2);
-  const bigBlockPutDown = smoothStep(
-    sec,
-    S009_PUT_BLOCK_DOWN,
-    S009_PUT_BLOCK_DOWN + 0.32,
-  );
-  const bigBlockTryLift =
-    sec >= S010_WRITE_SQRT && sec < S010_SWAP_THIN + 0.3
-      ? smoothStep(sec, S010_WRITE_SQRT + 0.1, S010_SWAP_THIN - 0.1) *
-        (1 - smoothStep(sec, S010_SWAP_THIN, S010_SWAP_THIN + 0.22))
-      : 0;
-  const bigBlockOut = smoothStep(sec, S010_END - 0.2, S010_END + 0.1);
-  const showBigBlock =
-    sec >= S008_BIG_BLOCK && sec <= S010_END + 0.12 && bigBlockOut < 0.99;
-
-  // L044 平台休息小凳
-  const stoolOpacity =
-    sec >= S009_START && sec <= S010_START + 0.25
-      ? smoothStep(sec, S009_START, S009_SIT_DOWN) *
-        (1 - smoothStep(sec, S010_START - 0.08, S010_START + 0.22))
-      : 0;
-
-  // L045 主角在板上写下 m ≍ √x
+  // L045 醒来亮出 m ≍ √x 步长牌，贯穿至 L046 登阶结束
   const sqrtBadge =
     sec >= S010_WRITE_SQRT && sec <= S012_START + 0.1
-      ? snapPop(linearProg(sec, S010_WRITE_SQRT, S010_WRITE_SQRT + 0.2), 0.14) *
+      ? snapPop(linearProg(sec, S010_WRITE_SQRT, S010_WRITE_SQRT + 0.18), 0.14) *
         (1 - smoothStep(sec, S012_START - 0.2, S012_START + 0.1))
       : 0;
 
+  // 5 级台阶由左侧 #2 (-1) 与右侧 #3 (+1) 从地面交替水平滑入主角脚下垫高！
   const builtSteps = [
-    { pop: step1, y: 506, w: 340, label: "Θ₁", pTag: "p¹" },
-    { pop: step2, y: 478, w: 310, label: "Θ₂ · PLATFORM", pTag: "p²" },
-    { pop: step3, y: 452, w: 274, label: "Θ₃", pTag: "p³" },
-    { pop: step4, y: 428, w: 242, label: "Θ₄", pTag: "p⁴" },
-    { pop: step5, y: 404, w: 212, label: "Θ₅", pTag: "pᵐ" },
+    { pop: step1, from: -1, y: 506, w: 300, label: "Θ₁", pTag: "p¹" },
+    { pop: step2, from: 1, y: 480, w: 276, label: "Θ₂", pTag: "p²" },
+    { pop: step3, from: -1, y: 454, w: 254, label: "Θ₃", pTag: "p³" },
+    { pop: step4, from: 1, y: 430, w: 232, label: "Θ₄", pTag: "p⁴" },
+    { pop: step5, from: -1, y: 406, w: 210, label: "Θ₅", pTag: "pᵐ" },
   ];
 
   return (
@@ -1517,8 +1524,6 @@ export const V03V04StairsAndRuler: React.FC<{ sec: number }> = ({ sec }) => {
       style={{
         position: "absolute",
         inset: 0,
-        transform: `scale(${1 - pullBackT * 0.08})`,
-        transformOrigin: "640px 532px",
         opacity: 1 - fadeOut,
         zIndex: 3,
         pointerEvents: "none",
@@ -1530,15 +1535,16 @@ export const V03V04StairsAndRuler: React.FC<{ sec: number }> = ({ sec }) => {
         viewBox="0 0 1280 720"
         style={{ position: "absolute", inset: 0 }}
       >
-        {/* V03 实体阶梯（中央 55% 区域内，底部严格贴住台面 y=532，绝不挡住外侧 #1/#4） */}
+        {/* V03 实体阶梯：每次由地面小助手从左/右侧交替滑塞进主角脚底垫高 */}
         {builtSteps.map((s, idx) => {
           if (s.pop <= 0.01) return null;
           const x = 640 - s.w / 2;
+          const slideX = s.from * (1 - s.pop) * 140;
           return (
             <g
               key={idx}
-              transform={`translate(0, ${(1 - s.pop) * 20})`}
-              opacity={clamp01(s.pop * 1.4)}
+              transform={`translate(${slideX}, 0)`}
+              opacity={clamp01(s.pop * 1.6)}
             >
               {/* 硬阴影 */}
               <rect
@@ -1627,186 +1633,45 @@ export const V03V04StairsAndRuler: React.FC<{ sec: number }> = ({ sec }) => {
           );
         })}
 
-        {/* L044 平台小凳 */}
-        {stoolOpacity > 0.01 && (
-          <g opacity={stoolOpacity}>
-            <rect
-              x={608}
-              y={456}
-              width={64}
-              height={12}
-              rx={4}
-              fill={POP_PALETTE.yellow}
-              stroke={POP_PALETTE.ink}
-              strokeWidth={3.2}
-            />
-            <line
-              x1={620}
-              y1={468}
-              x2={616}
-              y2={478}
-              stroke={POP_PALETTE.ink}
-              strokeWidth={4}
-              strokeLinecap="round"
-            />
-            <line
-              x1={660}
-              y1={468}
-              x2={664}
-              y2={478}
-              stroke={POP_PALETTE.ink}
-              strokeWidth={4}
-              strokeLinecap="round"
-            />
-          </g>
-        )}
-
-        {/* L043–L045 那块超大示意模块（惹祸 → 放下 → L045 试探举起被轻按回地面） */}
-        {showBigBlock && (
-          <g
-            transform={`translate(${interpolate(bigBlockPutDown, [0, 1], [442, 418], CLAMP)}, ${
-              interpolate(bigBlockPutDown, [0, 1], [358, 480], CLAMP) -
-              bigBlockTryLift * 32
-            })`}
-            opacity={bigBlockIn * (1 - bigBlockOut)}
-          >
-            <rect
-              x={4}
-              y={4}
-              width={76}
-              height={44}
-              rx={8}
-              fill={POP_PALETTE.ink}
-            />
-            <rect
-              x={0}
-              y={0}
-              width={76}
-              height={44}
-              rx={8}
-              fill={POP_PALETTE.yellow}
-              stroke={POP_PALETTE.ink}
-              strokeWidth={3.6}
-            />
-            <text
-              x={38}
-              y={27}
-              textAnchor="middle"
-              fontFamily={TERMINAL_MONO_FONT}
-              fontSize={14}
-              fontWeight={900}
-              fill={POP_PALETTE.ink}
-            >
-              Θ MAX
-            </text>
-          </g>
-        )}
-
-        {/* V04 冷灰机械量尺 + 硬边透视大小代价横挡板（位于右侧平台边缘 x=826） */}
-        {rulerOpacity > 0.01 && (
-          <g opacity={rulerOpacity}>
-            {/* 立柱量尺 */}
-            <rect
-              x={826}
-              y={136}
-              width={26}
-              height={394}
-              rx={6}
-              fill="#94A3B8"
-              stroke={POP_PALETTE.ink}
-              strokeWidth={4}
-            />
-            {/* 刻度线 */}
-            {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((k) => (
-              <line
-                key={k}
-                x1={826}
-                y1={164 + k * 36}
-                x2={k % 2 === 0 ? 842 : 836}
-                y2={164 + k * 36}
-                stroke={POP_PALETTE.ink}
-                strokeWidth={2.8}
-              />
-            ))}
-            <text
-              x={839}
-              y={124}
-              textAnchor="middle"
-              fontFamily={TERMINAL_MONO_FONT}
-              fontSize={11.5}
-              fontWeight={900}
-              fill="#CBD5E1"
-            >
-              SIZE COST
-            </text>
-
-            {/* 可移动硬边透视横挡板（L043 逼近主角头顶，L044 退开留刻度） */}
-            <g transform={`translate(0, ${barY})`}>
-              {/* 危险斜纹警示端 */}
-              <polygon
-                points="526,6 828,6 828,28 536,28"
-                fill={POP_PALETTE.ink}
-              />
-              <polygon
-                points="520,0 826,0 826,24 530,24"
-                fill={barPress > 0.3 ? POP_PALETTE.yellow : "#CBD5E1"}
-                stroke={POP_PALETTE.ink}
-                strokeWidth={4}
-                strokeLinejoin="round"
-              />
-              {/* 机械滑套 */}
-              <rect
-                x={818}
-                y={-6}
-                width={42}
-                height={36}
-                rx={6}
-                fill="#64748B"
-                stroke={POP_PALETTE.ink}
-                strokeWidth={3.8}
-              />
-              <text
-                x={674}
-                y={16.5}
-                textAnchor="middle"
-                fontFamily={TERMINAL_MONO_FONT}
-                fontSize={12}
-                fontWeight={900}
-                fill={POP_PALETTE.ink}
-              >
-                {barPress > 0.3 ? "HEIGHT / SIZE LIMIT ▼" : "COST SCALE"}
-              </text>
-            </g>
-          </g>
-        )}
-
-        {/* L045 主角写下的 m ≍ √x 目标牌（位于退开的横挡板上方，零重叠） */}
+        {/* L045 醒来拍板亮出的 m ≍ √x 目标牌（居中清爽，自然衔接到 L046 登阶） */}
         {sqrtBadge > 0.02 && (
           <g
-            transform={`translate(640, 114) scale(${sqrtBadge})`}
+            transform={`translate(640, 146) scale(${sqrtBadge})`}
             style={{ transformOrigin: "0px 0px" }}
           >
             <rect
-              x={-68}
-              y={-22}
-              width={142}
-              height={46}
-              rx={10}
+              x={-84}
+              y={-28}
+              width={174}
+              height={60}
+              rx={12}
               fill={POP_PALETTE.ink}
             />
             <rect
-              x={-72}
-              y={-26}
-              width={142}
-              height={46}
-              rx={10}
+              x={-88}
+              y={-32}
+              width={174}
+              height={60}
+              rx={12}
               fill={POP_PALETTE.mintLight}
               stroke={POP_PALETTE.ink}
               strokeWidth={4}
             />
             <text
               x={-1}
-              y={4}
+              y={-12}
+              textAnchor="middle"
+              fontFamily={TERMINAL_MONO_FONT}
+              fontSize={10}
+              fontWeight={900}
+              fill={POP_PALETTE.ink}
+              letterSpacing="0.06em"
+            >
+              Θ-LIFT STEP SIZE
+            </text>
+            <text
+              x={-1}
+              y={14}
               textAnchor="middle"
               fontFamily={TERMINAL_MONO_FONT}
               fontSize={20}

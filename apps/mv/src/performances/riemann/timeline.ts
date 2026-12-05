@@ -40,24 +40,24 @@ export const S007_RIGHT_WALK_START = 146.96;
 export const S007_RIGHT_HANDOFF = 147.48;
 export const S007_END = 148.44;
 
-// S008 · L043 (148.440 → 150.780)：登 V04 平台 → #2 塞超大块 → 大小代价挡板逼近缩脖子 → #3 伸爪拦住
+// S008 · L043 (148.440 → 150.780)：踊り場に着いたら — 派两小弟奋笔疾书，主角先跟拍看两拍 → 第 4 拍 (150.245s) 才歪身坐下准备入睡
 export const S008_START = 148.44;
-export const S008_BIG_BLOCK = 148.92;
-export const S008_RULER_PRESS = 149.42;
+export const S008_FRENZY_START = 148.563;
+export const S008_SIT_START = 150.245;
+export const S008_DREAM_START = 150.806;
 export const S008_END = 150.78;
 
-// S009 · L044 (150.825 → 152.930)：挡板退开留刻度 → 主角坐小凳 → #2 放下大块 → 互避视线 → 句尾 Levent 提示
+// S009 · L044 (150.780 → 152.930)：休憩タイムで一休み — 两小弟继续狂算 → 主角完全静止闭眼 dreaming（卡片与滑块精准卡 E014 节拍切入）→ 句尾弹起
 export const S009_START = 150.78;
-export const S009_SIT_DOWN = 151.12;
-export const S009_PUT_BLOCK_DOWN = 151.68;
-export const S009_LEVENT_PING = 152.45;
+export const S009_LEVENT_PING = 152.488;
 export const S009_END = 152.93;
 
-// S010 · L045 (152.930 → 155.063)：V05 展开“增益/代价”提示 → m ≍ √x → 轻按回超大块递薄块 → #2 认真点头
+// S010 · L045 (152.930 → 155.063)：醒来站起 + V05 展开“增益/代价”提示 → 亮出 m ≍ √x → 搭好前两级干净 Θ 起始阶梯，准备 L046 登高
 export const S010_START = 152.93;
-export const S010_HINT_OPEN = 153.1;
-export const S010_WRITE_SQRT = 153.62;
-export const S010_SWAP_THIN = 154.18;
+export const S010_HINT_OPEN = 153.049;
+export const S010_WRITE_SQRT = 153.609;
+export const S010_SWAP_THIN = 154.17;
+export const S010_STEP2_LOCK = 154.731;
 export const S010_END = 155.063;
 
 // S011 · L046 (155.063 → 157.440)：三次顺滑接力登阶，第三块一个眼神让 #2 收力轻放
@@ -91,14 +91,14 @@ export const S014_CARD3 = 164.35;
 export const S014_CONVERGE = 165.35;
 export const S014_END = 165.97;
 
-// S015 · L050 (165.970 → 170.717)：statement / axioms / kernels 三格核对 → #2 过早举爪又放下 → 真正等待 → ✓ Lean verified → Q.E.D.
+// S015 · L050 (165.970 → 170.717)：statement / axioms / kernels 三格核对 → #2 过早举爪又放下 → 2:48.44 (168.44s) superstar 爆点同步变绿 + Q.E.D. 彩球爆开 + 击掌庆祝！
 export const S015_START = 165.97;
-export const S015_CHK_STATEMENT = 166.55;
-export const S015_CHK_AXIOMS = 167.25;
-export const S015_PREMATURE_CHEER = 167.45;
-export const S015_WAIT_HUSH = 168.02;
-export const S015_CHK_KERNELS = 168.78;
-export const S015_QED_STAMP = 169.18;
+export const S015_CHK_STATEMENT = 166.48;
+export const S015_CHK_AXIOMS = 167.02;
+export const S015_PREMATURE_CHEER = 167.18;
+export const S015_WAIT_HUSH = 167.68;
+export const S015_CHK_KERNELS = 168.44;
+export const S015_QED_STAMP = 168.44;
 export const S015_EXIT_START = 170.18;
 export const S015_END = RIEMANN_END_SEC;
 

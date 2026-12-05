@@ -12,6 +12,7 @@ import {
   V05LeventCornerTerminal,
 } from "./riemann/props-act12";
 import { V06DoubleScrolls, V07EndpointAndLean } from "./riemann/props-act3";
+import { L043L044DreamingStage } from "./riemann/props-dreaming";
 import { RIEMANN_END_SEC, RIEMANN_START_SEC } from "./riemann/timeline";
 
 export {
@@ -48,8 +49,9 @@ export const RiemannResearchPerformance: React.FC<{
       {/* V06 双纸卷比较台 (zIndex: 6) */}
       <V06DoubleScrolls sec={sec} />
 
-      {/* 上方研究板 V02 / 终点板与 Lean 验证终端 V07 (zIndex: 7) */}
+      {/* 上方研究板 V02 / L043–L044 奋笔疾书与 dreaming 轨道 / 终点板与 Lean 验证终端 V07 (zIndex: 7) */}
       <V02DoublePointBoard sec={sec} />
+      <L043L044DreamingStage sec={sec} />
       <V07EndpointAndLean sec={sec} />
 
       {/* 左上角悬置 Levent 终端 V05 (zIndex: 8) */}

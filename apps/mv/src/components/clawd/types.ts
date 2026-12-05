@@ -32,7 +32,8 @@ export type ClawdEyes =
   | "wince"
   | "closed"
   | "shock"
-  | "inspect-right";
+  | "inspect-right"
+  | "hopeful";
 export type ClawdOutfit = "none" | "swag" | "gentleman" | "party";
 export type ClawdProp =
   | "none"

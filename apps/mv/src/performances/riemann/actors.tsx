@@ -34,14 +34,14 @@ import {
   S007_RIGHT_HANDOFF,
   S007_RIGHT_TEAR,
   S007_RIGHT_WALK_START,
-  S008_BIG_BLOCK,
-  S008_RULER_PRESS,
+  S008_DREAM_START,
+  S008_FRENZY_START,
+  S008_SIT_START,
   S008_START,
   S009_LEVENT_PING,
-  S009_PUT_BLOCK_DOWN,
-  S009_SIT_DOWN,
-  S009_START,
+  S010_END,
   S010_START,
+  S010_STEP2_LOCK,
   S010_SWAP_THIN,
   S010_WRITE_SQRT,
   S011_START,
@@ -52,33 +52,55 @@ import {
   S012_ALIGN_H,
   S012_CATCH_REM,
   S012_RETRACT_SCROLLS,
-  S012_SQUEEZE_IN,
   S012_START,
-  S013_CLASP_LOCK,
   S013_CLASP_SHOW,
-  S013_END,
   S013_START,
-  S013_STEP_ATTEMPT,
   S014_START,
   S015_CHK_KERNELS,
   S015_EXIT_START,
-  S015_PREMATURE_CHEER,
   S015_QED_STAMP,
   S015_START,
-  S015_WAIT_HUSH,
 } from "./timeline";
 
+const STAIR_STEP_TIMES = [
+  { t: S010_SWAP_THIN, h: 26 },
+  { t: S010_STEP2_LOCK, h: 26 },
+  { t: S011_STEP_1, h: 26 },
+  { t: S011_STEP_2, h: 24 },
+  { t: S011_STEP_3_PLACE, h: 24 },
+] as const;
+
 /**
- * 计算当前主角踩在 V03 阶梯上的累积升高量（像素，正值代表向上抬升）
+ * 采样主角踩在 V03 阶梯上的高度、每次被地面小助手垫入新台阶时的弹性小跳，以及落地轻压弹性。
+ * L048 开头（S013_START）轻快落回地面送出 Lean 程序编译。
  */
-function sampleStairElevation(sec: number): number {
-  const e1 = smoothStep(sec, S008_START, S008_START + 0.24) * 26;
-  const e2 = smoothStep(sec, S008_START + 0.14, S008_START + 0.38) * 28;
-  const e3 = smoothStep(sec, S011_STEP_1, S011_STEP_1 + 0.24) * 26;
-  const e4 = smoothStep(sec, S011_STEP_2, S011_STEP_2 + 0.24) * 24;
-  const e5 = smoothStep(sec, S011_STEP_3_PLACE, S011_STEP_3_PLACE + 0.24) * 24;
-  const backDown = smoothStep(sec, S013_END - 0.3, S014_START + 0.15);
-  return (e1 + e2 + e3 + e4 + e5) * (1 - backDown);
+function sampleStairMotion(sec: number): {
+  elev: number;
+  hopY: number;
+  landSquash: number;
+} {
+  let elev = 0;
+  let hopY = 0;
+  let landSquash = 0;
+  for (const s of STAIR_STEP_TIMES) {
+    // 起跳窗口 [t - 0.08, t + 0.16]：主角小蹦一下，新台阶正好从侧面垫到脚下
+    const liftT = smoothStep(sec, s.t - 0.04, s.t + 0.16);
+    elev += liftT * s.h;
+    const hop = pulseSin(sec, s.t - 0.08, 0.24);
+    hopY = Math.max(hopY, hop * 28);
+    // 落地瞬间弹性轻压
+    const squash = pulseSin(sec, s.t + 0.13, 0.14);
+    landSquash = Math.max(landSquash, squash);
+  }
+  // 2:39.47 (159.47s) 干脆利落重力直落地面（0.18s 落地 + 0.12s 轻压弹性）
+  const dropT = Math.max(0, Math.min(1, (sec - 159.47) / 0.18));
+  const backDown = dropT * dropT;
+  const dropSquash = pulseSin(sec, 159.65, 0.12);
+  return {
+    elev: elev * (1 - backDown),
+    hopY: hopY * (1 - backDown),
+    landSquash: Math.max(landSquash * (1 - backDown), dropSquash * 1.15),
+  };
 }
 
 export function resolveRiemannMainPlacement(sec: number): ClawdStagePlacement {
@@ -86,40 +108,25 @@ export function resolveRiemannMainPlacement(sec: number): ClawdStagePlacement {
   const toCenter = smoothStep(sec, S004_START, S004_CASE_SETTLE);
   let x = interpolate(toCenter, [0, 1], [76, 0], CLAMP);
 
-  // L047 纸卷抽离时轻晃一下
-  if (sec >= S012_RETRACT_SCROLLS && sec <= S012_CATCH_REM + 0.25) {
-    const dt = sec - S012_RETRACT_SCROLLS;
-    x += Math.sin(dt * 34) * 10 * Math.exp(-dt * 4.5);
+  // L049–L050（162.56s → 169.18s）：颤抖强度随等待递增，但即使最强也克制柔和（最大 0.90px）
+  if (sec >= 162.56 && sec < S015_QED_STAMP) {
+    const tRamp = smoothStep(sec, 162.56, S015_CHK_KERNELS);
+    const amp = 0.16 + 0.74 * tRamp * tRamp;
+    x += Math.sin(sec * 44) * amp;
   }
 
-  // L048 抬脚试跨向右侧终点，看到缺扣后老老实实收回来
-  if (sec >= S013_STEP_ATTEMPT && sec <= S013_CLASP_LOCK) {
-    const stepOut =
-      smoothStep(sec, S013_STEP_ATTEMPT, S013_STEP_ATTEMPT + 0.24) *
-      (1 - smoothStep(sec, S013_CLASP_SHOW + 0.2, S013_CLASP_SHOW + 0.55));
-    x += stepOut * 28;
-  }
-
-  const elev = sampleStairElevation(sec);
-  let y = -elev;
+  const { elev, hopY } = sampleStairMotion(sec);
+  let y = -(elev + hopY);
 
   // L050 Q.E.D. 最终克制释放轻跃
   if (sec >= S015_QED_STAMP && sec <= S015_QED_STAMP + 0.45) {
     y -= pulseSin(sec, S015_QED_STAMP, 0.36) * 22;
   }
 
-  // L047 镜头微拉远（三只略缩小，突出巨型双纸卷）
-  const pullBack =
-    sec >= S012_START && sec <= S014_START
-      ? smoothStep(sec, S012_START, S012_START + 0.3) *
-        (1 - smoothStep(sec, S013_END - 0.28, S014_START))
-      : 0;
-  const scale = interpolate(pullBack, [0, 1], [1, 0.88], CLAMP);
-
   return {
     x,
     y,
-    scale,
+    scale: 1,
     rotateDeg: 0,
     opacity: 1,
     zIndex: 5,
@@ -283,218 +290,286 @@ export function resolveRiemannMainActor(
     };
   }
 
-  // ── S008 · L043：刚抬头准备得意 → 横挡板挤过来被迫缩脖子 ──────────────────
-  if (sec < S009_START) {
-    const press = smoothStep(sec, S008_RULER_PRESS, S008_RULER_PRESS + 0.26);
-    const pose: ClawdPose = {
-      ...idle,
-      bodyOffsetY: idle.bodyOffsetY * 0.3 + 0.46 * press,
-      torsoScaleX: 1 + 0.11 * press,
-      torsoScaleY: 1 - 0.16 * press,
-      torsoTiltDeg: -3.2 * (1 - press) + 2.5 * press,
-      leftArmOffsetY: idle.leftArmOffsetY - 0.45 * press,
-      rightArmOffsetY: idle.rightArmOffsetY - 0.45 * press,
-    };
-    return {
-      ...base,
-      action: "idle",
-      eyes: press > 0.45 ? "wince" : "normal",
-      pose,
-      lookOffset: { x: 0.2 * press, y: -0.58 },
-    };
-  }
-
-  // ── S009 · L044：安静低谷——坐小凳喘气 → 与 #2 视线相遇各自移开停住 → 句尾看左上提示 ──
+  // ── S008 + S009 · L043–L044：派两小弟奋笔疾书 → 主角先跟拍监工两拍 → 第4拍歪身坐下 → L044 闭眼完全静止 dreaming → 句尾弹起 ──
   if (sec < S010_START) {
-    const sit = smoothStep(sec, S009_START + 0.08, S009_SIT_DOWN);
-    const lookAway =
-      sec >= S009_PUT_BLOCK_DOWN + 0.25 && sec < S009_LEVENT_PING;
-    const lookPing = sec >= S009_LEVENT_PING;
+    // 第 1 拍：双爪朝左右外展挥爪派活
+    const delegateWave = pulseSin(sec, S008_START + 0.04, 0.52);
+    // 比原来晚 2 拍：第 4 拍 (150.245s) 才干脆歪身坐下，句尾 152.70s 干脆弹起接 L045
+    const sitDown = smoothStep(sec, S008_SIT_START, S008_SIT_START + 0.34);
+    const standUp = smoothStep(sec, S010_START - 0.22, S010_START - 0.02);
+    const sitProg = sitDown * (1 - standUp);
+    const sleeping = sec >= S008_DREAM_START - 0.06 && sec < S010_START - 0.2;
 
-    const eyes: ClawdEyes =
-      sec < S009_PUT_BLOCK_DOWN ? "closed" : "normal";
+    // 睡前两拍保持轻快跟拍微律动；一旦进入 dreaming (sitProg≈1) 身体完全静止不动
+    const awakeWeight = 1 - sitProg;
+    const supervisorLook =
+      sec < S008_SIT_START
+        ? Math.sin((sec - S008_START) * 5.6) * 0.56
+        : 0;
+
+    const eyes: ClawdEyes = sleeping ? "closed" : "normal";
 
     const pose: ClawdPose = {
       ...idle,
-      bodyOffsetY: 0.32 * sit + Math.sin(sec * 2.4) * 0.05,
-      torsoTiltDeg: 2.2 * sit,
-      torsoScaleX: 1 + 0.03 * sit,
-      torsoScaleY: 1 - 0.05 * sit,
-      legLifts: [0.35 * sit, 0.35 * sit, 0.35 * sit, 0.35 * sit],
+      bodyOffsetX: idle.bodyOffsetX * awakeWeight,
+      bodyOffsetY: idle.bodyOffsetY * awakeWeight * 0.65 + 1.32 * sitProg,
+      torsoTiltDeg:
+        idle.torsoTiltDeg * awakeWeight * 0.5 +
+        (delegateWave > 0.05 ? Math.sin(sec * 11) * 3.8 * delegateWave : 0) +
+        6.4 * sitProg,
+      torsoScaleX: 1 + 0.025 * sitProg,
+      torsoScaleY: 1 - 0.025 * sitProg,
+      leftArmExtend:
+        idle.leftArmExtend * awakeWeight +
+        0.56 * delegateWave -
+        0.35 * sitProg,
+      rightArmExtend:
+        idle.rightArmExtend * awakeWeight +
+        0.56 * delegateWave -
+        0.35 * sitProg,
+      leftArmOffsetY:
+        idle.leftArmOffsetY * awakeWeight -
+        0.55 * delegateWave +
+        1.15 * sitProg,
+      rightArmOffsetY:
+        idle.rightArmOffsetY * awakeWeight -
+        0.55 * delegateWave +
+        1.15 * sitProg,
     };
+
+    const wakePing = sec >= S009_LEVENT_PING + 0.22;
     return {
       ...base,
       action: "idle",
       eyes,
       pose,
       lookOffset: {
-        x: lookPing ? -0.55 : lookAway ? 0.42 : -0.35,
-        y: lookPing ? -0.55 : 0.08,
+        x: wakePing ? -0.52 : supervisorLook,
+        y: wakePing ? -0.48 : 0.14 * sitProg,
       },
     };
   }
 
-  // ── S010 · L045：看 Levent 提示 → 写 m ≍ √x → 轻按回 #2 的超大块、递薄块 ──
+  // ── S010 · L045：醒来看左上角 Levent 方向提示 → 抬爪拍板亮出 m ≍ √x → 轻跳配合小弟垫好 Θ₁/Θ₂ ──
   if (sec < S011_START) {
-    const swap = smoothStep(sec, S010_SWAP_THIN - 0.14, S010_SWAP_THIN + 0.16);
+    const { hopY, landSquash } = sampleStairMotion(sec);
+    const airT = Math.min(1, hopY / 28);
+    const pointIdea =
+      smoothStep(sec, S010_WRITE_SQRT - 0.06, S010_WRITE_SQRT + 0.12) *
+      (1 - smoothStep(sec, S010_STEP2_LOCK + 0.1, S010_END));
     const pose: ClawdPose = {
       ...idle,
-      bodyOffsetY: idle.bodyOffsetY * 0.4,
-      torsoTiltDeg: -3.8 * swap,
-      leftArmExtend: idle.leftArmExtend + 0.55 * swap,
-      leftArmOffsetY: idle.leftArmOffsetY + 0.38 * swap,
-      rightArmExtend: idle.rightArmExtend + 0.28 * (1 - swap),
-      rightArmOffsetY: idle.rightArmOffsetY - 0.5 * (1 - swap),
+      bodyOffsetY: idle.bodyOffsetY * 0.35 + 0.22 * landSquash - 0.15 * airT,
+      torsoScaleX: 1 + 0.065 * landSquash - 0.045 * airT,
+      torsoScaleY: 1 - 0.075 * landSquash + 0.055 * airT,
+      torsoTiltDeg: idle.torsoTiltDeg * 0.35 - 3.4 * pointIdea,
+      rightArmExtend: idle.rightArmExtend + 0.5 * pointIdea + 0.28 * airT,
+      rightArmOffsetY: idle.rightArmOffsetY - 1.0 * pointIdea - 0.45 * airT,
+      leftArmExtend: idle.leftArmExtend + 0.28 * airT,
+      leftArmOffsetY: idle.leftArmOffsetY - 0.45 * airT,
+      legLifts: [0.45 * airT, 0.45 * airT, 0.45 * airT, 0.45 * airT],
     };
     return {
       ...base,
       action: "idle",
-      eyes: sec >= S010_SWAP_THIN + 0.35 ? "happy" : "normal",
+      eyes: sec >= S010_WRITE_SQRT + 0.08 ? "happy" : "normal",
       pose,
       lookOffset: {
-        x: sec < S010_WRITE_SQRT ? -0.52 : -0.38,
-        y: sec < S010_WRITE_SQRT ? -0.52 : 0.12,
+        x: sec < S010_WRITE_SQRT ? -0.56 : 0.18,
+        y: sec < S010_WRITE_SQRT ? -0.52 : -0.32,
       },
     };
   }
 
-  // ── S011 · L046：三步顺滑接力，第三块一个眼神让 #2 收力轻放 ───────────────
+  // ── S011 · L046：三步弹性小跳被地面助手垫高，第三块一个眼神让 #2 轻放 ────
   if (sec < S012_START) {
-    const p1 = pulseSin(sec, S011_STEP_1, 0.24);
-    const p2 = pulseSin(sec, S011_STEP_2, 0.24);
-    const p3 = pulseSin(sec, S011_STEP_3_PLACE, 0.24);
-    const pulse = Math.max(p1, p2, p3);
+    const { hopY, landSquash } = sampleStairMotion(sec);
+    const airT = Math.min(1, hopY / 28);
     const glanceLeft =
       sec >= S011_STEP_3_GLANCE && sec < S011_STEP_3_PLACE;
 
     const pose: ClawdPose = {
       ...idle,
-      bodyOffsetY: idle.bodyOffsetY * 0.4 - 0.22 * pulse,
-      torsoTiltDeg: glanceLeft ? -3.5 : 2.5 * pulse,
-      leftArmExtend: idle.leftArmExtend + 0.3 * pulse,
-      rightArmExtend: idle.rightArmExtend + 0.3 * pulse,
+      bodyOffsetY: idle.bodyOffsetY * 0.35 + 0.24 * landSquash - 0.16 * airT,
+      torsoScaleX: 1 + 0.07 * landSquash - 0.05 * airT,
+      torsoScaleY: 1 - 0.08 * landSquash + 0.06 * airT,
+      torsoTiltDeg: glanceLeft ? -3.8 : 2.2 * airT,
+      leftArmExtend: idle.leftArmExtend + 0.34 * airT,
+      rightArmExtend: idle.rightArmExtend + 0.34 * airT,
+      leftArmOffsetY: idle.leftArmOffsetY - 0.55 * airT,
+      rightArmOffsetY: idle.rightArmOffsetY - 0.55 * airT,
+      legLifts: [0.5 * airT, 0.5 * airT, 0.5 * airT, 0.5 * airT],
     };
     return {
       ...base,
       action: "idle",
-      eyes: sec >= S011_STEP_3_PLACE + 0.1 ? "happy" : "normal",
+      eyes: sec >= S011_STEP_3_PLACE + 0.12 ? "happy" : "normal",
       pose,
       lookOffset: {
-        x: glanceLeft ? -0.62 : 0.15,
-        y: glanceLeft ? 0.05 : -0.15,
+        x: glanceLeft ? -0.62 : 0.1,
+        y: glanceLeft ? 0.15 : -0.1,
       },
     };
   }
 
-  // ── S012 · L047：被双纸卷挤出中缝 → 卷回轻晃 → 稳接余项恢复正经 ────────────
+  // ── S012 · L047：双爪合拢对消两张小巧 h 卡片 → 凝神推演炼成 RH_proof.lean ──
   if (sec < S013_START) {
-    const squeezed =
-      smoothStep(sec, S012_SQUEEZE_IN, S012_SQUEEZE_IN + 0.22) *
-      (1 - smoothStep(sec, S012_RETRACT_SCROLLS, S012_RETRACT_SCROLLS + 0.14));
-    const wobbleDt = sec - S012_RETRACT_SCROLLS;
-    const wobble =
-      wobbleDt >= 0 && wobbleDt < 0.42
-        ? Math.sin(wobbleDt * 38) * 9 * Math.exp(-wobbleDt * 4.5)
-        : 0;
-    const catchRem = smoothStep(sec, S012_CATCH_REM - 0.1, S012_CATCH_REM + 0.12);
-
+    const clapMerge = pulseSin(sec, S012_ALIGN_H - 0.08, 0.44);
+    const forgeLean = smoothStep(
+      sec,
+      S012_RETRACT_SCROLLS,
+      S012_CATCH_REM + 0.15,
+    );
     const pose: ClawdPose = {
       ...idle,
-      bodyOffsetY: idle.bodyOffsetY * 0.35 + 0.1 * catchRem,
-      torsoScaleX: 1 - 0.1 * squeezed,
-      torsoScaleY: 1 + 0.08 * squeezed,
-      torsoTiltDeg: wobble,
-      leftArmExtend: idle.leftArmExtend - 0.3 * squeezed + 0.35 * catchRem,
-      rightArmExtend: idle.rightArmExtend - 0.3 * squeezed + 0.35 * catchRem,
-      leftArmOffsetY: idle.leftArmOffsetY - 0.35 * catchRem,
-      rightArmOffsetY: idle.rightArmOffsetY - 0.35 * catchRem,
+      bodyOffsetY: idle.bodyOffsetY * 0.35 - 0.15 * clapMerge,
+      torsoScaleX: 1 + 0.05 * clapMerge,
+      torsoScaleY: 1 - 0.05 * clapMerge,
+      torsoTiltDeg: Math.sin(sec * 16) * 1.4 * forgeLean,
+      leftArmExtend: idle.leftArmExtend + 0.45 * clapMerge + 0.32 * forgeLean,
+      rightArmExtend: idle.rightArmExtend + 0.45 * clapMerge + 0.32 * forgeLean,
+      leftArmOffsetY: idle.leftArmOffsetY - 0.65 * clapMerge - 0.4 * forgeLean,
+      rightArmOffsetY: idle.rightArmOffsetY - 0.65 * clapMerge - 0.4 * forgeLean,
     };
     return {
       ...base,
       action: "idle",
-      eyes: "normal",
+      eyes: sec >= S012_CATCH_REM + 0.18 ? "happy" : "normal",
       pose,
       lookOffset: {
-        x: sec >= S012_ALIGN_H && sec < S012_RETRACT_SCROLLS ? 0 : 0.05,
-        y: sec >= S012_CATCH_REM ? 0.18 : -0.2,
+        x: 0,
+        y: forgeLean > 0.3 ? -0.35 : -0.18,
       },
     };
   }
 
-  // ── S013 · L048：抬爪要跨过终点 → 看一眼缺扣，收回脚先小心接好扣子 ──────────
+  // ── S013 · L048：落回地面，双爪向上一举把 RH_proof.lean 送进正上方 Lean 编译窗口 ──
   if (sec < S014_START) {
-    const attempt =
-      smoothStep(sec, S013_STEP_ATTEMPT, S013_STEP_ATTEMPT + 0.22) *
-      (1 - smoothStep(sec, S013_CLASP_SHOW + 0.15, S013_CLASP_SHOW + 0.45));
-    const lockClasp = smoothStep(sec, S013_CLASP_LOCK - 0.22, S013_CLASP_LOCK);
-
+    const sendUp =
+      smoothStep(sec, S013_START + 0.32, S013_CLASP_SHOW) *
+      (1 - smoothStep(sec, S013_CLASP_SHOW + 0.45, S013_CLASP_SHOW + 0.85));
     const pose: ClawdPose = {
       ...idle,
-      bodyOffsetY: idle.bodyOffsetY * 0.35 + 0.12 * lockClasp,
-      torsoTiltDeg: 5.2 * attempt + 3.5 * lockClasp,
-      rightArmExtend: idle.rightArmExtend + 0.42 * attempt + 0.48 * lockClasp,
-      rightArmOffsetY: idle.rightArmOffsetY - 0.45 * attempt + 0.25 * lockClasp,
-      legLifts: [0, 0, 0.35 * attempt, 0.55 * attempt],
+      bodyOffsetY: idle.bodyOffsetY * 0.35 - 0.24 * sendUp,
+      torsoTiltDeg: 0,
+      leftArmExtend: idle.leftArmExtend + 0.48 * sendUp,
+      rightArmExtend: idle.rightArmExtend + 0.48 * sendUp,
+      leftArmOffsetY: idle.leftArmOffsetY - 1.35 * sendUp,
+      rightArmOffsetY: idle.rightArmOffsetY - 1.35 * sendUp,
     };
     return {
       ...base,
       action: "idle",
       eyes: "normal",
       pose,
-      lookOffset: { x: 0.52, y: lockClasp > 0.2 ? 0.32 : -0.1 },
+      lookOffset: { x: 0, y: -0.68 },
     };
   }
 
-  // ── S014 · L049：这次真的在想（克制紧绷微颤，不复演温度计爆炸与 Dab） ───────
+  // ── S014 · L049：162.56s 起五只同步亮起期待高光眼，主角双手缓缓往胸前收拢（1.0s 慢收，留一部分在矩形外）+ 原生 walk 步态原地加速跺脚 ──
   if (sec < S015_START) {
-    const dt = sec - S014_START;
-    const focusT = smoothStep(sec, S014_START, S014_START + 0.5);
-    const microVib = Math.sin(dt * 42) * 0.9 * focusT;
+    const expectingOn = sec >= 162.56;
+    const holdFront = smoothStep(sec, 162.56, 163.55);
+    const tRamp = smoothStep(sec, 162.56, S015_CHK_KERNELS);
+    const tiltAmp = 0.12 + 0.46 * tRamp * tRamp;
+    const microTilt = expectingOn ? Math.sin(sec * 36) * tiltAmp : 0;
+
+    // 原生 walk 步态：速度从 0.55x 丝滑递增到 1.55x，幅度从 0.25 递增到 1.0
+    const walkDt = Math.max(0, sec - 162.56);
+    const walkTime = walkDt * (0.55 + 0.5 * tRamp);
+    const walkPose = resolveClawdPose({ action: "walk", rhythm, timeSec: walkTime });
+    const stompAmp = expectingOn ? 0.25 + 0.75 * tRamp : 0;
+    const stompLifts: [number, number, number, number] = [
+      walkPose.legLifts[0] * stompAmp,
+      walkPose.legLifts[1] * stompAmp,
+      walkPose.legLifts[2] * stompAmp,
+      walkPose.legLifts[3] * stompAmp,
+    ];
+    const stompBob = expectingOn ? walkPose.bodyOffsetY * stompAmp * 0.45 : 0;
 
     const pose: ClawdPose = {
       ...idle,
-      bodyOffsetY: idle.bodyOffsetY * 0.2 + 0.1 * focusT,
-      torsoTiltDeg: microVib,
-      torsoScaleX: 1 - 0.02 * focusT,
-      torsoScaleY: 1 + 0.02 * focusT,
-      leftArmExtend: idle.leftArmExtend - 0.2 * focusT,
-      rightArmExtend: idle.rightArmExtend - 0.2 * focusT,
+      bodyOffsetY: expectingOn ? 0.05 + stompBob : idle.bodyOffsetY * 0.3,
+      torsoTiltDeg: microTilt,
+      torsoScaleX: expectingOn ? 1.015 : 1,
+      torsoScaleY: expectingOn ? 0.985 : 1,
+      legLifts: expectingOn ? stompLifts : idle.legLifts,
+      // 双手往中间微靠但保留约 1/4 在身体矩形外侧 (x=2 / x=14)，呼应第一副歌胸前手势
+      leftHandReach:
+        holdFront > 0.01
+          ? { front: holdFront, frontX: 1.48, frontY: 4.62 + stompBob * 0.5 }
+          : undefined,
+      rightHandReach:
+        holdFront > 0.01
+          ? { front: holdFront, frontX: 12.52, frontY: 4.62 + stompBob * 0.5 }
+          : undefined,
     };
     return {
       ...base,
       action: "idle",
-      eyes: dt > 1.4 ? "wince" : "closed",
+      eyes: expectingOn ? "hopeful" : "normal",
       pose,
-      lookOffset: { x: 0, y: -0.35 },
+      lookOffset: { x: 0, y: -0.64 },
     };
   }
 
-  // ── S015 · L050：死盯三格检查 → 真正等完才释放欢呼！ ──────────────────────
-  const solved = sec >= S015_CHK_KERNELS;
+  // ── S015 · L050：继续双手微靠胸前 + 原生 walk 加速跺脚死盯三格检查 → 169.18s 彩球爆开彻底释放欢呼！ ──
+  const solved = sec >= S015_QED_STAMP;
+  const expecting = !solved;
+  const tRamp = smoothStep(sec, 162.56, S015_CHK_KERNELS);
+  const tiltAmp = 0.12 + 0.46 * tRamp * tRamp;
+  const walkDt = Math.max(0, sec - 162.56);
+  const walkTime = walkDt * (0.55 + 0.5 * tRamp);
+  const walkPose = resolveClawdPose({ action: "walk", rhythm, timeSec: walkTime });
+  const stompAmp = 0.25 + 0.75 * tRamp;
+  const stompLifts: [number, number, number, number] = [
+    walkPose.legLifts[0] * stompAmp,
+    walkPose.legLifts[1] * stompAmp,
+    walkPose.legLifts[2] * stompAmp,
+    walkPose.legLifts[3] * stompAmp,
+  ];
+  const stompBob = walkPose.bodyOffsetY * stompAmp * 0.45;
+  const releaseFront =
+    1 - smoothStep(sec, S015_QED_STAMP - 0.04, S015_QED_STAMP + 0.12);
+
   const cheer =
     sec >= S015_QED_STAMP
       ? smoothStep(sec, S015_QED_STAMP, S015_QED_STAMP + 0.22) *
         (1 - smoothStep(sec, S015_EXIT_START, S015_EXIT_START + 0.35))
       : 0;
-  const jump = pulseSin(sec, S015_QED_STAMP, 0.36);
+  const jump = pulseSin(sec, S015_QED_STAMP, 0.38);
 
   const pose: ClawdPose = {
     ...idle,
-    bodyOffsetY: idle.bodyOffsetY * 0.45 - 0.26 * jump,
-    torsoTiltDeg: idle.torsoTiltDeg * 0.4 + Math.sin(sec * 10) * 2.5 * cheer,
-    leftArmExtend: idle.leftArmExtend + 0.52 * cheer,
-    rightArmExtend: idle.rightArmExtend + 0.52 * cheer,
-    leftArmOffsetY: idle.leftArmOffsetY - 1.35 * cheer,
-    rightArmOffsetY: idle.rightArmOffsetY - 1.35 * cheer,
-    legLifts: [jump * 0.4, jump * 0.4, jump * 0.4, jump * 0.4],
+    bodyOffsetY: expecting
+      ? 0.05 + stompBob
+      : idle.bodyOffsetY * 0.45 - 0.26 * jump,
+    torsoTiltDeg: expecting
+      ? Math.sin(sec * 36) * tiltAmp
+      : idle.torsoTiltDeg * 0.4 + Math.sin(sec * 10) * 2.5 * cheer,
+    leftArmExtend: expecting ? idle.leftArmExtend : idle.leftArmExtend + 0.52 * cheer,
+    rightArmExtend: expecting ? idle.rightArmExtend : idle.rightArmExtend + 0.52 * cheer,
+    leftArmOffsetY: expecting ? idle.leftArmOffsetY : idle.leftArmOffsetY - 1.35 * cheer,
+    rightArmOffsetY: expecting ? idle.rightArmOffsetY : idle.rightArmOffsetY - 1.35 * cheer,
+    leftHandReach:
+      releaseFront > 0.01
+        ? { front: releaseFront, frontX: 1.48, frontY: 4.62 + stompBob * 0.5 }
+        : undefined,
+    rightHandReach:
+      releaseFront > 0.01
+        ? { front: releaseFront, frontX: 12.52, frontY: 4.62 + stompBob * 0.5 }
+        : undefined,
+    legLifts: expecting
+      ? stompLifts
+      : [jump * 0.4, jump * 0.4, jump * 0.4, jump * 0.4],
   };
 
   return {
     ...base,
     action: solved ? "bounce" : "idle",
-    eyes: solved ? "happy" : "normal",
+    eyes: solved ? "happy" : "hopeful",
     pose,
-    lookOffset: { x: 0, y: solved ? -0.15 : -0.58 },
+    lookOffset: { x: 0, y: solved ? -0.15 : -0.64 },
   };
 }
 
@@ -503,14 +578,8 @@ export function resolveRiemannMainActor(
  * 供位置渲染与瞬时速度检测共用，确保任意位移都自动触发原生四足交替踱步动画！
  */
 function sampleAssistantsX(sec: number): { x2: number; x3: number } {
-  const pullOut =
-    sec >= S012_START && sec <= S014_START
-      ? smoothStep(sec, S012_START, S012_START + 0.28) *
-        (1 - smoothStep(sec, S013_END - 0.25, S014_START))
-      : 0;
-
-  let x2 = -254 - pullOut * 34;
-  let x3 = 254 + pullOut * 34;
+  let x2 = -254;
+  let x3 = 254;
 
   // L039–L040：左侧 #2 踱步搬提箱到中间再踱步退回；右侧 #3 忙碌往返小碎步递 11/13/17/19，19 卡住时再凑近拨正
   if (sec >= S004_CASE_IN && sec < S006_START) {
@@ -540,20 +609,24 @@ function sampleAssistantsX(sec: number): { x2: number; x3: number } {
       (1 - smoothStep(sec, S007_END - 0.24, S007_END));
     x2 = interpolate(walkIn2, [0, 1], [-254, -194], CLAMP);
     x3 = interpolate(walkIn3, [0, 1], [254, 194], CLAMP);
-  } else if (sec >= S011_START && sec < S012_START) {
-    // L046：三步默契接力递薄模块，#2 随三步轻快凑近递送
-    const relay2 = Math.max(
+  } else if (sec >= S008_START && sec < S010_START) {
+    // L043–L044：#2/#3 在两侧埋头奋笔疾书高速演算（稳站 ±246，给中间 dreaming 的主角留出通透舞台）
+    const settle = smoothStep(sec, S008_START, S008_FRENZY_START);
+    x2 = interpolate(settle, [0, 1], [-254, -246], CLAMP);
+    x3 = interpolate(settle, [0, 1], [254, 246], CLAMP);
+  } else if (sec >= S010_START && sec < S012_START) {
+    // L045–L046：#2 与 #3 稳稳站在地面，左右交替凑近往主角脚底垫台阶！
+    const push2 = Math.max(
+      pulseSin(sec, S010_SWAP_THIN - 0.14, 0.34),
       pulseSin(sec, S011_STEP_1 - 0.14, 0.34),
-      pulseSin(sec, S011_STEP_2 - 0.14, 0.34),
-      pulseSin(sec, S011_STEP_3_PLACE - 0.18, 0.38),
+      pulseSin(sec, S011_STEP_3_PLACE - 0.14, 0.34),
     );
-    x2 = -254 + relay2 * 30;
-  } else if (sec >= S013_START && sec < S014_START) {
-    // L048：#3 踱步凑近递出 Landau 连接扣，锁上后再退回
-    const claspStep =
-      smoothStep(sec, S013_CLASP_SHOW - 0.18, S013_CLASP_SHOW + 0.12) *
-      (1 - smoothStep(sec, S013_CLASP_LOCK + 0.15, S013_END - 0.1));
-    x3 = 254 + pullOut * 34 - claspStep * 42;
+    const push3 = Math.max(
+      pulseSin(sec, S010_STEP2_LOCK - 0.14, 0.34),
+      pulseSin(sec, S011_STEP_2 - 0.14, 0.34),
+    );
+    x2 = -254 + push2 * 44;
+    x3 = 254 - push3 * 44;
   }
 
   return { x2, x3 };
@@ -582,16 +655,23 @@ export const RiemannAssistantsLayer: React.FC<{
     timeSec: sec * 1.18 + 0.35,
   });
 
-  const elev = sampleStairElevation(sec);
-  // 助手在低台或随登阶跟在左右两侧（比主角略低半阶以突出层次）
-  const assistY = -elev * 0.65;
+  // 两位小助手始终稳稳踩在舞台地面上，不再悬空上升！
+  const assistY = 0;
 
-  // L047 拉远时助手稍微外撤让位给巨卷，L049–L050 回归标准站位
-  const pullOut =
-    sec >= S012_START && sec <= S014_START
-      ? smoothStep(sec, S012_START, S012_START + 0.28) *
-        (1 - smoothStep(sec, S013_END - 0.25, S014_START))
-      : 0;
+  // L049–L050（162.56s → 169.18s）颤抖强度递增且更柔和（最大 0.88px）
+  const isExpecting = sec >= 162.56 && sec < S015_QED_STAMP;
+  const tRampAssist = smoothStep(sec, 162.56, S015_CHK_KERNELS);
+  const shiverAmp = 0.15 + 0.72 * tRampAssist * tRampAssist;
+  const tiltAmpAssist = 0.1 + 0.45 * tRampAssist * tRampAssist;
+  const shiver2X = isExpecting ? Math.sin(sec * 41 + 1.2) * shiverAmp : 0;
+  const shiver3X = isExpecting ? Math.sin(sec * 43 + 2.6) * shiverAmp : 0;
+
+  // 169.18s Q.E.D. 情绪爆发：#1/#4 已提前贴近，现在只需干脆垂直跳起、互相微靠 10px 空中啪地击掌，落地即原地站稳！
+  const highFiveJump = pulseSin(sec, S015_QED_STAMP, 0.34);
+  const highFiveLean = pulseSin(sec, S015_QED_STAMP, 0.36);
+  const hf2X = -10 * highFiveLean;
+  const hf3X = 10 * highFiveLean;
+  const hfY = -highFiveJump * 42;
 
   const { x2, x3 } = sampleAssistantsX(sec);
   const prev = sampleAssistantsX(sec - 0.04);
@@ -656,51 +736,63 @@ export const RiemannAssistantsLayer: React.FC<{
       look2X = 0.58;
       look2Y = -0.18;
     }
-  } else if (sec >= S008_BIG_BLOCK && sec < S009_START) {
-    // L043 惯性塞上超大块
-    rightArm2Ext += 0.42;
-    rightArm2Y -= 0.5;
-  } else if (sec >= S009_START && sec < S010_START) {
-    // L044 看见主角坐下，慢慢放下大块，对视后移开视线
-    const away = sec >= S009_PUT_BLOCK_DOWN + 0.22;
-    look2X = away ? -0.45 : 0.45;
-    look2Y = 0.12;
-  } else if (sec >= S010_SWAP_THIN && sec < S011_START) {
-    // L045 接过薄块认真点头
-    const nod = pulseSin(sec, S010_SWAP_THIN + 0.35, 0.26);
-    tilt2 = 5.5 * nod;
-    eyes2 = "happy";
-  } else if (sec >= S011_START && sec < S012_START) {
-    // L046 第三块差点发力猛推，被主角一眼看住立刻收力轻放
-    const overPush =
-      smoothStep(sec, S011_STEP_3_GLANCE - 0.12, S011_STEP_3_GLANCE + 0.08) *
-      (1 - smoothStep(sec, S011_STEP_3_GLANCE + 0.14, S011_STEP_3_PLACE));
-    rightArm2Ext += 0.5 * overPush;
-    tilt2 = 7 * overPush;
+  } else if (sec >= S008_START && sec < S010_START) {
+    // L043–L044：#2 原生外侧左爪高速握笔奋笔疾书，内侧右爪收近身体（干净两只手），卖力肝超长辅助多项式！
+    const frenzy = smoothStep(sec, S008_FRENZY_START - 0.1, S008_FRENZY_START + 0.14);
+    leftArm2Ext = -0.06 + Math.sin(sec * 48) * 0.28 * frenzy;
+    leftArm2Y += (0.24 + Math.cos(sec * 34) * 0.22) * frenzy;
+    rightArm2Ext = -1.2 * frenzy;
+    tilt2 = (-8.5 + Math.sin(sec * 24) * 2.1) * frenzy;
+    look2X = -0.68;
+    look2Y = 0.42;
+    eyes2 = Math.sin(sec * 3.1) > 0.42 && frenzy > 0.5 ? "wince" : "normal";
+  } else if (sec >= S010_START && sec < S012_START) {
+    // L045–L046：#2 在地面伸出内侧右爪，把 Θ₁ / Θ₃ / Θ₅ 一块一块垫到主角脚下！
+    const push2 = Math.max(
+      pulseSin(sec, S010_SWAP_THIN - 0.06, 0.28),
+      pulseSin(sec, S011_STEP_1 - 0.06, 0.28),
+      pulseSin(sec, S011_STEP_3_PLACE - 0.06, 0.28),
+    );
+    rightArm2Ext += 0.62 * push2;
+    rightArm2Y -= 0.42 * push2;
+    tilt2 = 5.5 * push2;
+    look2X = 0.56;
+    look2Y = -0.35;
+    eyes2 = push2 > 0.25 ? "happy" : "normal";
+  } else if (sec >= S012_START && sec < S014_START) {
+    // L047–L048：在地面仰望主角对消 h、炼成 Lean 程序并送去编译
+    look2X = 0.48;
+    look2Y = -0.58;
   } else if (sec >= S014_START && sec < S015_START) {
-    // L049 先伸爪想递，见主角凝神又轻轻收回
-    const tryHand =
-      smoothStep(sec, S014_START + 0.4, S014_START + 0.7) *
-      (1 - smoothStep(sec, S014_START + 1.1, S014_START + 1.45));
-    rightArm2Ext += 0.45 * tryHand;
-    rightArm2Y -= 0.3 * tryHand;
+    // L049：162.56s 起同步切亮晶晶高光眼 + 递增柔和微颤抬头期待！
+    const expectingOn = sec >= 162.56;
+    eyes2 = expectingOn ? "hopeful" : "normal";
+    look2X = 0.36;
+    look2Y = -0.64;
+    tilt2 = expectingOn ? Math.sin(sec * 35 + 1.0) * tiltAmpAssist : 0;
   } else if (sec >= S015_START) {
-    // L050 喜剧神来之笔：前两格亮绿时 #2 已经高举双爪欢呼，瞄到第三格还在转，默默放下！
-    const premature =
-      smoothStep(sec, S015_PREMATURE_CHEER, S015_PREMATURE_CHEER + 0.16) *
-      (1 - smoothStep(sec, S015_WAIT_HUSH, S015_WAIT_HUSH + 0.22));
+    // L050：#2 在 166.95s–167.85s 轻轻向左转头与 #1 对视互相缓解紧张情绪 → 168.44s 垂直跳起与 #1 击掌！
+    const eyeContact2 =
+      smoothStep(sec, 166.95, 167.12) * (1 - smoothStep(sec, 167.68, 167.88));
     const finalCheer =
       sec >= S015_QED_STAMP
-        ? smoothStep(sec, S015_QED_STAMP, S015_QED_STAMP + 0.2) *
+        ? smoothStep(sec, S015_QED_STAMP, S015_QED_STAMP + 0.16) *
           (1 - smoothStep(sec, S015_EXIT_START, S015_EXIT_START + 0.3))
         : 0;
-    const raise = Math.max(premature, finalCheer);
-    leftArm2Ext += 0.5 * raise;
-    rightArm2Ext += 0.5 * raise;
-    leftArm2Y -= 1.25 * raise;
-    rightArm2Y -= 1.25 * raise;
-    eyes2 = raise > 0.35 ? "happy" : "normal";
-    look2Y = raise > 0.35 ? -0.15 : -0.58;
+    leftArm2Ext += 0.72 * highFiveLean + 0.35 * finalCheer;
+    rightArm2Ext += 0.3 * finalCheer;
+    leftArm2Y -= 1.45 * highFiveLean + 0.4 * finalCheer;
+    rightArm2Y -= 0.65 * finalCheer;
+    eyes2 = finalCheer > 0.3 ? "happy" : "hopeful";
+    look2X = highFiveLean > 0.2 ? -0.58 : eyeContact2 > 0.2 ? -0.74 : 0.32;
+    look2Y = finalCheer > 0.3 ? -0.2 : eyeContact2 > 0.2 ? 0.02 : -0.64;
+    if (highFiveLean > 0.1) {
+      tilt2 = -7.5 * highFiveLean;
+    } else if (eyeContact2 > 0.1) {
+      tilt2 = -2.8 * eyeContact2;
+    } else if (sec < S015_QED_STAMP) {
+      tilt2 = Math.sin(sec * 35 + 1.0) * tiltAmpAssist;
+    }
   }
 
   // ── #3 检查助手表情与姿态 ──
@@ -754,28 +846,61 @@ export const RiemannAssistantsLayer: React.FC<{
       look3X = -0.58;
       look3Y = -0.18;
     }
-  } else if (sec >= S008_RULER_PRESS && sec < S009_START) {
-    // L043 从侧面伸爪拦住下一块
-    leftArm3Ext += 0.52;
-    leftArm3Y -= 0.45;
-    tilt3 = -4.5;
-  } else if (sec >= S013_CLASP_SHOW && sec < S014_START) {
-    // L048 递来未锁的 Landau 连接扣
-    leftArm3Ext += 0.52;
-    leftArm3Y -= 0.35;
+  } else if (sec >= S008_START && sec < S010_START) {
+    // L043–L044：#3 原生外侧右爪高速握笔奋笔疾书，内侧左爪收近身体（干净两只手），对称狂算！
+    const frenzy = smoothStep(sec, S008_FRENZY_START - 0.1, S008_FRENZY_START + 0.14);
+    rightArm3Ext = -0.06 + Math.sin(sec * 50 + 0.9) * 0.28 * frenzy;
+    rightArm3Y += (0.24 + Math.cos(sec * 36 + 0.5) * 0.22) * frenzy;
+    leftArm3Ext = -1.2 * frenzy;
+    tilt3 = (8.5 - Math.sin(sec * 24 + 0.8) * 2.1) * frenzy;
+    look3X = 0.68;
+    look3Y = 0.42;
+    eyes3 = Math.sin(sec * 3.1 + 1.5) > 0.42 && frenzy > 0.5 ? "wince" : "normal";
+  } else if (sec >= S010_START && sec < S012_START) {
+    // L045–L046：#3 在地面伸出内侧左爪，把 Θ₂ / Θ₄ 交替垫到主角脚下！
+    const push3 = Math.max(
+      pulseSin(sec, S010_STEP2_LOCK - 0.06, 0.28),
+      pulseSin(sec, S011_STEP_2 - 0.06, 0.28),
+    );
+    leftArm3Ext += 0.62 * push3;
+    leftArm3Y -= 0.42 * push3;
+    tilt3 = -5.5 * push3;
+    look3X = -0.56;
+    look3Y = -0.35;
+    eyes3 = push3 > 0.25 ? "happy" : "normal";
+  } else if (sec >= S012_START && sec < S014_START) {
+    // L047–L048：在地面仰望主角对消 h、炼成 Lean 程序并送去编译
+    look3X = -0.48;
+    look3Y = -0.58;
+  } else if (sec >= S014_START && sec < S015_START) {
+    // L049：162.56s 起同步切亮晶晶高光眼 + 递增柔和微颤抬头期待！
+    const expectingOn = sec >= 162.56;
+    eyes3 = expectingOn ? "hopeful" : "normal";
+    look3X = -0.36;
+    look3Y = -0.64;
+    tilt3 = expectingOn ? Math.sin(sec * 37 + 2.2) * tiltAmpAssist : 0;
   } else if (sec >= S015_START) {
-    // L050 全程冷静盯终端，直到 Q.E.D. 才一起释放欢呼
+    // L050：#3 从 166.85s 起伸出右爪紧紧拉住 #4 的手互相打气 → 168.44s 顺势垂直跳起与 #4 空中击掌！
+    const holdHand3 =
+      smoothStep(sec, 166.85, 167.15) *
+      (1 - smoothStep(sec, S015_QED_STAMP - 0.04, S015_QED_STAMP + 0.04));
     const finalCheer =
       sec >= S015_QED_STAMP
-        ? smoothStep(sec, S015_QED_STAMP, S015_QED_STAMP + 0.2) *
+        ? smoothStep(sec, S015_QED_STAMP, S015_QED_STAMP + 0.16) *
           (1 - smoothStep(sec, S015_EXIT_START, S015_EXIT_START + 0.3))
         : 0;
-    leftArm3Ext += 0.5 * finalCheer;
-    rightArm3Ext += 0.5 * finalCheer;
-    leftArm3Y -= 1.25 * finalCheer;
-    rightArm3Y -= 1.25 * finalCheer;
-    eyes3 = finalCheer > 0.35 ? "happy" : "normal";
-    look3Y = finalCheer > 0.35 ? -0.15 : -0.58;
+    rightArm3Ext += 0.55 * holdHand3 + 0.72 * highFiveLean + 0.35 * finalCheer;
+    leftArm3Ext += 0.3 * finalCheer;
+    rightArm3Y += 0.28 * holdHand3 - 1.45 * highFiveLean - 0.4 * finalCheer;
+    leftArm3Y -= 0.65 * finalCheer;
+    eyes3 = finalCheer > 0.3 ? "happy" : "hopeful";
+    look3X = highFiveLean > 0.2 ? 0.58 : -0.32;
+    look3Y = finalCheer > 0.3 ? -0.2 : -0.64;
+    if (highFiveLean > 0.1) {
+      tilt3 = 7.5 * highFiveLean;
+    } else if (sec < S015_QED_STAMP) {
+      tilt3 = Math.sin(sec * 37 + 2.2) * tiltAmpAssist + 2.0 * holdHand3;
+    }
   }
 
   const pose2: ClawdPose = {
@@ -798,16 +923,14 @@ export const RiemannAssistantsLayer: React.FC<{
     rightArmOffsetY: rightArm3Y,
   };
 
-  const scaleAssist = interpolate(pullOut, [0, 1], [1, 0.88], CLAMP);
-
   return (
     <>
       <MiniClawdSlot
         member={mini2Spec}
-        x={x2}
-        y={assistY}
+        x={x2 + shiver2X + hf2X}
+        y={assistY + hfY}
         bottom={MINI_CLAWD_STANDARD_BOTTOM}
-        scale={scaleAssist}
+        scale={1}
         zIndex={4}
         stoolOpacity={0}
         pose={pose2}
@@ -817,10 +940,10 @@ export const RiemannAssistantsLayer: React.FC<{
       />
       <MiniClawdSlot
         member={mini3Spec}
-        x={x3}
-        y={assistY}
+        x={x3 + shiver3X + hf3X}
+        y={assistY + hfY}
         bottom={MINI_CLAWD_STANDARD_BOTTOM}
-        scale={scaleAssist}
+        scale={1}
         zIndex={4}
         stoolOpacity={0}
         pose={pose3}
