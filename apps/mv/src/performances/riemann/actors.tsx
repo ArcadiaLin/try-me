@@ -26,13 +26,14 @@ import {
   S005_FLIP_SIZE_PAGE,
   S005_JAM_HIT,
   S005_PROUD_START,
-  S006_CATCH_6,
-  S006_HAND_3,
-  S006_REVEAL_DOUBLE,
+  S006_LEFT_HANDOFF,
+  S006_LEFT_TEAR,
+  S006_LEFT_WALK_START,
   S006_START,
-  S007_OLD_CARD_JAM,
-  S007_START,
-  S007_THETA_LOCK,
+  S007_END,
+  S007_RIGHT_HANDOFF,
+  S007_RIGHT_TEAR,
+  S007_RIGHT_WALK_START,
   S008_BIG_BLOCK,
   S008_RULER_PRESS,
   S008_START,
@@ -71,8 +72,8 @@ import {
  * 计算当前主角踩在 V03 阶梯上的累积升高量（像素，正值代表向上抬升）
  */
 function sampleStairElevation(sec: number): number {
-  const e1 = smoothStep(sec, S007_THETA_LOCK, S007_THETA_LOCK + 0.28) * 26;
-  const e2 = smoothStep(sec, S008_START, S008_START + 0.28) * 28;
+  const e1 = smoothStep(sec, S008_START, S008_START + 0.24) * 26;
+  const e2 = smoothStep(sec, S008_START + 0.14, S008_START + 0.38) * 28;
   const e3 = smoothStep(sec, S011_STEP_1, S011_STEP_1 + 0.24) * 26;
   const e4 = smoothStep(sec, S011_STEP_2, S011_STEP_2 + 0.24) * 24;
   const e5 = smoothStep(sec, S011_STEP_3_PLACE, S011_STEP_3_PLACE + 0.24) * 24;
@@ -227,25 +228,48 @@ export function resolveRiemannMainActor(
     };
   }
 
-  // ── S006 · L041：三个位置递 3 枚 → 翻出双层补塞到 6 枚，沉腕接住扫视三柱与六片 ──
-  if (sec < S007_START) {
-    const reach3 = smoothStep(sec, S006_HAND_3, S006_HAND_3 + 0.2);
-    const heavyCatch = pulseSin(sec, S006_CATCH_6, 0.28);
-    const hold6 = smoothStep(sec, S006_CATCH_6, S006_CATCH_6 + 0.2);
-    const glance =
-      sec >= S006_CATCH_6 + 0.18
-        ? Math.sin((sec - S006_CATCH_6) * 5.2) * 0.42
-        : -0.35;
+  // ── S006 + S007 · L041–L042：先看 #2 写完撕页递给左手 → 专注看左草稿一阵 → 等 L042 中段 #3 撕页递给右手后左看看右看看 ──
+  if (sec < S008_START) {
+    const holdLeft = smoothStep(
+      sec,
+      S006_LEFT_HANDOFF - 0.1,
+      S006_LEFT_HANDOFF + 0.12,
+    );
+    const holdRight = smoothStep(
+      sec,
+      S007_RIGHT_HANDOFF - 0.1,
+      S007_RIGHT_HANDOFF + 0.12,
+    );
+
+    let lookSide = 0;
+    if (sec < S006_LEFT_WALK_START) {
+      // 两位助手背身埋头写时，主角好奇瞄左边
+      lookSide = -0.35;
+    } else if (sec < S007_RIGHT_WALK_START) {
+      // 拿到左手草稿后，先专心低头看左手草稿一阵
+      lookSide = -0.56;
+    } else if (sec < S007_RIGHT_HANDOFF) {
+      // 看到右侧 #3 踱步过来，转头看向右边接纸
+      lookSide = 0.54;
+    } else {
+      // 两手都有草稿后，认真左看看、右看看
+      lookSide = Math.sin((sec - S007_RIGHT_HANDOFF) * 4.6) * 0.58;
+    }
 
     const pose: ClawdPose = {
       ...idle,
-      bodyOffsetY: idle.bodyOffsetY * 0.35 + 0.24 * heavyCatch + 0.08 * hold6,
-      torsoScaleX: 1 + 0.05 * heavyCatch,
-      torsoScaleY: 1 - 0.06 * heavyCatch,
-      leftArmExtend: idle.leftArmExtend + 0.35 * reach3,
-      rightArmExtend: idle.rightArmExtend + 0.35 * reach3,
-      leftArmOffsetY: idle.leftArmOffsetY + 0.25 * reach3 + 0.35 * heavyCatch,
-      rightArmOffsetY: idle.rightArmOffsetY + 0.25 * reach3 + 0.35 * heavyCatch,
+      bodyOffsetY: idle.bodyOffsetY * 0.45,
+      torsoTiltDeg: idle.torsoTiltDeg * 0.25 + lookSide * 4.2,
+      leftArmExtend: idle.leftArmExtend + 0.44 * holdLeft,
+      leftArmOffsetY:
+        idle.leftArmOffsetY -
+        0.3 * holdLeft -
+        (holdLeft > 0.5 && lookSide < -0.15 ? 0.22 : 0),
+      rightArmExtend: idle.rightArmExtend + 0.44 * holdRight,
+      rightArmOffsetY:
+        idle.rightArmOffsetY -
+        0.3 * holdRight -
+        (holdRight > 0.5 && lookSide > 0.15 ? 0.22 : 0),
     };
     return {
       ...base,
@@ -253,31 +277,8 @@ export function resolveRiemannMainActor(
       eyes: "normal",
       pose,
       lookOffset: {
-        x: glance,
-        y: sec >= S006_REVEAL_DOUBLE && sec < S006_CATCH_6 ? -0.45 : 0.15,
-      },
-    };
-  }
-
-  // ── S007 · L042：看旧卡顶住 → 换接 V03 Θ 模块锁上弹出第一阶 ────────────────
-  if (sec < S008_START) {
-    const lockAction = smoothStep(sec, S007_THETA_LOCK - 0.24, S007_THETA_LOCK);
-    const stepBounce = pulseSin(sec, S007_THETA_LOCK, 0.3);
-    const pose: ClawdPose = {
-      ...idle,
-      bodyOffsetY: idle.bodyOffsetY * 0.35 - 0.22 * stepBounce,
-      torsoTiltDeg: idle.torsoTiltDeg * 0.3 + 4 * lockAction * (1 - stepBounce),
-      rightArmExtend: idle.rightArmExtend + 0.45 * lockAction,
-      rightArmOffsetY: idle.rightArmOffsetY - 0.55 * lockAction,
-    };
-    return {
-      ...base,
-      action: "idle",
-      eyes: sec >= S007_THETA_LOCK + 0.15 ? "happy" : "normal",
-      pose,
-      lookOffset: {
-        x: sec < S007_THETA_LOCK - 0.2 ? -0.38 : 0.25,
-        y: -0.35,
+        x: lookSide,
+        y: holdLeft > 0.5 ? 0.3 : 0.1,
       },
     };
   }
@@ -530,16 +531,15 @@ function sampleAssistantsX(sec: number): { x2: number; x3: number } {
       (1 - smoothStep(sec, S005_FLIP_SIZE_PAGE + 0.15, S005_FLIP_SIZE_PAGE + 0.58));
     x3 = 254 - tossStep * 36 - fixIn * 70;
   } else if (sec >= S006_START && sec < S008_START) {
-    // L041–L042：#2 递计数片/推旧卡时往前凑近一小步；#3 按翻片时微凑近
-    const step2 = Math.max(
-      pulseSin(sec, S006_HAND_3 - 0.12, 0.48),
-      pulseSin(sec, S006_CATCH_6 - 0.14, 0.42),
-      smoothStep(sec, S007_START + 0.05, S007_OLD_CARD_JAM) *
-        (1 - smoothStep(sec, S007_THETA_LOCK + 0.2, S007_THETA_LOCK + 0.55)),
-    );
-    x2 = -254 + step2 * 34;
-    const step3 = pulseSin(sec, S006_REVEAL_DOUBLE - 0.12, 0.42);
-    x3 = 254 - step3 * 28;
+    // L041 靠后 #2 撕完纸踱步走到主角左旁 (-194) 并留旁；L042 中段 #3 撕完纸踱步走到主角右旁 (+194) 并留旁
+    const walkIn2 =
+      smoothStep(sec, S006_LEFT_WALK_START, S006_LEFT_HANDOFF) *
+      (1 - smoothStep(sec, S007_END - 0.24, S007_END));
+    const walkIn3 =
+      smoothStep(sec, S007_RIGHT_WALK_START, S007_RIGHT_HANDOFF) *
+      (1 - smoothStep(sec, S007_END - 0.24, S007_END));
+    x2 = interpolate(walkIn2, [0, 1], [-254, -194], CLAMP);
+    x3 = interpolate(walkIn3, [0, 1], [254, 194], CLAMP);
   } else if (sec >= S011_START && sec < S012_START) {
     // L046：三步默契接力递薄模块，#2 随三步轻快凑近递送
     const relay2 = Math.max(
@@ -627,19 +627,35 @@ export const RiemannAssistantsLayer: React.FC<{
     rightArm2Ext += 0.62 * carryAct + 0.52 * remindAct;
     rightArm2Y -= 0.25 * carryAct + 0.72 * remindAct;
     tilt2 = 6 * carryAct + 4.5 * remindAct;
-  } else if (sec >= S006_HAND_3 && sec < S007_START) {
-    // L041 递 3 枚 → 手忙脚乱补塞 3 枚
-    const rush = smoothStep(sec, S006_REVEAL_DOUBLE, S006_CATCH_6);
-    rightArm2Ext += 0.55;
-    rightArm2Y -= 0.45 + 0.35 * rush;
-    tilt2 = 5 + 4 * rush;
-  } else if (sec >= S007_START && sec < S008_START) {
-    // L042 硬推旧卡扑空 → 默默把手收好
-    const push =
-      smoothStep(sec, S007_START + 0.1, S007_OLD_CARD_JAM) *
-      (1 - smoothStep(sec, S007_THETA_LOCK + 0.28, S007_THETA_LOCK + 0.58));
-    rightArm2Ext += 0.58 * push;
-    tilt2 = 6 * push;
+  } else if (sec >= S006_START && sec < S008_START) {
+    // L041–L042：#2 拿本子的左爪往身体收近，右爪跨到胸前握铅笔（原右臂先收起）→ 猛扬爪撕页 → 踱步递纸 → 抱厚本留在旁边看
+    const writing2 = sec < S006_LEFT_TEAR;
+    const tearing2 = pulseSin(sec, S006_LEFT_TEAR, 0.24);
+    const handoff2 = pulseSin(sec, S006_LEFT_HANDOFF - 0.08, 0.36);
+    if (writing2) {
+      // 原生左爪贴着铅笔沙沙写字，原生右爪往身体收近，干干净净只有两只手
+      leftArm2Ext = -0.1 + Math.sin(sec * 34) * 0.22;
+      leftArm2Y += 0.22 + Math.cos(sec * 22) * 0.18;
+      rightArm2Ext = -1.2;
+      tilt2 = -7.2 + Math.sin(sec * 18) * 1.3;
+      look2X = -0.68;
+      look2Y = 0.38;
+    } else if (tearing2 > 0.05) {
+      leftArm2Ext = -0.34;
+      leftArm2Y += 0.24;
+      rightArm2Ext += 0.52 * tearing2;
+      rightArm2Y -= 1.05 * tearing2;
+      tilt2 = -3 + 7 * tearing2;
+      look2X = -0.25;
+      look2Y = -0.15;
+    } else {
+      leftArm2Ext = -0.34;
+      leftArm2Y += 0.24;
+      rightArm2Ext += 0.56 * handoff2;
+      rightArm2Y -= 0.52 * handoff2;
+      look2X = 0.58;
+      look2Y = -0.18;
+    }
   } else if (sec >= S008_BIG_BLOCK && sec < S009_START) {
     // L043 惯性塞上超大块
     rightArm2Ext += 0.42;
@@ -694,7 +710,7 @@ export const RiemannAssistantsLayer: React.FC<{
   let leftArm3Ext = idle.leftArmExtend;
   let rightArm3Y = idle.rightArmOffsetY;
   let rightArm3Ext = idle.rightArmExtend;
-  const look3X = -0.45;
+  let look3X = -0.45;
   let look3Y = -0.12;
 
   if (sec >= S004_CHIP1_TOSS - 0.1 && sec < S006_START) {
@@ -709,11 +725,35 @@ export const RiemannAssistantsLayer: React.FC<{
     leftArm3Ext += 0.56 * Math.max(tossPulse, fixPulse);
     leftArm3Y -= 0.78 * tossPulse + 0.35 * fixPulse;
     tilt3 = -5.5 * Math.max(tossPulse, fixPulse);
-  } else if (sec >= S006_REVEAL_DOUBLE - 0.1 && sec < S007_START) {
-    // L041 按下翻片露出第二层
-    const press = pulseSin(sec, S006_REVEAL_DOUBLE, 0.28);
-    leftArm3Ext += 0.5 * press;
-    leftArm3Y -= 0.6 * press;
+  } else if (sec >= S006_START && sec < S008_START) {
+    // L041–L042：#3 拿本子的右爪往身体收近，左爪跨到胸前握铅笔（原左臂先收起）→ 猛扬爪撕页 → 踱步递纸 → 抱厚本留在旁边看
+    const writing3 = sec < S007_RIGHT_TEAR;
+    const tearing3 = pulseSin(sec, S007_RIGHT_TEAR, 0.24);
+    const handoff3 = pulseSin(sec, S007_RIGHT_HANDOFF - 0.08, 0.36);
+    if (writing3) {
+      // 原生右爪贴着铅笔沙沙写字，原生左爪往身体收近，干干净净只有两只手
+      rightArm3Ext = -0.1 + Math.sin(sec * 36 + 1.1) * 0.22;
+      rightArm3Y += 0.22 + Math.cos(sec * 24 + 0.6) * 0.18;
+      leftArm3Ext = -1.2;
+      tilt3 = 7.2 - Math.sin(sec * 18) * 1.3;
+      look3X = 0.68;
+      look3Y = 0.38;
+    } else if (tearing3 > 0.05) {
+      rightArm3Ext = -0.34;
+      rightArm3Y += 0.24;
+      leftArm3Ext += 0.52 * tearing3;
+      leftArm3Y -= 1.05 * tearing3;
+      tilt3 = 3 - 7 * tearing3;
+      look3X = 0.25;
+      look3Y = -0.15;
+    } else {
+      rightArm3Ext = -0.34;
+      rightArm3Y += 0.24;
+      leftArm3Ext += 0.56 * handoff3;
+      leftArm3Y -= 0.52 * handoff3;
+      look3X = -0.58;
+      look3Y = -0.18;
+    }
   } else if (sec >= S008_RULER_PRESS && sec < S009_START) {
     // L043 从侧面伸爪拦住下一块
     leftArm3Ext += 0.52;

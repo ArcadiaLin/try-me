@@ -24,14 +24,16 @@ import {
   S005_FLIP_SIZE_PAGE,
   S005_JAM_HIT,
   S005_SNAP_184756,
-  S006_CATCH_6,
-  S006_HAND_3,
-  S006_REVEAL_DOUBLE,
+  S006_LEFT_HANDOFF,
+  S006_LEFT_TEAR,
+  S006_LEFT_WALK_START,
   S006_START,
+  S007_BAR_START,
   S007_END,
-  S007_OLD_CARD_JAM,
+  S007_RIGHT_HANDOFF,
+  S007_RIGHT_TEAR,
+  S007_RIGHT_WALK_START,
   S007_START,
-  S007_THETA_LOCK,
   S008_BIG_BLOCK,
   S008_RULER_PRESS,
   S008_START,
@@ -747,339 +749,677 @@ export const V01SuitcaseBoard: React.FC<{ sec: number }> = ({ sec }) => {
 };
 
 /**
- * V02 双层点位板（L041–L042，143.987s → 148.55s）
- * - L041：a/b/c 三短柱，先递 3 枚计数片 → #3 按翻片立起第二层薄荷片 (3×2=6) → 主角爪里稳接 6 枚
- * - L042：右页露出整数空接口，#2 硬推旧模型卡顶住外沿 → 主角换接 V03 Θ 模块锁上
+ * L041–L042（143.987s → 148.440s，Step by step + 高く高く登る）：
+ * 1. 预训练风格的深色无边框径向渐淡背景：按节奏逐条浮现黎曼猜想证明算式线索；
+ * 2. L042（高く高く登る）在背景中央新增垂直零点缩减进度柱：按节奏分 6 层从左、右交替滑入咔哒堆高；
+ * 3. 前景小草稿纸：#2/#3 原地写写画画 → 踱步递给主角左手/右手拿着看（绝不遮挡眼睛）。
  */
 export const V02DoublePointBoard: React.FC<{ sec: number }> = ({ sec }) => {
-  if (sec < S006_START - 0.1 || sec > S007_END + 0.18) return null;
+  if (sec < S006_START - 0.08 || sec > S007_END + 0.22) return null;
 
-  const enterT = smoothStep(sec, S006_START, S006_START + 0.24);
-  const exitT = smoothStep(sec, S007_END - 0.18, S007_END + 0.14);
+  const enterT = smoothStep(sec, S006_START, S006_START + 0.28);
+  const exitT = smoothStep(sec, S007_END - 0.22, S007_END + 0.14);
+  const masterOpacity = enterT * (1 - exitT);
 
-  // L041 双层翻片展开
-  const doubleReveal = snapPop(
-    linearProg(sec, S006_REVEAL_DOUBLE, S006_REVEAL_DOUBLE + 0.22),
-    0.16,
+  // 背景按节奏逐条增加的 RH 精简证明相关算式（类似 L009–L010 预训练参数场域）
+  const proofLines = [
+    { t: 144.12, side: "left", text: "01  ζ(s) = Σ n^(-s),  Re(s) > 1" },
+    { t: 144.56, side: "right", text: "02  ξ(s) = ξ(1 − s)  [func. eq.]" },
+    { t: 145.0, side: "left", text: "03  aux poly F(t) · mult. ≥ 2" },
+    { t: 145.44, side: "right", text: "04  Θ-lift chain · length m ≍ √x" },
+    { t: 145.88, side: "left", text: "05  prime-sum  R_d(y) ≤ y^(−½+ε)" },
+    { t: 146.32, side: "right", text: "06  upper & lower share main term h" },
+    { t: 146.78, side: "left", text: "07  cancel h → bound remainder R_d" },
+    { t: 147.24, side: "right", text: "08  shrink zero-free strip → Re(ρ)=½" },
+  ] as const;
+
+  // L042 垂直进度条（零点排除区向 Re(s)=1/2 推进）：6 层按节奏从左、右交替插入
+  const barLayers = [
+    { idx: 0, start: S007_BAR_START + 0.0, from: -1, sigma: "0.92", color: POP_PALETTE.mint },
+    { idx: 1, start: S007_BAR_START + 0.32, from: 1, sigma: "0.80", color: POP_PALETTE.mintLight },
+    { idx: 2, start: S007_BAR_START + 0.64, from: -1, sigma: "0.70", color: POP_PALETTE.yellow },
+    { idx: 3, start: S007_BAR_START + 0.96, from: 1, sigma: "0.62", color: POP_PALETTE.mint },
+    { idx: 4, start: S007_BAR_START + 1.28, from: -1, sigma: "0.55", color: POP_PALETTE.mintLight },
+    { idx: 5, start: S007_BAR_START + 1.6, from: 1, sigma: "→ ½", color: POP_PALETTE.lime },
+  ] as const;
+  const showBar = sec >= S007_START - 0.05;
+  const barFrameIn = smoothStep(sec, S007_START, S007_START + 0.24);
+
+  // 左侧 #2 实时水平位置（同步 actors.tsx，站在 -194 给单页纸与主角留足舒服间距）
+  const leftWalkIn =
+    smoothStep(sec, S006_LEFT_WALK_START, S006_LEFT_HANDOFF) *
+    (1 - smoothStep(sec, S007_END - 0.24, S007_END));
+  const mini2CenterX = 640 + interpolate(leftWalkIn, [0, 1], [-254, -194], CLAMP);
+
+  // 右侧 #3 实时水平位置（站在 +194）
+  const rightWalkIn =
+    smoothStep(sec, S007_RIGHT_WALK_START, S007_RIGHT_HANDOFF) *
+    (1 - smoothStep(sec, S007_END - 0.24, S007_END));
+  const mini3CenterX = 640 + interpolate(rightWalkIn, [0, 1], [254, 194], CLAMP);
+
+  // 左侧 #2：拿草稿本的原生外侧左爪直接握铅笔在厚本上沙沙写画（绝不另画第三只手！），内侧右爪往身体收近
+  const leftWriting = sec >= S006_START + 0.04 && sec < S006_LEFT_TEAR;
+  const leftTearing = sec >= S006_LEFT_TEAR && sec < S006_LEFT_WALK_START;
+  const leftTearT = clamp01((sec - S006_LEFT_TEAR) / (S006_LEFT_WALK_START - S006_LEFT_TEAR));
+  const leftHandoffT = smoothStep(sec, S006_LEFT_WALK_START, S006_LEFT_HANDOFF);
+  const leftPadX = mini2CenterX + (leftWriting ? -46 : -36);
+  const leftPadY = leftWriting ? 516 : 515;
+  const leftPenDx = leftWriting ? Math.sin(sec * 34) * 4.5 : 0;
+  const leftPenDy = leftWriting ? Math.cos(sec * 22) * 2.5 : 0;
+
+  // 撕下来的左侧单页纸：从厚本弹起 → 随 #2 内侧右爪走到主角左手尖 (504, 444) → 贴合主角左手微动
+  const leftPageVisible = sec >= S006_LEFT_TEAR;
+  const leftMainLook =
+    sec >= S007_RIGHT_HANDOFF
+      ? Math.sin((sec - S007_RIGHT_HANDOFF) * 4.4) * 0.58
+      : -0.52;
+  const leftPageX = leftTearing
+    ? interpolate(leftTearT, [0, 1], [leftPadX + 4, mini2CenterX + 42], CLAMP)
+    : interpolate(leftHandoffT, [0, 1], [mini2CenterX + 42, 504], CLAMP);
+  const leftPageY = leftTearing
+    ? leftPadY - 12 - Math.sin(leftTearT * Math.PI) * 32
+    : interpolate(leftHandoffT, [0, 1], [488, 444], CLAMP) -
+      (sec >= S006_LEFT_HANDOFF && leftMainLook < -0.15 ? 5 : 0);
+
+  // 右侧 #3：原生外侧右爪直接握铅笔在厚本上沙沙写画（绝不另画第三只手！），内侧左爪往身体收近
+  const rightWriting = sec >= S006_START + 0.12 && sec < S007_RIGHT_TEAR;
+  const rightTearing = sec >= S007_RIGHT_TEAR && sec < S007_RIGHT_WALK_START;
+  const rightTearT = clamp01(
+    (sec - S007_RIGHT_TEAR) / (S007_RIGHT_WALK_START - S007_RIGHT_TEAR),
   );
-
-  // 计数片从左侧递到主角前
-  const count3T = smoothStep(sec, S006_HAND_3, S006_HAND_3 + 0.26);
-  const count6T = smoothStep(sec, S006_CATCH_6, S006_CATCH_6 + 0.22);
-  const showChips = sec >= S006_HAND_3 && sec < S007_START + 0.1;
-
-  // L042 右页接口展开
-  const slotOpen = smoothStep(sec, S007_START, S007_START + 0.26);
-  // 旧卡往里推 → 顶在接口外沿
-  const oldCardPush =
-    sec >= S007_START + 0.15 && sec < S007_THETA_LOCK + 0.15
-      ? smoothStep(sec, S007_START + 0.15, S007_OLD_CARD_JAM) *
-        (1 - smoothStep(sec, S007_THETA_LOCK - 0.1, S007_THETA_LOCK + 0.15))
-      : 0;
-  const oldCardJamBounce =
-    sec >= S007_OLD_CARD_JAM && sec < S007_OLD_CARD_JAM + 0.35
-      ? Math.sin((sec - S007_OLD_CARD_JAM) * 52) *
-        4 *
-        Math.exp(-(sec - S007_OLD_CARD_JAM) * 5)
-      : 0;
-
-  // Θ 模块换接锁上
-  const thetaLock = snapPop(
-    linearProg(sec, S007_THETA_LOCK - 0.22, S007_THETA_LOCK + 0.06),
-    0.18,
+  const rightHandoffT = smoothStep(
+    sec,
+    S007_RIGHT_WALK_START,
+    S007_RIGHT_HANDOFF,
   );
+  const rightPadX = mini3CenterX + (rightWriting ? 46 : 36);
+  const rightPadY = rightWriting ? 516 : 515;
+  const rightPenDx = rightWriting ? Math.sin(sec * 36 + 1.1) * 4.5 : 0;
+  const rightPenDy = rightWriting ? Math.cos(sec * 24 + 0.6) * 2.5 : 0;
 
-  const pillars = [
-    { label: "a", x: 52 },
-    { label: "b", x: 112 },
-    { label: "c", x: 172 },
-  ];
+  // 撕下来的右侧单页纸：从厚本弹起 → 随 #3 内侧左爪走到主角右手尖 (776, 444)
+  const rightPageVisible = sec >= S007_RIGHT_TEAR;
+  const rightPageX = rightTearing
+    ? interpolate(rightTearT, [0, 1], [rightPadX - 4, mini3CenterX - 42], CLAMP)
+    : interpolate(rightHandoffT, [0, 1], [mini3CenterX - 42, 776], CLAMP);
+  const rightPageY = rightTearing
+    ? rightPadY - 12 - Math.sin(rightTearT * Math.PI) * 32
+    : interpolate(rightHandoffT, [0, 1], [488, 444], CLAMP) -
+      (sec >= S007_RIGHT_HANDOFF && leftMainLook > 0.15 ? 5 : 0);
 
   return (
-    <div
-      style={{
-        position: "absolute",
-        left: 640,
-        top: 126,
-        transform: `translateX(-50%) scale(${0.92 + 0.08 * enterT})`,
-        opacity: enterT * (1 - exitT),
-        zIndex: 7,
-        pointerEvents: "none",
-      }}
-    >
-      <svg
-        width={420}
-        height={176}
-        viewBox="-16 -14 420 176"
-        style={{ overflow: "visible" }}
+    <>
+      {/* ── 背景层：预训练风格无边框径向渐淡 RH 证明算式场域 + L042 左右交替插入垂直进度条 ── */}
+      <div
+        style={{
+          position: "absolute",
+          inset: 0,
+          zIndex: 2,
+          pointerEvents: "none",
+          opacity: masterOpacity,
+        }}
       >
-        {/* 主板（左页 a/b/c 三短柱） */}
-        <rect
-          x={6}
-          y={6}
-          width={224 + slotOpen * 156}
-          height={142}
-          rx={14}
-          fill={POP_PALETTE.ink}
-        />
-        <rect
-          x={0}
-          y={0}
-          width={224 + slotOpen * 156}
-          height={142}
-          rx={14}
-          fill={POP_PALETTE.cream}
-          stroke={POP_PALETTE.ink}
-          strokeWidth={4.5}
-        />
-
-        {/* 深墨底线 */}
-        <line
-          x1={22}
-          y1={108}
-          x2={204}
-          y2={108}
-          stroke={POP_PALETTE.ink}
-          strokeWidth={4.5}
-          strokeLinecap="round"
-        />
-
-        {/* 三短柱 + 第二层薄荷翻片 */}
-        {pillars.map((p) => (
-          <g key={p.label}>
-            {/* 第二层薄荷翻片（先藏在柱后，S006_REVEAL_DOUBLE 瞬间立起错位露出！） */}
-            {doubleReveal > 0.01 && (
-              <rect
-                x={p.x + 8 * doubleReveal}
-                y={34 - 10 * doubleReveal}
-                width={20}
-                height={74 * doubleReveal}
-                rx={6}
-                fill={POP_PALETTE.mint}
-                stroke={POP_PALETTE.ink}
-                strokeWidth={3.5}
-              />
-            )}
-            {/* 第一层蛋黄短柱 */}
-            <rect
-              x={p.x - 10}
-              y={42}
-              width={20}
-              height={66}
-              rx={6}
-              fill={POP_PALETTE.yellow}
-              stroke={POP_PALETTE.ink}
-              strokeWidth={3.6}
-            />
-            <text
-              x={p.x}
-              y={128}
-              textAnchor="middle"
-              fontFamily={TERMINAL_MONO_FONT}
-              fontSize={14}
-              fontWeight={900}
-              fill={POP_PALETTE.ink}
-            >
-              {p.label}
-            </text>
-          </g>
-        ))}
-
-        {/* 右上角 3×2=6 标签（翻出第二层后亮出） */}
-        {doubleReveal > 0.05 && (
-          <g
-            transform={`translate(154, 14) scale(${doubleReveal})`}
-            style={{ transformOrigin: "30px 12px" }}
-          >
-            <rect
-              x={0}
-              y={0}
-              width={62}
-              height={24}
-              rx={7}
-              fill={POP_PALETTE.mintLight}
-              stroke={POP_PALETTE.ink}
-              strokeWidth={2.8}
-            />
-            <text
-              x={31}
-              y={16.5}
-              textAnchor="middle"
-              fontFamily={TERMINAL_MONO_FONT}
-              fontSize={12.5}
-              fontWeight={900}
-              fill={POP_PALETTE.ink}
-            >
-              3×2=6
-            </text>
-          </g>
-        )}
-
-        {/* L042 右页：整数情境空接口（带分界折痕） */}
-        {slotOpen > 0.05 && (
-          <g opacity={slotOpen}>
-            <line
-              x1={226}
-              y1={12}
-              x2={226}
-              y2={130}
-              stroke={POP_PALETTE.ink}
-              strokeWidth={3}
-              strokeDasharray="6 6"
-              opacity={0.45}
-            />
-            <text
-              x={304}
-              y={26}
-              textAnchor="middle"
-              fontFamily={TERMINAL_MONO_FONT}
-              fontSize={11.5}
-              fontWeight={900}
-              fill={POP_PALETTE.ink}
-            >
-              ℤ SOCKET
-            </text>
-            {/* 冷灰连接接口 */}
-            <rect
-              x={248}
-              y={44}
-              width={112}
-              height={64}
-              rx={10}
-              fill="#CBD5E1"
-              stroke={POP_PALETTE.ink}
-              strokeWidth={3.6}
-            />
-            <rect
-              x={262}
-              y={58}
-              width={84}
-              height={36}
-              rx={6}
-              fill="#1E1B2E"
-              stroke={POP_PALETTE.ink}
-              strokeWidth={2.5}
-            />
-
-            {/* 旧模型卡硬推顶在接口外沿 */}
-            {oldCardPush > 0.02 && (
-              <g
-                transform={`translate(${interpolate(oldCardPush, [0, 1], [-46, 0], CLAMP) + oldCardJamBounce}, 0)`}
-              >
-                <rect
-                  x={210}
-                  y={52}
-                  width={54}
-                  height={48}
-                  rx={6}
-                  fill={POP_PALETTE.yellow}
-                  stroke={POP_PALETTE.ink}
-                  strokeWidth={3.4}
-                />
-                <text
-                  x={237}
-                  y={81}
-                  textAnchor="middle"
-                  fontFamily={TERMINAL_MONO_FONT}
-                  fontSize={11}
-                  fontWeight={900}
-                  fill={POP_PALETTE.ink}
-                >
-                  OLD
-                </text>
-                {sec >= S007_OLD_CARD_JAM && (
-                  <g
-                    stroke={POP_PALETTE.shoutRed}
-                    strokeWidth={3}
-                    strokeLinecap="round"
-                  >
-                    <line x1={266} y1={46} x2={274} y2={38} />
-                    <line x1={266} y1={104} x2={274} y2={112} />
-                  </g>
-                )}
-              </g>
-            )}
-
-            {/* V03 Θ 模块换接锁入！ */}
-            {thetaLock > 0.02 && (
-              <g
-                transform={`translate(${interpolate(thetaLock, [0, 1], [64, 0], CLAMP)}, 0)`}
-              >
-                <rect
-                  x={260}
-                  y={55}
-                  width={88}
-                  height={42}
-                  rx={7}
-                  fill={POP_PALETTE.mint}
-                  stroke={POP_PALETTE.ink}
-                  strokeWidth={3.6}
-                />
-                <text
-                  x={304}
-                  y={82}
-                  textAnchor="middle"
-                  fontFamily={COMIC_FONT}
-                  fontSize={22}
-                  fontWeight={900}
-                  fill={POP_PALETTE.ink}
-                >
-                  Θ ✓
-                </text>
-              </g>
-            )}
-          </g>
-        )}
-      </svg>
-
-      {/* L041 递给主角爪里的 3 → 6 枚计数片（悬在主角左爪下方，绝不遮挡眼睛） */}
-      {showChips && (
+        {/* 柔和深绿/薄荷径向底场（呼应 L009 预训练背景，无硬边框） */}
         <div
           style={{
             position: "absolute",
-            left: 102,
-            top: 322,
-            transform: "translateX(-50%) scale(0.86)",
-            opacity: count3T,
+            left: 160,
+            top: 76,
+            width: 960,
+            height: 360,
+            background:
+              "radial-gradient(ellipse at 50% 48%, rgba(62, 214, 197, 0.14) 0%, rgba(20, 42, 48, 0.16) 52%, transparent 80%)",
+            WebkitMaskImage:
+              "radial-gradient(ellipse at 50% 48%, rgba(0,0,0,1) 25%, rgba(0,0,0,0.65) 62%, transparent 90%)",
+            maskImage:
+              "radial-gradient(ellipse at 50% 48%, rgba(0,0,0,1) 25%, rgba(0,0,0,0.65) 62%, transparent 90%)",
           }}
         >
-          <svg width={96} height={74} viewBox="0 0 96 74">
-            {[0, 1, 2].map((i) => (
+          {/* 按节奏一条一条增加的 RH 证明算式（分列左右两侧，给中间进度柱留出通透舞台） */}
+          <div
+            style={{
+              position: "absolute",
+              left: 36,
+              top: 46,
+              width: 340,
+              fontFamily: TERMINAL_MONO_FONT,
+              display: "flex",
+              flexDirection: "column",
+              gap: 18,
+            }}
+          >
+            {proofLines
+              .filter((l) => l.side === "left")
+              .map((line) => {
+                if (sec < line.t) return null;
+                const age = sec - line.t;
+                const pop = smoothStep(age, 0, 0.18);
+                const flash = Math.max(0, 1 - age / 0.42);
+                return (
+                  <div
+                    key={line.text}
+                    style={{
+                      fontSize: 13.5,
+                      fontWeight: 700,
+                      color:
+                        flash > 0.2
+                          ? POP_PALETTE.mintLight
+                          : "rgba(166, 232, 107, 0.56)",
+                      opacity: pop,
+                      transform: `translateX(${(1 - pop) * -18}px)`,
+                      whiteSpace: "nowrap",
+                    }}
+                  >
+                    {line.text}
+                  </div>
+                );
+              })}
+          </div>
+
+          <div
+            style={{
+              position: "absolute",
+              right: 36,
+              top: 62,
+              width: 340,
+              fontFamily: TERMINAL_MONO_FONT,
+              display: "flex",
+              flexDirection: "column",
+              gap: 18,
+              textAlign: "right",
+            }}
+          >
+            {proofLines
+              .filter((l) => l.side === "right")
+              .map((line) => {
+                if (sec < line.t) return null;
+                const age = sec - line.t;
+                const pop = smoothStep(age, 0, 0.18);
+                const flash = Math.max(0, 1 - age / 0.42);
+                return (
+                  <div
+                    key={line.text}
+                    style={{
+                      fontSize: 13.5,
+                      fontWeight: 700,
+                      color:
+                        flash > 0.2
+                          ? POP_PALETTE.mintLight
+                          : "rgba(62, 214, 197, 0.56)",
+                      opacity: pop,
+                      transform: `translateX(${(1 - pop) * 18}px)`,
+                      whiteSpace: "nowrap",
+                    }}
+                  >
+                    {line.text}
+                  </div>
+                );
+              })}
+          </div>
+        </div>
+
+        {/* L042（高く高く登る）：中央垂直零点缩减进度条（按节奏一层一层从左、右交替滑入堆高！） */}
+        {showBar && (
+          <div
+            style={{
+              position: "absolute",
+              left: 640,
+              top: 96,
+              transform: "translateX(-50%)",
+              opacity: barFrameIn,
+            }}
+          >
+            <svg
+              width={260}
+              height={244}
+              viewBox="-70 -26 260 244"
+              style={{ overflow: "visible" }}
+            >
+              {/* 顶部标签 */}
+              <text
+                x={60}
+                y={-8}
+                textAnchor="middle"
+                fontFamily={TERMINAL_MONO_FONT}
+                fontSize={11.5}
+                fontWeight={900}
+                fill={POP_PALETTE.mintLight}
+                letterSpacing="0.06em"
+              >
+                ZERO-FREE PROGRESS · Re(ρ) → ½
+              </text>
+
+              {/* 扁平极客垂直进度轨道框架 */}
               <rect
-                key={`c1-${i}`}
-                x={12}
-                y={52 - i * 10}
-                width={72}
-                height={11}
-                rx={4}
-                fill={POP_PALETTE.yellow}
-                stroke={POP_PALETTE.ink}
-                strokeWidth={2.8}
+                x={8}
+                y={6}
+                width={104}
+                height={188}
+                rx={9}
+                fill="rgba(20, 17, 34, 0.84)"
+                stroke="rgba(62, 214, 197, 0.55)"
+                strokeWidth={2.4}
               />
-            ))}
-            {count6T > 0.02 &&
-              [3, 4, 5].map((i) => (
+
+              {/* 6 层条：按节奏从左 (-1)、右 (+1) 交替高速滑入咔哒锁紧！ */}
+              {barLayers.map((layer) => {
+                if (sec < layer.start) return null;
+                const t = smoothStep(sec, layer.start, layer.start + 0.16);
+                const bounce = snapPop(
+                  linearProg(sec, layer.start, layer.start + 0.18),
+                  0.12,
+                );
+                const slideX = interpolate(t, [0, 1], [layer.from * 116, 0], CLAMP);
+                const barY = 162 - layer.idx * 29;
+                return (
+                  <g
+                    key={layer.idx}
+                    transform={`translate(${slideX}, 0)`}
+                    opacity={clamp01(t * 1.8)}
+                  >
+                    <rect
+                      x={15}
+                      y={barY}
+                      width={90}
+                      height={23}
+                      rx={5}
+                      fill={layer.color}
+                      stroke={POP_PALETTE.ink}
+                      strokeWidth={2.6}
+                      transform={`scale(${0.92 + 0.08 * bounce}, 1)`}
+                      style={{ transformOrigin: "60px 0px" }}
+                    />
+                    <text
+                      x={60}
+                      y={barY + 15.5}
+                      textAnchor="middle"
+                      fontFamily={TERMINAL_MONO_FONT}
+                      fontSize={11.5}
+                      fontWeight={900}
+                      fill={POP_PALETTE.ink}
+                    >
+                      σ {layer.sigma}
+                    </text>
+                  </g>
+                );
+              })}
+
+              {/* 右侧临界线目标刻度 */}
+              <text
+                x={124}
+                y={30}
+                fontFamily={TERMINAL_MONO_FONT}
+                fontSize={11}
+                fontWeight={900}
+                fill={POP_PALETTE.lime}
+              >
+                Re(s)=½
+              </text>
+              <text
+                x={124}
+                y={184}
+                fontFamily={TERMINAL_MONO_FONT}
+                fontSize={10.5}
+                fontWeight={700}
+                fill="rgba(255,240,208,0.45)"
+              >
+                Re(s)=1
+              </text>
+            </svg>
+          </div>
+        )}
+      </div>
+
+      {/* ── 前景层：#2/#3 手里始终拿着的有厚度草稿本 + 铅笔写画 + 撕下递给主角左右手的单页纸 (zIndex: 6) ── */}
+      <div
+        style={{
+          position: "absolute",
+          inset: 0,
+          zIndex: 6,
+          pointerEvents: "none",
+          opacity: masterOpacity,
+        }}
+      >
+        {/* #2 手里的有厚度草稿本（精致缩尺 0.82，贴在外侧左爪上，两只眼睛 100% 露出！） */}
+        <div
+          style={{
+            position: "absolute",
+            left: leftPadX,
+            top: leftPadY,
+            transform: `translate(-50%, -50%) rotate(${leftWriting ? -10 : -5}deg) scale(0.82)`,
+          }}
+        >
+          <svg
+            width={58}
+            height={54}
+            viewBox="-6 -8 58 54"
+            style={{ overflow: "visible" }}
+          >
+            {/* 书本立体厚度底层（深墨阴影 + 多层厚纸边） */}
+            <rect
+              x={6}
+              y={10}
+              width={40}
+              height={32}
+              rx={4}
+              fill={POP_PALETTE.ink}
+            />
+            <rect
+              x={3}
+              y={7}
+              width={40}
+              height={32}
+              rx={4}
+              fill="#D8C9A8"
+              stroke={POP_PALETTE.ink}
+              strokeWidth={2.6}
+            />
+            <rect
+              x={1}
+              y={4}
+              width={40}
+              height={32}
+              rx={4}
+              fill="#EFE2C6"
+              stroke={POP_PALETTE.ink}
+              strokeWidth={2.4}
+            />
+            {/* 最上层暖奶油纸页 + 顶部黄书脊装订 */}
+            <rect
+              x={0}
+              y={0}
+              width={40}
+              height={32}
+              rx={4}
+              fill={POP_PALETTE.cream}
+              stroke={POP_PALETTE.ink}
+              strokeWidth={3}
+            />
+            <rect
+              x={0}
+              y={0}
+              width={40}
+              height={8}
+              rx={3}
+              fill={POP_PALETTE.yellow}
+              stroke={POP_PALETTE.ink}
+              strokeWidth={2.6}
+            />
+            <line
+              x1={7}
+              y1={15}
+              x2={32}
+              y2={15}
+              stroke={POP_PALETTE.ink}
+              strokeWidth={2}
+              strokeLinecap="round"
+            />
+            <line
+              x1={7}
+              y1={22}
+              x2={27}
+              y2={22}
+              stroke={POP_PALETTE.ink}
+              strokeWidth={2}
+              strokeLinecap="round"
+            />
+            {/* 写字时：小铅笔紧贴 #2 原生左爪尖端沙沙移动（不另画第三只手！） */}
+            {leftWriting && (
+              <g transform={`translate(${24 + leftPenDx}, ${14 + leftPenDy}) rotate(-30)`}>
                 <rect
-                  key={`c2-${i}`}
-                  x={12}
-                  y={
-                    52 -
-                    i * 10 -
-                    (1 - count6T) * 26
-                  }
-                  width={72}
-                  height={11}
-                  rx={4}
-                  fill={POP_PALETTE.mint}
+                  x={-3}
+                  y={-22}
+                  width={6}
+                  height={20}
+                  rx={2}
+                  fill={POP_PALETTE.yellow}
                   stroke={POP_PALETTE.ink}
-                  strokeWidth={2.8}
-                  opacity={count6T}
+                  strokeWidth={2.2}
                 />
-              ))}
+                <polygon
+                  points="-3,-2 3,-2 0,4"
+                  fill={POP_PALETTE.ink}
+                />
+              </g>
+            )}
           </svg>
         </div>
-      )}
-    </div>
+
+        {/* #3 手里的有厚度草稿本（精致缩尺 0.82，贴在外侧右爪上，两只眼睛 100% 露出！） */}
+        <div
+          style={{
+            position: "absolute",
+            left: rightPadX,
+            top: rightPadY,
+            transform: `translate(-50%, -50%) rotate(${rightWriting ? 10 : 5}deg) scale(0.82)`,
+          }}
+        >
+          <svg
+            width={58}
+            height={54}
+            viewBox="-6 -8 58 54"
+            style={{ overflow: "visible" }}
+          >
+            <rect
+              x={6}
+              y={10}
+              width={40}
+              height={32}
+              rx={4}
+              fill={POP_PALETTE.ink}
+            />
+            <rect
+              x={3}
+              y={7}
+              width={40}
+              height={32}
+              rx={4}
+              fill="#D8C9A8"
+              stroke={POP_PALETTE.ink}
+              strokeWidth={2.6}
+            />
+            <rect
+              x={1}
+              y={4}
+              width={40}
+              height={32}
+              rx={4}
+              fill="#EFE2C6"
+              stroke={POP_PALETTE.ink}
+              strokeWidth={2.4}
+            />
+            <rect
+              x={0}
+              y={0}
+              width={40}
+              height={32}
+              rx={4}
+              fill={POP_PALETTE.cream}
+              stroke={POP_PALETTE.ink}
+              strokeWidth={3}
+            />
+            <rect
+              x={0}
+              y={0}
+              width={40}
+              height={8}
+              rx={3}
+              fill={POP_PALETTE.mint}
+              stroke={POP_PALETTE.ink}
+              strokeWidth={2.6}
+            />
+            <line
+              x1={7}
+              y1={15}
+              x2={32}
+              y2={15}
+              stroke={POP_PALETTE.ink}
+              strokeWidth={2}
+              strokeLinecap="round"
+            />
+            <line
+              x1={7}
+              y1={22}
+              x2={27}
+              y2={22}
+              stroke={POP_PALETTE.ink}
+              strokeWidth={2}
+              strokeLinecap="round"
+            />
+            {/* 写字时：小铅笔紧贴 #3 原生右爪尖端沙沙移动（不另画第三只手！） */}
+            {rightWriting && (
+              <g transform={`translate(${16 + rightPenDx}, ${14 + rightPenDy}) rotate(30)`}>
+                <rect
+                  x={-3}
+                  y={-22}
+                  width={6}
+                  height={20}
+                  rx={2}
+                  fill={POP_PALETTE.mint}
+                  stroke={POP_PALETTE.ink}
+                  strokeWidth={2.2}
+                />
+                <polygon
+                  points="-3,-2 3,-2 0,4"
+                  fill={POP_PALETTE.ink}
+                />
+              </g>
+            )}
+          </svg>
+        </div>
+
+        {/* 左侧 #2 撕下来的单页纸 → 紧贴手部递到主角左手 */}
+        {leftPageVisible && (
+          <div
+            style={{
+              position: "absolute",
+              left: leftPageX,
+              top: leftPageY,
+              transform: `translate(-50%, -50%) rotate(${leftTearing ? -18 + leftTearT * 12 : -7}deg)`,
+            }}
+          >
+            <svg width={52} height={60} viewBox="0 0 52 60">
+              <rect
+                x={5}
+                y={5}
+                width={42}
+                height={50}
+                rx={5}
+                fill={POP_PALETTE.ink}
+              />
+              {/* 顶部锯齿撕口表现“刚从本子上撕下来” */}
+              <path
+                d="M 2 7 L 8 3 L 14 7 L 20 3 L 26 7 L 32 3 L 38 7 L 44 4 L 44 50 Q 44 54 40 54 L 6 54 Q 2 54 2 50 Z"
+                fill={POP_PALETTE.cream}
+                stroke={POP_PALETTE.ink}
+                strokeWidth={3.2}
+                strokeLinejoin="round"
+              />
+              <rect
+                x={8}
+                y={12}
+                width={18}
+                height={5}
+                rx={2}
+                fill={POP_PALETTE.yellow}
+              />
+              <line
+                x1={8}
+                y1={24}
+                x2={36}
+                y2={24}
+                stroke={POP_PALETTE.ink}
+                strokeWidth={2.4}
+                strokeLinecap="round"
+              />
+              <line
+                x1={8}
+                y1={33}
+                x2={32}
+                y2={33}
+                stroke={POP_PALETTE.ink}
+                strokeWidth={2.4}
+                strokeLinecap="round"
+              />
+              <line
+                x1={8}
+                y1={42}
+                x2={26}
+                y2={42}
+                stroke={POP_PALETTE.mint}
+                strokeWidth={2.6}
+                strokeLinecap="round"
+              />
+            </svg>
+          </div>
+        )}
+
+        {/* 右侧 #3 撕下来的单页纸 → 紧贴手部递到主角右手 */}
+        {rightPageVisible && (
+          <div
+            style={{
+              position: "absolute",
+              left: rightPageX,
+              top: rightPageY,
+              transform: `translate(-50%, -50%) rotate(${rightTearing ? 18 - rightTearT * 12 : 7}deg)`,
+            }}
+          >
+            <svg width={52} height={60} viewBox="0 0 52 60">
+              <rect
+                x={5}
+                y={5}
+                width={42}
+                height={50}
+                rx={5}
+                fill={POP_PALETTE.ink}
+              />
+              <path
+                d="M 2 7 L 8 3 L 14 7 L 20 3 L 26 7 L 32 3 L 38 7 L 44 4 L 44 50 Q 44 54 40 54 L 6 54 Q 2 54 2 50 Z"
+                fill={POP_PALETTE.cream}
+                stroke={POP_PALETTE.ink}
+                strokeWidth={3.2}
+                strokeLinejoin="round"
+              />
+              <rect
+                x={8}
+                y={12}
+                width={18}
+                height={5}
+                rx={2}
+                fill={POP_PALETTE.mint}
+              />
+              <line
+                x1={8}
+                y1={24}
+                x2={36}
+                y2={24}
+                stroke={POP_PALETTE.ink}
+                strokeWidth={2.4}
+                strokeLinecap="round"
+              />
+              <line
+                x1={8}
+                y1={33}
+                x2={30}
+                y2={33}
+                stroke={POP_PALETTE.ink}
+                strokeWidth={2.4}
+                strokeLinecap="round"
+              />
+              <line
+                x1={8}
+                y1={42}
+                x2={34}
+                y2={42}
+                stroke={POP_PALETTE.yellow}
+                strokeWidth={2.6}
+                strokeLinecap="round"
+              />
+            </svg>
+          </div>
+        )}
+      </div>
+    </>
   );
 };
 
@@ -1092,14 +1432,14 @@ export const V02DoublePointBoard: React.FC<{ sec: number }> = ({ sec }) => {
  * - L046：三块薄 Θ 模块顺滑接力，阶梯与 p 幂约束带同步累积
  */
 export const V03V04StairsAndRuler: React.FC<{ sec: number }> = ({ sec }) => {
-  if (sec < S007_THETA_LOCK - 0.1 || sec > S013_END + 0.1) return null;
+  if (sec < S008_START - 0.1 || sec > S013_END + 0.1) return null;
 
   const step1 = snapPop(
-    linearProg(sec, S007_THETA_LOCK, S007_THETA_LOCK + 0.24),
+    linearProg(sec, S008_START, S008_START + 0.22),
     0.12,
   );
   const step2 = snapPop(
-    linearProg(sec, S008_START, S008_START + 0.26),
+    linearProg(sec, S008_START + 0.14, S008_START + 0.36),
     0.1,
   );
   const step3 = snapPop(

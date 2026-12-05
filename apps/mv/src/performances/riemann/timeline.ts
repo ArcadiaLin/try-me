@@ -25,17 +25,19 @@ export const S005_PROUD_START = 141.72;
 export const S005_FLIP_SIZE_PAGE = 142.32;
 export const S005_END = 143.987;
 
-// S006 · L041 (143.987 → 146.239)：V02 三柱双层点位板，递 3 枚 → 翻出第二层 → 补塞到 6 枚
+// S006 · L041 (143.987 → 146.239)：Step by step — #2/#3 背对主角埋头写厚草稿本 → L041 靠后 #2 撕页踱步递给主角左手并抱本留旁
 export const S006_START = 143.987;
-export const S006_HAND_3 = 144.32;
-export const S006_REVEAL_DOUBLE = 144.95;
-export const S006_CATCH_6 = 145.32;
+export const S006_LEFT_TEAR = 145.18;
+export const S006_LEFT_WALK_START = 145.42;
+export const S006_LEFT_HANDOFF = 145.95;
 export const S006_END = 146.239;
 
-// S007 · L042 (146.239 → 148.440)：旧卡顶在整数接口外沿 → 换接 V03 Θ 模块弹出第一阶 → #2 扑空收手
+// S007 · L042 (146.239 → 148.440)：高く高く登る — 主角先看一阵左草稿 → 右侧 #3 撕页踱步递给主角右手并抱本留旁 → 背景垂直进度条左右交替插入
 export const S007_START = 146.239;
-export const S007_OLD_CARD_JAM = 146.62;
-export const S007_THETA_LOCK = 147.38;
+export const S007_BAR_START = 146.3;
+export const S007_RIGHT_TEAR = 146.72;
+export const S007_RIGHT_WALK_START = 146.96;
+export const S007_RIGHT_HANDOFF = 147.48;
 export const S007_END = 148.44;
 
 // S008 · L043 (148.440 → 150.780)：登 V04 平台 → #2 塞超大块 → 大小代价挡板逼近缩脖子 → #3 伸爪拦住
