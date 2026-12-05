@@ -33,6 +33,7 @@ import type { ClawdActorState, ClawdStagePlacement } from "./types";
  *   - #4 茄紫礼帽 (x=+420)：直接复用 L011 PopTrumpetArtwork（吹嘴接嘴部、双手托号管 + 电子波浪声波弧，E010–E011）
  */
 export const L028_BAND_START_SEC = 108.03;
+export const L035_BAND_HANDOFF_SEC = 125.841;
 export const CHORUS2_END_SEC = 144.0;
 
 const BAND_STAND_X: Record<string, number> = {
@@ -966,18 +967,32 @@ export const Verse2BandAccompanimentPerformance: React.FC<
   const brass = sampleBrassState(sec);
   const recorder = sampleEvenNotes(sec, E013_START_SEC, E013_END_SEC, E013_NOTES);
 
-  const melodicaAppear = snapPop((sec - (MELODICA_DRAW_SEC + 0.14)) / 0.22);
-  // 马林巴在 E012 三角铁拿出前提前撤下（132.15s–132.55s 收起）
+  // #1 口风琴在 E013 竖笛拿出前提前收起（137.45s–137.85s）
+  const melodicaAppear =
+    snapPop((sec - (MELODICA_DRAW_SEC + 0.14)) / 0.22) *
+    (1 - smoothStep(sec, 137.45, 137.85));
+  // #2 马林巴在 L035 举超大 TRY ME 广告牌前提前收起（124.80s–125.20s）
   const marimbaAppear =
     snapPop((sec - (MARIMBA_DRAW_SEC + 0.14)) / 0.22) *
+    (1 - smoothStep(sec, 124.8, 125.2));
+  // #4 电子铜管在 E012 三角铁拿出前提前收起（132.15s–132.55s）
+  const brassAppear =
+    snapPop((sec - (BRASS_DRAW_SEC + 0.14)) / 0.22) *
     (1 - smoothStep(sec, 132.15, 132.55));
   const triangleAppear = snapPop((sec - (TRIANGLE_DRAW_SEC + 0.12)) / 0.22);
-  const brassAppear = snapPop((sec - (BRASS_DRAW_SEC + 0.14)) / 0.22);
   const recorderAppear = snapPop((sec - (RECORDER_DRAW_SEC + 0.14)) / 0.22);
 
   return (
     <>
       {MINI_CLAWD_ROSTER.map((spec, rosterIdx) => {
+        // 从 L035（125.841s）起，#2 和 #3 无缝交接给 Chorus2Riemann（先扛超大 TRY ME 广告牌，再入组研究）；
+        // #1 和 #4 留在最外侧边台继续担任常驻乐手（接管 E013 竖笛与 E012 三角铁）
+        if (
+          sec >= L035_BAND_HANDOFF_SEC &&
+          (spec.id === "mini-2" || spec.id === "mini-3")
+        ) {
+          return null;
+        }
         const targetX = BAND_STAND_X[spec.id] ?? spec.partyX;
         const curX = interpolate(dismountT, [0, 1], [spec.seatX, targetX], CLAMP);
         const curBottom = interpolate(
@@ -1011,12 +1026,14 @@ export const Verse2BandAccompanimentPerformance: React.FC<
         let leftHandReach = undefined;
         let rightHandReach = undefined;
 
-        // 记录 #2 左右手实时网格中心，让琴槌与三角铁敲棒 100% 握在手里
+        // 记录左右手实时网格中心，让 #2 马林巴琴槌与 #4 三角铁敲棒 100% 握在手里
         let mini2LeftCenter = { x: 3.1, y: 6.2 };
         let mini2RightCenter = { x: 12.9, y: 6.2 };
+        let mini4LeftCenter = { x: 4.65, y: 5.62 };
+        let mini4RightCenter = { x: 11.6, y: 6.47 };
 
         if (spec.id === "mini-1") {
-          if (sec >= MELODICA_DRAW_SEC) {
+          if (sec >= MELODICA_DRAW_SEC && sec < RECORDER_DRAW_SEC) {
             const keyShiftX =
               melodica.active && melodica.pitchIdx >= 0
                 ? (melodica.pitchIdx - 2) * 0.75
@@ -1027,6 +1044,8 @@ export const Verse2BandAccompanimentPerformance: React.FC<
               behindEnd: MELODICA_DRAW_SEC + 0.14,
               frontStart: MELODICA_DRAW_SEC + 0.15,
               frontEnd: MELODICA_DRAW_SEC + 0.34,
+              releaseStart: 137.45,
+              releaseEnd: 137.85,
               frontX: 3.4,
               frontY: 6.1,
             });
@@ -1035,90 +1054,16 @@ export const Verse2BandAccompanimentPerformance: React.FC<
               behindEnd: MELODICA_DRAW_SEC + 0.14,
               frontStart: MELODICA_DRAW_SEC + 0.15,
               frontEnd: MELODICA_DRAW_SEC + 0.34,
+              releaseStart: 137.45,
+              releaseEnd: 137.85,
               frontX: 8.2 + keyShiftX,
               frontY:
                 5.6 -
                 keyShiftX * 0.18 +
                 (melodica.active ? melodica.hitPulse * 0.28 : 0),
             });
-          }
-          if (melodica.active) {
-            torsoScaleX = 1 + 0.04 * melodica.hitPulse;
-            torsoScaleY = 1 + 0.045 * melodica.hitPulse;
-            extraTilt = (melodica.pitchIdx - 1.5) * 1.5;
-            extraBob = -0.32 * melodica.hitPulse;
-            lookX = 0.16;
-            lookY = 0.14;
-            // 演奏期间全程稳定保持笑眼，不再频繁闪烁切换
-            eyes = "happy";
-          }
-        } else if (spec.id === "mini-2") {
-          if (sec >= MARIMBA_DRAW_SEC) {
-            const strikeL =
-              marimba.active && marimba.stepIdx % 2 === 0 ? marimba.hitPulse : 0;
-            const strikeR =
-              marimba.active && marimba.stepIdx % 2 === 1 ? marimba.hitPulse : 0;
-            const toTriT = smoothStep(sec, 132.5, TRIANGLE_DRAW_SEC + 0.25);
-
-            // 马林巴手位 -> 撤下马林巴后平滑切到身前左手拎三角铁、右手握敲棒位置
-            const lx = interpolate(toTriT, [0, 1], [2.05, 3.65], CLAMP);
-            const ly = interpolate(
-              toTriT,
-              [0, 1],
-              [5.35 + strikeL * 0.38, 4.7],
-              CLAMP,
-            );
-            const rx = interpolate(
-              toTriT,
-              [0, 1],
-              [11.95, 10.6 + triangle.windup * 0.4 - triangle.strike * 0.55],
-              CLAMP,
-            );
-            const ry = interpolate(
-              toTriT,
-              [0, 1],
-              [5.35 + strikeR * 0.38, 5.55 - triangle.windup * 0.25],
-              CLAMP,
-            );
-
-            mini2LeftCenter = { x: lx + 1.0, y: ly + 0.92 };
-            mini2RightCenter = { x: rx + 1.0, y: ry + 0.92 };
-
-            leftHandReach = sampleReachBehindToFront(sec, {
-              behindStart: MARIMBA_DRAW_SEC,
-              behindEnd: MARIMBA_DRAW_SEC + 0.14,
-              frontStart: MARIMBA_DRAW_SEC + 0.15,
-              frontEnd: MARIMBA_DRAW_SEC + 0.34,
-              frontX: lx,
-              frontY: ly,
-            });
-            rightHandReach = sampleReachBehindToFront(sec, {
-              behindStart: MARIMBA_DRAW_SEC,
-              behindEnd: MARIMBA_DRAW_SEC + 0.14,
-              frontStart: MARIMBA_DRAW_SEC + 0.15,
-              frontEnd: MARIMBA_DRAW_SEC + 0.34,
-              frontX: rx,
-              frontY: ry,
-            });
-          }
-          if (marimba.active) {
-            extraTilt = (marimba.pitchIdx - 1.5) * 1.8;
-            extraBob = -0.28 * marimba.hitPulse;
-            // 敲马林巴时专注向下盯着看，保持 normal 眼不需要笑脸
-            lookX = (marimba.pitchIdx - 1.5) * 0.08;
-            lookY = 0.34;
-            eyes = "normal";
-          } else if (triangle.active || triangle.windup > 0.05) {
-            extraTilt = 2.6 * triangle.strike - 1.5 * triangle.windup;
-            extraBob = -0.32 * triangle.strike;
-            // 敲身前三角铁时稳稳向下盯着三角铁，保持 normal 眼
-            lookX = 0.06;
-            lookY = 0.28;
-            eyes = "normal";
-          }
-        } else if (spec.id === "mini-3") {
-          if (sec >= RECORDER_DRAW_SEC) {
-            // 竖笛从 (8.0, 4.78) 斜向 (-34°) 延伸：右手按上把位 (6.0, 5.7)，左手按下把位 (3.9, 6.9)
+          } else if (sec >= RECORDER_DRAW_SEC) {
+            // #1 在 E013 接管塑料竖笛
             const liftY = recorder.active ? recorder.pitchIdx * 0.12 : 0;
             leftHandReach = sampleReachBehindToFront(sec, {
               behindStart: RECORDER_DRAW_SEC,
@@ -1137,23 +1082,74 @@ export const Verse2BandAccompanimentPerformance: React.FC<
               frontY: 4.85 - liftY,
             });
           }
-          if (recorder.active) {
+          if (melodica.active) {
+            torsoScaleX = 1 + 0.04 * melodica.hitPulse;
+            torsoScaleY = 1 + 0.045 * melodica.hitPulse;
+            extraTilt = (melodica.pitchIdx - 1.5) * 1.5;
+            extraBob = -0.32 * melodica.hitPulse;
+            lookX = 0.16;
+            lookY = 0.14;
+            eyes = "happy";
+          } else if (recorder.active) {
             torsoScaleX = 1 + 0.035 * recorder.hitPulse;
             torsoScaleY = 1 + 0.042 * recorder.hitPulse;
             extraTilt = -2.2 - recorder.pitchIdx * 1.4;
             extraBob = -0.28 * recorder.hitPulse;
-            lookX = -0.28;
+            lookX = 0.24;
             lookY = -0.08 * recorder.pitchIdx;
           }
+        } else if (spec.id === "mini-2") {
+          if (sec >= MARIMBA_DRAW_SEC) {
+            const strikeL =
+              marimba.active && marimba.stepIdx % 2 === 0 ? marimba.hitPulse : 0;
+            const strikeR =
+              marimba.active && marimba.stepIdx % 2 === 1 ? marimba.hitPulse : 0;
+            const lx = 2.05;
+            const ly = 5.35 + strikeL * 0.38;
+            const rx = 11.95;
+            const ry = 5.35 + strikeR * 0.38;
+
+            mini2LeftCenter = { x: lx + 1.0, y: ly + 0.92 };
+            mini2RightCenter = { x: rx + 1.0, y: ry + 0.92 };
+
+            leftHandReach = sampleReachBehindToFront(sec, {
+              behindStart: MARIMBA_DRAW_SEC,
+              behindEnd: MARIMBA_DRAW_SEC + 0.14,
+              frontStart: MARIMBA_DRAW_SEC + 0.15,
+              frontEnd: MARIMBA_DRAW_SEC + 0.34,
+              releaseStart: 124.8,
+              releaseEnd: 125.2,
+              frontX: lx,
+              frontY: ly,
+            });
+            rightHandReach = sampleReachBehindToFront(sec, {
+              behindStart: MARIMBA_DRAW_SEC,
+              behindEnd: MARIMBA_DRAW_SEC + 0.14,
+              frontStart: MARIMBA_DRAW_SEC + 0.15,
+              frontEnd: MARIMBA_DRAW_SEC + 0.34,
+              releaseStart: 124.8,
+              releaseEnd: 125.2,
+              frontX: rx,
+              frontY: ry,
+            });
+          }
+          if (marimba.active) {
+            extraTilt = (marimba.pitchIdx - 1.5) * 1.8;
+            extraBob = -0.28 * marimba.hitPulse;
+            lookX = (marimba.pitchIdx - 1.5) * 0.08;
+            lookY = 0.34;
+            eyes = "normal";
+          }
         } else if (spec.id === "mini-4") {
-          if (sec >= BRASS_DRAW_SEC) {
-            // 铜管从 (8.0, 4.82) 向左伸出：双手紧贴号管下方 (3.2, 4.55) 与 (5.4, 4.55) 稳稳托持
+          if (sec >= BRASS_DRAW_SEC && sec < TRIANGLE_DRAW_SEC) {
             const liftY = brass.active ? brass.env * 0.28 : 0;
             leftHandReach = sampleReachBehindToFront(sec, {
               behindStart: BRASS_DRAW_SEC,
               behindEnd: BRASS_DRAW_SEC + 0.14,
               frontStart: BRASS_DRAW_SEC + 0.15,
               frontEnd: BRASS_DRAW_SEC + 0.34,
+              releaseStart: 132.15,
+              releaseEnd: 132.55,
               frontX: 2.9,
               frontY: 4.55 - liftY,
             });
@@ -1162,8 +1158,35 @@ export const Verse2BandAccompanimentPerformance: React.FC<
               behindEnd: BRASS_DRAW_SEC + 0.14,
               frontStart: BRASS_DRAW_SEC + 0.15,
               frontEnd: BRASS_DRAW_SEC + 0.34,
+              releaseStart: 132.15,
+              releaseEnd: 132.55,
               frontX: 5.3,
               frontY: 4.5 - liftY,
+            });
+          } else if (sec >= TRIANGLE_DRAW_SEC) {
+            // #4 在 E012 接管身前银色三角铁（左手拎丝带、右手握敲棒）
+            const lx = 3.65;
+            const ly = 4.7;
+            const rx = 10.6 + triangle.windup * 0.4 - triangle.strike * 0.55;
+            const ry = 5.55 - triangle.windup * 0.25;
+            mini4LeftCenter = { x: lx + 1.0, y: ly + 0.92 };
+            mini4RightCenter = { x: rx + 1.0, y: ry + 0.92 };
+
+            leftHandReach = sampleReachBehindToFront(sec, {
+              behindStart: TRIANGLE_DRAW_SEC,
+              behindEnd: TRIANGLE_DRAW_SEC + 0.14,
+              frontStart: TRIANGLE_DRAW_SEC + 0.15,
+              frontEnd: TRIANGLE_DRAW_SEC + 0.34,
+              frontX: lx,
+              frontY: ly,
+            });
+            rightHandReach = sampleReachBehindToFront(sec, {
+              behindStart: TRIANGLE_DRAW_SEC,
+              behindEnd: TRIANGLE_DRAW_SEC + 0.14,
+              frontStart: TRIANGLE_DRAW_SEC + 0.15,
+              frontEnd: TRIANGLE_DRAW_SEC + 0.34,
+              frontX: rx,
+              frontY: ry,
             });
           }
           if (brass.active) {
@@ -1173,16 +1196,20 @@ export const Verse2BandAccompanimentPerformance: React.FC<
             extraBob = -0.35 * brass.env;
             lookX = -0.38;
             lookY = -0.2;
-            // 管乐演奏全程使用得意的闭眼神情
             eyes = "closed";
+          } else if (triangle.active || triangle.windup > 0.05) {
+            extraTilt = 2.6 * triangle.strike - 1.5 * triangle.windup;
+            extraBob = -0.32 * triangle.strike;
+            lookX = -0.06;
+            lookY = 0.28;
+            eyes = "normal";
           }
         }
 
         const isPlayingAny =
-          (spec.id === "mini-1" && melodica.active) ||
-          (spec.id === "mini-2" && (marimba.active || triangle.active)) ||
-          (spec.id === "mini-3" && recorder.active) ||
-          (spec.id === "mini-4" && brass.active);
+          (spec.id === "mini-1" && (melodica.active || recorder.active)) ||
+          (spec.id === "mini-2" && marimba.active) ||
+          (spec.id === "mini-4" && (brass.active || triangle.active));
 
         const legLift = (1 - dismountT) * 1.1;
         const armDrop = (1 - dismountT) * 0.65;
@@ -1202,14 +1229,24 @@ export const Verse2BandAccompanimentPerformance: React.FC<
         let instrumentOverlay: React.ReactNode = null;
         if (spec.id === "mini-1") {
           instrumentOverlay = (
-            <ToyMelodicaProp
-              pose={pose}
-              appearT={melodicaAppear}
-              active={melodica.active}
-              pitchIdx={melodica.pitchIdx}
-              hitPulse={melodica.hitPulse}
-              noteProgress={melodica.noteProgress}
-            />
+            <>
+              <ToyMelodicaProp
+                pose={pose}
+                appearT={melodicaAppear}
+                active={melodica.active}
+                pitchIdx={melodica.pitchIdx}
+                hitPulse={melodica.hitPulse}
+                noteProgress={melodica.noteProgress}
+              />
+              <ToyRecorderProp
+                pose={pose}
+                appearT={recorderAppear}
+                active={recorder.active}
+                pitchIdx={recorder.pitchIdx}
+                hitPulse={recorder.hitPulse}
+                noteProgress={recorder.noteProgress}
+              />
+            </>
           );
         } else if (spec.id === "mini-2") {
           instrumentOverlay = (
@@ -1223,36 +1260,45 @@ export const Verse2BandAccompanimentPerformance: React.FC<
               marimbaPitchIdx={marimba.pitchIdx}
               marimbaHitPulse={marimba.hitPulse}
               marimbaNoteProg={marimba.noteProgress}
-              triangleT={triangleAppear}
-              triangleActive={triangle.active}
-              triangleWindup={triangle.windup}
-              triangleStrike={triangle.strike}
-              triangleRing={triangle.ringDecay}
-              triangleSince={triangle.sinceHit}
-              trianglePitchIdx={triangle.pitchIdx}
-            />
-          );
-        } else if (spec.id === "mini-3") {
-          instrumentOverlay = (
-            <ToyRecorderProp
-              pose={pose}
-              appearT={recorderAppear}
-              active={recorder.active}
-              pitchIdx={recorder.pitchIdx}
-              hitPulse={recorder.hitPulse}
-              noteProgress={recorder.noteProgress}
+              triangleT={0}
+              triangleActive={false}
+              triangleWindup={0}
+              triangleStrike={0}
+              triangleRing={0}
+              triangleSince={99}
+              trianglePitchIdx={-1}
             />
           );
         } else if (spec.id === "mini-4") {
           instrumentOverlay = (
-            <SynthBrassProp
-              pose={pose}
-              appearT={brassAppear}
-              active={brass.active}
-              env={brass.env}
-              elapsed={brass.elapsed}
-              phraseIdx={brass.phraseIdx}
-            />
+            <>
+              <SynthBrassProp
+                pose={pose}
+                appearT={brassAppear}
+                active={brass.active}
+                env={brass.env}
+                elapsed={brass.elapsed}
+                phraseIdx={brass.phraseIdx}
+              />
+              <ToyMarimbaAndTriangleProp
+                pose={pose}
+                leftHandCenter={mini4LeftCenter}
+                rightHandCenter={mini4RightCenter}
+                marimbaT={0}
+                marimbaActive={false}
+                marimbaStepIdx={-1}
+                marimbaPitchIdx={-1}
+                marimbaHitPulse={0}
+                marimbaNoteProg={0}
+                triangleT={triangleAppear}
+                triangleActive={triangle.active}
+                triangleWindup={triangle.windup}
+                triangleStrike={triangle.strike}
+                triangleRing={triangle.ringDecay}
+                triangleSince={triangle.sinceHit}
+                trianglePitchIdx={triangle.pitchIdx}
+              />
+            </>
           );
         }
 
@@ -1264,7 +1310,7 @@ export const Verse2BandAccompanimentPerformance: React.FC<
             y={dismountHop}
             bottom={curBottom}
             scale={curScale}
-            zIndex={spec.id === "mini-2" || spec.id === "mini-3" ? 4 : 5}
+            zIndex={spec.id === "mini-2" || spec.id === "mini-3" ? 4 : 6}
             stoolOpacity={stoolOpacity}
             pose={pose}
             eyes={eyes}

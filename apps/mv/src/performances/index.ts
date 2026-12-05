@@ -2,6 +2,18 @@ import { resolveClawdPose } from "../animation/clawd/blend";
 import { HEY_START_SEC } from "../timeline/hey-wave";
 import type { ClawdRhythmMotion } from "../timeline/verse1";
 import {
+  Chorus2RiemannPerformance,
+  L035_START_SEC,
+  L036_START_SEC,
+  L037_START_SEC,
+  L038_START_SEC,
+  L039_START_SEC,
+  L040_END_SEC,
+  L040_START_SEC,
+  resolveChorus2RiemannActor,
+  resolveChorus2RiemannPlacement,
+} from "./Chorus2Riemann";
+import {
   ChorusActivitiesPerformance,
   L019_END_SEC,
   L019_START_SEC,
@@ -155,6 +167,7 @@ import type {
 
 export {
   CHORUS2_END_SEC,
+  Chorus2RiemannPerformance,
   ChorusActivitiesPerformance,
   ChorusCoworkPerformance,
   ChorusNeedBoxPerformance,
@@ -209,6 +222,13 @@ export {
   L034_END_SEC,
   L034_GOAL_START_SEC,
   L034_RATE_LIMIT_SEC,
+  L035_START_SEC,
+  L036_START_SEC,
+  L037_START_SEC,
+  L038_START_SEC,
+  L039_START_SEC,
+  L040_END_SEC,
+  L040_START_SEC,
   PlayTrumpetPerformance,
   ReadBookPerformance,
   resolvePlayKeyboardActor,
@@ -331,8 +351,11 @@ export function resolveVerse1ClawdPerformance(
     // 117.160s – 125.841s: L032 性能爬坡冲顶皇冠 → L033 D026 记忆纸片拼台阶仰望星星 → L034 /goal 冲刺 + Rate limit 打脸
     placement = resolveVerse2TopDreamGoalPlacement(sec);
     actor = resolveVerse2TopDreamGoalActor(sec, rhythm, baseActor);
+  } else if (sec <= L040_END_SEC + 0.05) {
+    // 125.841s – 144.000s: L035–L036 满血振臂放话待命 → L037–L040 D044 S002–S005 人机协作研究黎曼猜想引入
+    placement = resolveChorus2RiemannPlacement(sec);
+    actor = resolveChorus2RiemannActor(sec, rhythm, baseActor);
   } else {
-    // 125.841s – 144.000s: L035–L040 第二次副歌（中央大 Clawd 基础律动 + 两侧 4 只小 Clawd 伴奏乐队）
     placement = resolveVerse2BandPlacement();
     actor = resolveVerse2BandActor(sec, rhythm, baseActor);
   }

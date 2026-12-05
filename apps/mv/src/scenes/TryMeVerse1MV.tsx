@@ -21,6 +21,7 @@ import {
   Verse1Hud,
 } from "../components/environment";
 import {
+  Chorus2RiemannPerformance,
   ChorusActivitiesPerformance,
   ChorusCoworkPerformance,
   ChorusNeedBoxPerformance,
@@ -182,6 +183,7 @@ export const TryMeVerse1MV: React.FC<TryMeVerse1MVProps> = ({
       <Verse2PrinciplesPerformance sec={sec} rhythm={rhythm} />
       <Verse2MottoPerformance sec={sec} rhythm={rhythm} />
       <Verse2TopDreamGoalPerformance sec={sec} rhythm={rhythm} />
+      <Chorus2RiemannPerformance sec={sec} rhythm={rhythm} />
 
       {/* 全程唯一的连续 Clawd 主角实例（绝不卸载或突变尺寸；跳进洞口时裁切台面以下身体） */}
       <AbsoluteFill
