@@ -38,6 +38,7 @@ import {
   VERSE1_BASS_IN_SEC,
   VERSE1_HIGHWAY_CLOSE_SEC,
   VERSE1_PRELUDE_SIDE_X,
+  Verse2BandAccompanimentPerformance,
   Verse2StarryPredictPerformance,
 } from "../performances";
 import {
@@ -174,6 +175,7 @@ export const TryMeVerse1MV: React.FC<TryMeVerse1MVProps> = ({
       <ChorusActivitiesPerformance sec={sec} rhythm={rhythm} />
       <ChorusShowcasePerformance sec={sec} rhythm={rhythm} />
       <Verse2StarryPredictPerformance sec={sec} rhythm={rhythm} />
+      <Verse2BandAccompanimentPerformance sec={sec} rhythm={rhythm} />
 
       {/* 全程唯一的连续 Clawd 主角实例（绝不卸载或突变尺寸；跳进洞口时裁切台面以下身体） */}
       <AbsoluteFill

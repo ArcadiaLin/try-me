@@ -23,6 +23,156 @@ const TRUMPET_MOUTHPIECE_PATH =
   "M 8.42 3.68 C 8.72 3.68 8.95 3.84 9.38 3.88 L 9.38 4.32 C 8.95 4.36 8.72 4.52 8.42 4.52 Z";
 
 /**
+ * 可复用的弧形波普漫画铜管小号矢量绘制（局部坐标：吹嘴 x=8.45, 号身重心 x=12.1, 喇叭口 x=17.9, 中心 y=4.1）。
+ * L011 主角吹奏与 L028–L040 #4 小 Clawd 管乐效果器共用同一套精致铜管路径与层次光影。
+ */
+export const PopTrumpetArtwork: React.FC<{ pressedValve?: number }> = ({
+  pressedValve = -1,
+}) => (
+  <>
+    {/* 第 1 层：统一粗外轮廓（茄紫深墨 #22182E，圆角包边，与 Clawd 身体彻底拉开边界） */}
+    <g
+      fill={POP_PALETTE.ink}
+      stroke={POP_PALETTE.ink}
+      strokeWidth={0.54}
+      strokeLinejoin="round"
+      strokeLinecap="round"
+    >
+      <path d={TRUMPET_MOUTHPIECE_PATH} />
+      <path d={TRUMPET_BELL_BODY_PATH} />
+      <path d={TRUMPET_LOWER_LOOP_PATH} fill="none" strokeWidth={0.92} />
+      <ellipse cx={17.88} cy={4.1} rx={0.44} ry={2.08} />
+      {/* 3 枚活塞键柱外轮廓 */}
+      {[11.1, 11.88, 12.66].map((vx, i) => (
+        <rect
+          key={i}
+          x={vx}
+          y={2.9 + (pressedValve === i ? 0.22 : 0)}
+          width={0.46}
+          height={0.9}
+          rx={0.18}
+        />
+      ))}
+      {/* 小指扣环外轮廓 */}
+      <circle cx={14.55} cy={3.42} r={0.34} fill="none" strokeWidth={0.42} />
+    </g>
+
+    {/* 第 2 层：内部色彩与弧度光影（亮蛋黄金 + 暖奶油高光，绝不与 Clawd 陶土橙混色） */}
+    <path
+      d={TRUMPET_LOWER_LOOP_PATH}
+      fill="none"
+      stroke={POP_PALETTE.yellowLight}
+      strokeWidth={0.46}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    <path
+      d={TRUMPET_LOWER_LOOP_PATH}
+      fill="none"
+      stroke={POP_PALETTE.yellow}
+      strokeWidth={0.22}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+
+    {/* 小指扣环 */}
+    <circle
+      cx={14.55}
+      cy={3.42}
+      r={0.34}
+      fill="none"
+      stroke={POP_PALETTE.yellowLight}
+      strokeWidth={0.16}
+    />
+
+    {/* 3 枚活塞阀柱与暖奶油珍珠键帽 */}
+    {[11.1, 11.88, 12.66].map((vx, i) => {
+      const dip = pressedValve === i ? 0.22 : 0;
+      return (
+        <g key={i}>
+          <rect
+            x={vx}
+            y={3.02 + dip}
+            width={0.46}
+            height={0.78}
+            rx={0.14}
+            fill={POP_PALETTE.yellowLight}
+            stroke={POP_PALETTE.ink}
+            strokeWidth={0.12}
+          />
+          <rect
+            x={vx - 0.06}
+            y={2.86 + dip}
+            width={0.58}
+            height={0.26}
+            rx={0.12}
+            fill={POP_PALETTE.creamLight}
+            stroke={POP_PALETTE.ink}
+            strokeWidth={0.12}
+          />
+        </g>
+      );
+    })}
+
+    {/* 亮银吹嘴 */}
+    <path
+      d={TRUMPET_MOUTHPIECE_PATH}
+      fill="#F8FAFC"
+      stroke={POP_PALETTE.ink}
+      strokeWidth={0.12}
+      strokeLinejoin="round"
+    />
+
+    {/* 主号管 + 流畅弧线张开的喇叭口 */}
+    <path
+      d={TRUMPET_BELL_BODY_PATH}
+      fill={POP_PALETTE.yellow}
+      stroke={POP_PALETTE.ink}
+      strokeWidth={0.14}
+      strokeLinejoin="round"
+    />
+
+    {/* 喇叭口上沿流畅暖奶油反光弧带（强化金属圆润弧度） */}
+    <path
+      d="M 9.8 3.92 L 14.2 3.92 C 15.45 3.92 16.52 3.48 17.42 2.58"
+      fill="none"
+      stroke={POP_PALETTE.creamLight}
+      strokeWidth={0.24}
+      strokeLinecap="round"
+      opacity={0.92}
+    />
+    {/* 喇叭口下沿暖金明暗交界弧线 */}
+    <path
+      d="M 10.2 4.32 L 14.25 4.32 C 15.48 4.32 16.55 4.74 17.42 5.62"
+      fill="none"
+      stroke="#E59A1A"
+      strokeWidth={0.2}
+      strokeLinecap="round"
+      opacity={0.85}
+    />
+
+    {/* 喇叭口椭圆内腔（深紫红暗腔 + 暖金内沿） */}
+    <ellipse
+      cx={17.88}
+      cy={4.1}
+      rx={0.44}
+      ry={2.08}
+      fill="#6B2D3E"
+      stroke={POP_PALETTE.ink}
+      strokeWidth={0.16}
+    />
+    <ellipse
+      cx={17.78}
+      cy={4.1}
+      rx={0.22}
+      ry={1.38}
+      fill={POP_PALETTE.ink}
+      opacity={0.78}
+    />
+  </>
+);
+
+/**
  * L011–L065 铜管部小号：
  * 1. tp: 0.00 -> 0.16 由右侧顶棚吊绳像钟摆般晃进舞台（支点在右侧，不挤占 Clawd 位置），Clawd 探身伸爪迎接；
  * 2. tp: 0.16 -> 0.22 Clawd 实体右手稳稳接住并拉到嘴边，挂钩脱开后吊绳向右上抽回顶棚；
@@ -213,136 +363,7 @@ export const TrumpetProp: React.FC<TrumpetPropProps> = ({
           bodyOffsetY + ty
         }) rotate(${bellSway}, ${pivotX}, ${pivotY})`}
       >
-        {/* 第 1 层：统一粗外轮廓（茄紫深墨 #22182E，圆角包边，与 Clawd 身体彻底拉开边界） */}
-        <g
-          fill={POP_PALETTE.ink}
-          stroke={POP_PALETTE.ink}
-          strokeWidth={0.54}
-          strokeLinejoin="round"
-          strokeLinecap="round"
-        >
-          <path d={TRUMPET_MOUTHPIECE_PATH} />
-          <path d={TRUMPET_BELL_BODY_PATH} />
-          <path d={TRUMPET_LOWER_LOOP_PATH} fill="none" strokeWidth={0.92} />
-          <ellipse cx={17.88} cy={4.1} rx={0.44} ry={2.08} />
-          {/* 3 枚活塞键柱外轮廓 */}
-          <rect x={11.1} y={2.9} width={0.46} height={0.9} rx={0.18} />
-          <rect x={11.88} y={2.9} width={0.46} height={0.9} rx={0.18} />
-          <rect x={12.66} y={2.9} width={0.46} height={0.9} rx={0.18} />
-          {/* 小指扣环外轮廓 */}
-          <circle cx={14.55} cy={3.42} r={0.34} fill="none" strokeWidth={0.42} />
-        </g>
-
-        {/* 第 2 层：内部色彩与弧度光影（亮蛋黄金 + 暖奶油高光，绝不与 Clawd 陶土橙混色） */}
-        {/* 下方 U 形调音回管（亮奶油金） */}
-        <path
-          d={TRUMPET_LOWER_LOOP_PATH}
-          fill="none"
-          stroke={POP_PALETTE.yellowLight}
-          strokeWidth={0.46}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-        <path
-          d={TRUMPET_LOWER_LOOP_PATH}
-          fill="none"
-          stroke={POP_PALETTE.yellow}
-          strokeWidth={0.22}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-
-        {/* 小指扣环 */}
-        <circle
-          cx={14.55}
-          cy={3.42}
-          r={0.34}
-          fill="none"
-          stroke={POP_PALETTE.yellowLight}
-          strokeWidth={0.16}
-        />
-
-        {/* 3 枚活塞阀柱与暖奶油珍珠键帽 */}
-        {[11.1, 11.88, 12.66].map((vx, i) => (
-          <g key={i}>
-            <rect
-              x={vx}
-              y={3.02}
-              width={0.46}
-              height={0.78}
-              rx={0.14}
-              fill={POP_PALETTE.yellowLight}
-              stroke={POP_PALETTE.ink}
-              strokeWidth={0.12}
-            />
-            <rect
-              x={vx - 0.06}
-              y={2.86}
-              width={0.58}
-              height={0.26}
-              rx={0.12}
-              fill={POP_PALETTE.creamLight}
-              stroke={POP_PALETTE.ink}
-              strokeWidth={0.12}
-            />
-          </g>
-        ))}
-
-        {/* 亮银吹嘴 */}
-        <path
-          d={TRUMPET_MOUTHPIECE_PATH}
-          fill="#F8FAFC"
-          stroke={POP_PALETTE.ink}
-          strokeWidth={0.12}
-          strokeLinejoin="round"
-        />
-
-        {/* 主号管 + 流畅弧线张开的喇叭口 */}
-        <path
-          d={TRUMPET_BELL_BODY_PATH}
-          fill={POP_PALETTE.yellow}
-          stroke={POP_PALETTE.ink}
-          strokeWidth={0.14}
-          strokeLinejoin="round"
-        />
-
-        {/* 喇叭口上沿流畅暖奶油反光弧带（强化金属圆润弧度） */}
-        <path
-          d="M 9.8 3.92 L 14.2 3.92 C 15.45 3.92 16.52 3.48 17.42 2.58"
-          fill="none"
-          stroke={POP_PALETTE.creamLight}
-          strokeWidth={0.24}
-          strokeLinecap="round"
-          opacity={0.92}
-        />
-        {/* 喇叭口下沿暖金明暗交界弧线 */}
-        <path
-          d="M 10.2 4.32 L 14.25 4.32 C 15.48 4.32 16.55 4.74 17.42 5.62"
-          fill="none"
-          stroke="#E59A1A"
-          strokeWidth={0.2}
-          strokeLinecap="round"
-          opacity={0.85}
-        />
-
-        {/* 喇叭口椭圆内腔（深紫红暗腔 + 暖金内沿） */}
-        <ellipse
-          cx={17.88}
-          cy={4.1}
-          rx={0.44}
-          ry={2.08}
-          fill="#6B2D3E"
-          stroke={POP_PALETTE.ink}
-          strokeWidth={0.16}
-        />
-        <ellipse
-          cx={17.78}
-          cy={4.1}
-          rx={0.22}
-          ry={1.38}
-          fill={POP_PALETTE.ink}
-          opacity={0.78}
-        />
+        <PopTrumpetArtwork />
       </g>
     </g>
   );

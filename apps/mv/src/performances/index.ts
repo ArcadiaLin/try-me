@@ -99,6 +99,13 @@ import {
   ThinkSuperstarPerformance,
 } from "./ThinkSuperstar";
 import {
+  CHORUS2_END_SEC,
+  L028_BAND_START_SEC,
+  resolveVerse2BandActor,
+  resolveVerse2BandPlacement,
+  Verse2BandAccompanimentPerformance,
+} from "./Verse2BandAccompaniment";
+import {
   L024_METEOR_END_SEC,
   L024_START_SEC,
   L025_START_SEC,
@@ -119,6 +126,7 @@ import type {
 } from "./types";
 
 export {
+  CHORUS2_END_SEC,
   ChorusActivitiesPerformance,
   ChorusCoworkPerformance,
   ChorusNeedBoxPerformance,
@@ -159,6 +167,7 @@ export {
   L027_END_SEC,
   L027_PREDICT_HIT_SEC,
   L027_START_SEC,
+  L028_BAND_START_SEC,
   PlayTrumpetPerformance,
   ReadBookPerformance,
   resolvePlayKeyboardActor,
@@ -173,6 +182,7 @@ export {
   VERSE1_EXIT_TERMINAL_SEC,
   VERSE1_HIGHWAY_CLOSE_SEC,
   VERSE1_PRELUDE_SIDE_X,
+  Verse2BandAccompanimentPerformance,
   Verse2StarryPredictPerformance,
   type ClawdActorState,
   type ClawdStagePlacement,
@@ -261,10 +271,14 @@ export function resolveVerse1ClawdPerformance(
     // 80.980s – 90.250s: L021 Business! → L022 Dancing! → L023 Throwing a party... with you!
     placement = resolveChorusShowcasePlacement(sec);
     actor = resolveChorusShowcaseActor(sec, rhythm, baseActor);
-  } else {
+  } else if (sec < L028_BAND_START_SEC) {
     // 90.250s – 108.030s: L024 星空流星分心 → L025 系领带闭眼深呼吸 → L026 吐槽四小只 → L027 Decoder-only 预测 token
     placement = resolveVerse2StarryPlacement(sec);
     actor = resolveVerse2StarryActor(sec, rhythm, baseActor);
+  } else {
+    // 108.030s – 144.000s: L028–L040 中央大 Clawd 基础律动 + 两侧 4 只小 Clawd 伴奏乐队
+    placement = resolveVerse2BandPlacement();
+    actor = resolveVerse2BandActor(sec, rhythm, baseActor);
   }
 
   // 统一在编排出口生成最终 ClawdPose，确保全片姿态管线唯一

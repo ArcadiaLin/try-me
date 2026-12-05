@@ -59,13 +59,13 @@ export const L027_END_SEC = 108.03;
 
 /**
  * L024–L027 主角舞台定位：
- * - L024 开头轻柔移至偏左讲台位 (x = -152)，为中右侧吊下来的黑板留出完整空间；
+ * - L024 开头轻柔移至偏左讲台位 (x = -138)，靠近中右侧吊下来的黑板；
  * - L026 句尾黑板拉回顶棚后轻柔滑回舞台正中央 (x = 0) 迎接 L027 预测面板。
  */
 export function resolveVerse2StarryPlacement(sec: number): ClawdStagePlacement {
   const moveLeft = smoothStep(sec, L024_START_SEC + 0.05, L024_START_SEC + 0.82);
   const returnCenter = smoothStep(sec, L027_START_SEC - 0.65, L027_START_SEC + 0.08);
-  const x = -152 * moveLeft * (1 - returnCenter);
+  const x = -138 * moveLeft * (1 - returnCenter);
 
   // L027 predictable 落槽重拍轻弹一下
   const predictHop = -12 * pulseSin(sec, L027_PREDICT_HIT_SEC, 0.22);
@@ -80,33 +80,31 @@ export function resolveVerse2StarryPlacement(sec: number): ClawdStagePlacement {
   };
 }
 
-/** 计算 L024–L026 绑定在 Clawd 前胸锚点的棕+灰商务领带状态（等左手从背后 90.62s 拿出后随左手贴到胸前锚点） */
+/** 计算 L024–L027 绑定在 Clawd 前胸锚点的棕+灰商务领带状态（90.62s 系上后持续保留至 L027 结束不移除） */
 function resolveChestTieState(sec: number): ClawdActorState["chestTie"] {
-  if (sec < 90.62 || sec > L027_START_SEC - 0.1) {
+  if (sec < 90.62) {
     return undefined;
   }
   const enterT = smoothStep(sec, 90.64, 91.04);
-  const exitT = 1 - smoothStep(sec, L027_START_SEC - 0.72, L027_START_SEC - 0.18);
-  const vis = enterT * exitT;
-  if (vis <= 0.01) return undefined;
+  if (enterT <= 0.01) return undefined;
 
   const knotBounce = 1 + 0.08 * pulseSin(sec, 91.02, 0.22);
   return {
-    opacity: clamp01(vis * 1.6),
+    opacity: clamp01(enterT * 1.6),
     // 跟随左手从身体左侧前绕到胸前正中锚点 (8, 5.28)
-    flyX: -(1 - enterT) * 5.2 + (1 - exitT) * 9.5,
-    flyY: -(1 - enterT) * 0.45 - (1 - exitT) * 1.4,
-    flyRot: -(1 - enterT) * 24 - (1 - exitT) * 22,
+    flyX: -(1 - enterT) * 5.2,
+    flyY: -(1 - enterT) * 0.45,
+    flyRot: -(1 - enterT) * 24,
     scale: knotBounce,
   };
 }
 
 /**
- * 统一求解 L024–L026 教鞭与右前爪的联动目标：
+ * 统一求解 L024–L026 教鞭与右前爪的联动目标（短款定长教鞭，握持点几乎固定不滑动）：
  * - L024–L025：先指向黑板左侧粉笔大 Clawd（自己）
- * - 99.10s `all`：点向小草图 #1（中上·薄荷帽）
- * - 100.00s `you`：点向小草图 #2（中下·蛋黄帽）
- * - 100.50s–101.30s `guys`：右手略微向右探，教鞭末端堪堪指到最右小草图 #3（粉帽）
+ * - 99.10s `all`：指向小草图 #1（中上·薄荷帽）
+ * - 100.00s `you`：指向小草图 #2（中下·蛋黄帽）
+ * - 100.50s–101.30s `guys`：右手略微向右探，教鞭方向对准最右小草图 #3（粉帽），无需强行贴近图画
  * - 101.55s–103.30s `are the same (yo)`：教鞭轻画小弧扫过三个小草图后收起
  */
 function samplePointerRig(sec: number): {
@@ -121,17 +119,17 @@ function samplePointerRig(sec: number): {
   const toGuys = smoothStep(sec, L026_GUYS_START_SEC - 0.12, L026_GUYS_START_SEC + 0.1);
   const toSame = smoothStep(sec, L026_SAME_START_SEC - 0.12, L026_SAME_START_SEC + 0.18);
 
-  // 基础各目标位姿 [angleDeg, rearOffset, frontX, frontY]（配合 totalLen=20.4 网格单位精准命中黑板上 4 个粉笔草图）
-  const selfPose = { angle: -50.5, rear: -8.6, fx: 12.4, fy: 4.12 };
-  const allPose = { angle: -48.5, rear: -1.8, fx: 13.55, fy: 3.62 };
-  const youPose = { angle: -31.0, rear: -4.2, fx: 13.35, fy: 3.95 };
-  const guysPose = { angle: -34.5, rear: -0.25, fx: 14.35, fy: 3.72 };
+  // 基础各目标位姿 [angleDeg, rearOffset, frontX, frontY]（配合较短教鞭 length=12.8，握持点稳定不滑动）
+  const selfPose = { angle: -70.5, rear: -1.8, fx: 12.6, fy: 4.18 };
+  const allPose = { angle: -52.5, rear: -1.6, fx: 13.45, fy: 3.72 };
+  const youPose = { angle: -31.5, rear: -1.6, fx: 13.35, fy: 4.02 };
+  const guysPose = { angle: -42.5, rear: -1.4, fx: 14.05, fy: 3.78 };
   const sameSweep = Math.sin((sec - L026_SAME_START_SEC) * Math.PI * 1.45);
   const samePose = {
-    angle: -38 + sameSweep * 9.5,
-    rear: -2.8,
-    fx: 13.55,
-    fy: 3.85 + sameSweep * 0.14,
+    angle: -41 + sameSweep * 10.5,
+    rear: -1.6,
+    fx: 13.5,
+    fy: 3.88 + sameSweep * 0.12,
   };
 
   const lerpPose = (
@@ -182,7 +180,7 @@ function resolvePointerStickState(sec: number): ClawdActorState["pointerStick"] 
   return {
     opacity: clamp01(vis * 1.5),
     angleDeg: rig.angleDeg,
-    length: 20.4 * (0.45 + 0.55 * enterT),
+    length: 12.8 * (0.45 + 0.55 * enterT),
     rearOffset: rig.rearOffset,
   };
 }
@@ -335,7 +333,7 @@ export function resolveVerse2StarryActor(
     };
   }
 
-  // --- L027 Just so predictable (103.724s – 108.030s): 淡定指向上方预测槽 → 命中摊爪笑眼 ---
+  // --- L027 Just so predictable (103.724s – 108.030s): 领带保留，淡定指向上方预测槽 → 命中露出闭眼得意神情 ---
   const hitT = smoothStep(sec, L027_PREDICT_HIT_SEC, L027_PREDICT_HIT_SEC + 0.16);
   const exitRelax = 1 - smoothStep(sec, L027_END_SEC - 0.45, L027_END_SEC);
   const pointUp = smoothStep(sec, 104.05, 104.45) * exitRelax;
@@ -343,22 +341,25 @@ export function resolveVerse2StarryActor(
 
   const pose: ClawdPose = {
     ...baseIdle,
-    bodyOffsetY: baseIdle.bodyOffsetY * 0.45 - hitPop * 0.8,
-    torsoTiltDeg: baseIdle.torsoTiltDeg * 0.35 + (hitT > 0.2 ? -2.2 * exitRelax : 0),
+    bodyOffsetY: baseIdle.bodyOffsetY * 0.45 - hitPop * 0.55,
+    torsoTiltDeg: baseIdle.torsoTiltDeg * 0.35 + (hitT > 0.2 ? -3.0 * exitRelax : 0),
+    torsoScaleX: 1 + hitT * exitRelax * 0.025,
+    torsoScaleY: 1 + hitT * exitRelax * 0.04,
     rightArmExtend: baseIdle.rightArmExtend + pointUp * 0.42,
-    rightArmOffsetY: baseIdle.rightArmOffsetY - pointUp * (1.05 + hitPop * 0.4),
-    leftArmExtend: baseIdle.leftArmExtend + hitT * exitRelax * 0.32,
-    leftArmOffsetY: baseIdle.leftArmOffsetY - hitT * exitRelax * 0.55,
+    rightArmOffsetY: baseIdle.rightArmOffsetY - pointUp * (1.05 + hitPop * 0.35),
+    leftArmExtend: baseIdle.leftArmExtend + hitT * exitRelax * 0.28,
+    leftArmOffsetY: baseIdle.leftArmOffsetY - hitT * exitRelax * 0.45,
   };
 
   const eyes: ClawdEyes =
-    sec >= L027_PREDICT_HIT_SEC && sec < L027_END_SEC - 0.3 ? "happy" : "normal";
+    sec >= L027_PREDICT_HIT_SEC && sec < L027_END_SEC - 0.3 ? "closed" : "normal";
 
   return {
     ...base,
     action: "idle",
     eyes,
     pose,
+    chestTie: resolveChestTieState(sec),
     lookOffset: { x: 0.08 * pointUp, y: -0.52 * pointUp },
   };
 }
@@ -455,11 +456,12 @@ const HangingChalkboard: React.FC<{ sec: number }> = ({ sec }) => {
   return (
     <HangingRig
       visibility={vis}
-      ropeXs={[658, 850]}
+      ropeXs={[630, 822]}
       attachY={198}
       swingDeg={gentleSwing}
-      pivotX={754}
+      pivotX={726}
     >
+      <g transform="translate(-28, 0)">
       {/* 黑板硬偏移投影 */}
       <rect
         x={596}
@@ -751,6 +753,7 @@ const HangingChalkboard: React.FC<{ sec: number }> = ({ sec }) => {
             stroke={POP_PALETTE.ink}
             strokeWidth={2}
           />
+      </g>
     </HangingRig>
   );
 };
@@ -1020,7 +1023,7 @@ export interface Verse2StarryPredictPerformanceProps {
 export const Verse2StarryPredictPerformance: React.FC<
   Verse2StarryPredictPerformanceProps
 > = ({ sec, rhythm }) => {
-  if (sec < L024_START_SEC || sec > L027_END_SEC + 0.05) return null;
+  if (sec < L024_START_SEC || sec >= L027_END_SEC) return null;
 
   // L024 开头 4 只小 Clawd 从原派对位平滑移到舞台两侧坐上背后小凳子（#2/#3 紧靠 #1/#4 后排略有重叠）
   const seatMoveT = smoothStep(sec, L024_START_SEC + 0.04, L024_START_SEC + 0.76);
@@ -1073,8 +1076,6 @@ export const Verse2StarryPredictPerformance: React.FC<
         let lookY = lookUpTowardMainY;
         let tiltDeg = microSway + leanBackTowardMainDeg;
         let eyes: ClawdEyes = "normal";
-        let armRaise = 0;
-        let hopY = 0;
         let starGazeSparkle = 0;
 
         if (sec < L025_START_SEC) {
@@ -1117,11 +1118,8 @@ export const Verse2StarryPredictPerformance: React.FC<
           lookX = isLeftGroup ? 0.28 : -0.28;
           lookY = -0.72 * exitRelax;
           tiltDeg = microSway;
-          if (sec >= L027_PREDICT_HIT_SEC) {
-            eyes = sec < L027_END_SEC - 0.3 ? "happy" : "normal";
-            armRaise = 1.15 * exitRelax;
-            hopY = -14 * pulseSin(sec, L027_PREDICT_HIT_SEC, 0.22);
-          }
+          // predictable 命中时小 Clawd 保持 normal 眼安静仰头看着上方结果，不露出笑脸
+          eyes = "normal";
         }
 
         const sitLift = seatMoveT * 1.1;
@@ -1131,10 +1129,10 @@ export const Verse2StarryPredictPerformance: React.FC<
           bodyOffsetY: baseIdle.bodyOffsetY * 0.14 + seatMoveT * 0.2,
           torsoTiltDeg: tiltDeg,
           legLifts: [sitLift, sitLift, sitLift, sitLift],
-          leftArmExtend: baseIdle.leftArmExtend + armRaise * 0.28,
-          leftArmOffsetY: baseIdle.leftArmOffsetY * 0.14 + sitArmDrop - armRaise * 1.1,
-          rightArmExtend: baseIdle.rightArmExtend + armRaise * 0.28,
-          rightArmOffsetY: baseIdle.rightArmOffsetY * 0.14 + sitArmDrop - armRaise * 1.1,
+          leftArmExtend: baseIdle.leftArmExtend,
+          leftArmOffsetY: baseIdle.leftArmOffsetY * 0.14 + sitArmDrop,
+          rightArmExtend: baseIdle.rightArmExtend,
+          rightArmOffsetY: baseIdle.rightArmOffsetY * 0.14 + sitArmDrop,
         };
 
         const overhead = (
@@ -1175,7 +1173,7 @@ export const Verse2StarryPredictPerformance: React.FC<
             key={spec.id}
             member={spec}
             x={curX}
-            y={hopY}
+            y={0}
             bottom={curBottom}
             scale={curScale}
             zIndex={spec.seatZIndex}

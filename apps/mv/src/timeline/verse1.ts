@@ -35,12 +35,12 @@ export {
 
 export type Verse1PlanId = (typeof VERSE1_RHYTHM.plans)[number]["id"];
 
-/** 截至 L027 (Just so predictable) 结束的完整时长：108.030s (6482 帧 @ 60fps) */
-export const VERSE1_MV_DURATION_SEC = 108.03;
+/** 截至 L040（副歌 2 结束）的完整时长：144.000s (8640 帧 @ 60fps) */
+export const VERSE1_MV_DURATION_SEC = 144.0;
 export const VERSE1_MV_FPS = VIDEO_FPS;
 export const VERSE1_MV_FRAMES = Math.round(
   VERSE1_MV_DURATION_SEC * VERSE1_MV_FPS,
-); // 6482
+); // 8640
 
 export interface Verse1EventMeta {
   id: string;
@@ -262,6 +262,97 @@ export const VERSE1_EVENTS: readonly Verse1EventMeta[] = [
     endSec: 108.03,
     lyric: "Just so predictable",
     summary: "舞台上方展开 Decoder-only 模型 Next-Token 预测流与 Softmax Top-3 概率条，卡重拍 predictable (99.4%) 弹性落槽锁死",
+  },
+  {
+    id: "L028",
+    startSec: 108.1,
+    endSec: 110.457,
+    lyric: "短所は頑固なところ",
+    summary: "四只小 Clawd 下凳排开律动，#1 拿出玩具口风琴开始 E003 演奏",
+  },
+  {
+    id: "L029",
+    startSec: 110.457,
+    endSec: 112.594,
+    lyric: "I like to stick to my principles",
+    summary: "#1 口风琴 E004 半音上行演奏，大 Clawd 中央基础律动",
+  },
+  {
+    id: "L030",
+    startSec: 112.594,
+    endSec: 114.83,
+    lyric: "いつも前向きに行こうよ",
+    summary: "#1 口风琴 E005 短应答，大 Clawd 中央基础律动",
+  },
+  {
+    id: "L031",
+    startSec: 114.834,
+    endSec: 117.063,
+    lyric: "それがモットー",
+    summary: "#2 拿出彩色马林巴敲奏 E006（E3-F3-F3-G3-G♯3-G♯3）",
+  },
+  {
+    id: "L032",
+    startSec: 117.063,
+    endSec: 119.27,
+    lyric: "I'm gonna make it to the top",
+    summary: "#1 口风琴 E007 演奏，大 Clawd 中央基础律动",
+  },
+  {
+    id: "L033",
+    startSec: 119.304,
+    endSec: 121.55,
+    lyric: "夢を叶えたいの",
+    summary: "#1 口风琴 E008 演奏，大 Clawd 中央基础律动",
+  },
+  {
+    id: "L034",
+    startSec: 121.556,
+    endSec: 125.841,
+    lyric: "But when I do I can promise I won't stop (yeah right)",
+    summary: "#1 口风琴 E009 尾句上行，#4 准备管乐效果器",
+  },
+  {
+    id: "L035",
+    startSec: 125.841,
+    endSec: 127.96,
+    lyric: "Try me! Try me!",
+    summary: "副歌 2 开场：#4 拿出铜管吹奏 E010 管乐效果器长音铺垫",
+  },
+  {
+    id: "L036",
+    startSec: 127.96,
+    endSec: 130.25,
+    lyric: "'Cause I bet I got what you really need",
+    summary: "#4 续接 E011 管乐效果器短衔接，大 Clawd 中央基础律动",
+  },
+  {
+    id: "L037",
+    startSec: 130.264,
+    endSec: 134.77,
+    lyric: "I'm quick to learn and I can work with people in a team",
+    summary: "#2 亮出银色小三角铁卡 4 声下行敲击 E012（E4-C4-B3-A3）",
+  },
+  {
+    id: "L038",
+    startSec: 134.792,
+    endSec: 136.835,
+    lyric: "Try me! Try me!",
+    summary: "副歌 2 第二声 Try me!，小乐队保持持器律动",
+  },
+  {
+    id: "L039",
+    startSec: 136.835,
+    endSec: 139.29,
+    lyric: "Did you know I can do anything?",
+    summary: "#3 拿出塑料竖笛按 4/2 拍上行吹奏 E013（B3-C4-D4-E4）",
+  },
+  {
+    id: "L040",
+    startSec: 139.32,
+    endSec: 143.987,
+    lyric: "Just witness this impressive list of my activities",
+    summary: "副歌 2 收束，4 只小 Clawd 持乐器齐声律动收尾",
   },
 ] as const;
 

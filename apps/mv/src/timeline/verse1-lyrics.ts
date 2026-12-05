@@ -51,6 +51,19 @@ export const VERSE1_LYRIC_CUES: readonly LyricTerminalCue[] = [
   { id: "L025", startSec: 94.645, endSec: 99.12, text: "私のこと", mode: "log" },
   { id: "L026", startSec: 99.126, endSec: 103.68, text: "All you guys are the same, oh", mode: "log" },
   { id: "L027", startSec: 103.724, endSec: 108.03, text: "Just so predictable", mode: "log" },
+  { id: "L028", startSec: 108.1, endSec: 110.457, text: "短所は頑固なところ", mode: "log" },
+  { id: "L029", startSec: 110.457, endSec: 112.594, text: "I like to stick to my principles", mode: "log" },
+  { id: "L030", startSec: 112.594, endSec: 114.83, text: "いつも前向きに行こうよ", mode: "log" },
+  { id: "L031", startSec: 114.834, endSec: 117.063, text: "それがモットー", mode: "log" },
+  { id: "L032", startSec: 117.063, endSec: 119.27, text: "I'm gonna make it to the top", mode: "log" },
+  { id: "L033", startSec: 119.304, endSec: 121.55, text: "夢を叶えたいの", mode: "log" },
+  { id: "L034", startSec: 121.556, endSec: 125.841, text: "But when I do I can promise I won't stop yeah right", mode: "log" },
+  { id: "L035", startSec: 125.841, endSec: 127.96, text: "Try me! Try me!", mode: "log" },
+  { id: "L036", startSec: 127.96, endSec: 130.25, text: "'Cause I bet I got what you really need", mode: "log" },
+  { id: "L037", startSec: 130.264, endSec: 134.77, text: "I'm quick to learn and I can work with people in a team", mode: "log" },
+  { id: "L038", startSec: 134.792, endSec: 136.835, text: "Try me! Try me!", mode: "log" },
+  { id: "L039", startSec: 136.835, endSec: 139.29, text: "Did you know I can do anything?", mode: "log" },
+  { id: "L040", startSec: 139.32, endSec: 143.987, text: "Just witness this impressive list of my activities", mode: "log" },
 ];
 
 /** L064 缩入终端后的待命状态（取代原地面 `[ > _ STANDBY ]` 胶囊） */
