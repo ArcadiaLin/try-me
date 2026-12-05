@@ -218,6 +218,7 @@ export const Clawd3DActor: React.FC<ClawdProps> = ({
   overheatLevel = 0,
   chestTie,
   pointerStick,
+  loupe,
   beatPulse = 0,
   rhythm,
   bodyColor = DEFAULT_3D_PALETTE.front,
@@ -681,6 +682,35 @@ export const Clawd3DActor: React.FC<ClawdProps> = ({
       );
     }
 
+    if (eyes === "inspect-right") {
+      const midY = eyBase + 1.0;
+      const rightExpX0 = rx - 0.26;
+      const rightExpX1 = rx + 1.26;
+      const rightExpY0 = eyBase - 0.32;
+      const rightExpY1 = eyBase + 2.32;
+      const hlX0 = rx - 0.04;
+      const hlY0 = eyBase - 0.1;
+      return (
+        <g>
+          {/* 左眼：缩成一条更长的水平细缝 */}
+          <polygon
+            points={polyFromRect(lx - 0.65, lx + 1.65, midY - 0.17, midY + 0.17)}
+            fill={palette.eye}
+          />
+          {/* 右眼：适度放大仔细看 */}
+          <polygon
+            points={polyFromRect(rightExpX0, rightExpX1, rightExpY0, rightExpY1)}
+            fill={palette.eye}
+          />
+          <polygon
+            points={polyFromRect(hlX0, hlX0 + 0.3, hlY0, hlY0 + 0.3)}
+            fill="#FFF7E2"
+            opacity={0.72}
+          />
+        </g>
+      );
+    }
+
     if (eyes === "shock") {
       const cL = project3D({ x: lx + 0.5, y: eyBase + 1.0, z: zEye });
       const cR = project3D({ x: rx + 0.5, y: eyBase + 1.0, z: zEye });
@@ -992,6 +1022,91 @@ export const Clawd3DActor: React.FC<ClawdProps> = ({
                   fill={POP_PALETTE.cream}
                   stroke={POP_PALETTE.ink}
                   strokeWidth={0.14}
+                />
+              </g>
+            </g>
+          );
+        })()}
+
+        {/* 绑定在右眼前方的侦探放大镜（3D 平行轴同步承接） */}
+        {loupe && loupe.opacity > 0.01 && (() => {
+          const lx =
+            11.5 +
+            lookOffset.x +
+            sideTurn * 0.55 +
+            (loupe.lensOffsetX ?? 0);
+          const ly =
+            3.0 +
+            bodyOffsetY +
+            lookOffset.y +
+            pitchVal * 0.38 +
+            (loupe.lensOffsetY ?? 0);
+          const lScale = loupe.scale ?? 1;
+          const lRot = loupe.rotateDeg ?? 0;
+          return (
+            <g transform={upperBodyTransform} opacity={loupe.opacity}>
+              <g
+                transform={`translate(${lx}, ${ly}) rotate(${lRot}) scale(${lScale})`}
+              >
+                <line
+                  x1={1.42}
+                  y1={1.92}
+                  x2={2.95}
+                  y2={3.92}
+                  stroke={POP_PALETTE.ink}
+                  strokeWidth={0.96}
+                  strokeLinecap="round"
+                />
+                <line
+                  x1={1.42}
+                  y1={1.92}
+                  x2={2.95}
+                  y2={3.92}
+                  stroke={POP_PALETTE.mint}
+                  strokeWidth={0.48}
+                  strokeLinecap="round"
+                />
+                <g transform="translate(1.68, 2.26) rotate(52)">
+                  <rect
+                    x={-0.36}
+                    y={-0.46}
+                    width={0.72}
+                    height={0.92}
+                    rx={0.18}
+                    fill={POP_PALETTE.yellow}
+                    stroke={POP_PALETTE.ink}
+                    strokeWidth={0.22}
+                  />
+                </g>
+                <circle
+                  cx={0}
+                  cy={0}
+                  r={2.28}
+                  fill="rgba(205, 252, 245, 0.22)"
+                />
+                <circle
+                  cx={0}
+                  cy={0}
+                  r={2.38}
+                  fill="none"
+                  stroke={POP_PALETTE.ink}
+                  strokeWidth={0.56}
+                />
+                <circle
+                  cx={0}
+                  cy={0}
+                  r={2.38}
+                  fill="none"
+                  stroke={POP_PALETTE.cream}
+                  strokeWidth={0.2}
+                />
+                <path
+                  d="M -1.35 -0.82 A 1.56 1.56 0 0 1 -0.22 -1.56"
+                  fill="none"
+                  stroke={POP_PALETTE.creamLight}
+                  strokeWidth={0.34}
+                  strokeLinecap="round"
+                  opacity={0.9}
                 />
               </g>
             </g>

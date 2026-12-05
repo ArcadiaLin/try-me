@@ -1,7 +1,13 @@
 import React from "react";
 import { AbsoluteFill, interpolate } from "remotion";
 import { resolveClawdPose } from "../animation/clawd/blend";
-import { clamp01, smoothStep } from "../animation/clawd/motion-style";
+import {
+  CLAMP,
+  clamp01,
+  sampleReachBehindToFront,
+  smoothStep,
+  snapPop,
+} from "../animation/clawd/motion-style";
 import {
   MINI_CLAWD_STANDARD_BOTTOM,
   MINI_CLAWD_STANDARD_WIDTH,
@@ -16,17 +22,16 @@ import { POP_PALETTE } from "../styles/palette";
 import type { ClawdRhythmMotion } from "../timeline/verse1";
 import type { ClawdActorState, ClawdStagePlacement } from "./types";
 
-const CLAMP = { extrapolateLeft: "clamp", extrapolateRight: "clamp" } as const;
-
 /**
  * L017（I'm quick to learn and I can work with people in a team，67.495s–71.613s）：
  * - 67.18s–67.48s：无缝接管 L016 百宝箱留下的 </> 贴纸牌，在舞台右侧丝滑放大变形为 Git 项目文档窗口；
- * - 67.48s–68.05s：慢速辨认期，清晰展示目录树与 Markdown 预览；Clawd 留在左侧（x = -132）专注看向右侧；
- * - 68.05s–68.938s：极速狂滚到看不清（高速残影色条流 + 48/48 计数飙升）；
- * - 68.938s–69.45s：刹停闪出 ✓ Got it!，Clawd 笑眼点头，文档窗口向右收起，同时 Clawd 回正到舞台中央（x = 0）；
+ * - 67.48s–68.05s：慢速辨认期，Clawd 不戴帽、不戴眼镜，右手从背后拿出放大镜贴到右眼前方，
+ *   左眼缩成一条线、右眼在放大镜后明显放大仔细端详，身体明显向右前倾凑近文档；
+ * - 68.05s–68.938s：极速狂滚到看不清（高速残影色条流 + 48/48 计数飙升），Clawd 更进一步前倾高频扫视；
+ * - 68.938s–69.45s：刹停闪出 ✓ Got it!，Clawd 弹回直立笑眼点头并收起放大镜，文档窗口向右收起，同时 Clawd 回正到舞台中央（x = 0）；
  * - 69.499s–70.620s：舞台左上方弹出 Claude Desktop `[ Chat | Cowork | Code ]` 控件，人类白色光标点击激活 Cowork 并展开协作任务卡；
- * - 70.620s–71.613s：在舞台左侧（x = -265）spawn 第 1 个小 Clawd agent（D027 跨段保留），手捧迷你任务书看向主角，
- *   71.22s–71.48s 看完后把任务书收到背面，随即留在左侧随全局节拍轻快晃动。
+ * - 70.620s–71.613s：在舞台左侧（x = -268）spawn 第 1 个小 Clawd agent（D027 跨段保留），手捧迷你任务书看向主角，
+ *   71.32s–71.54s 看完后把任务书收到背面，随即留在左侧随全局节拍轻快晃动。
  */
 export const L017_MORPH_START_SEC = 67.18;
 export const L017_MORPH_END_SEC = 67.48;
@@ -89,52 +94,66 @@ export function resolveChorusCoworkActor(
 ): ClawdActorState {
   const idle = resolveClawdPose({ action: "idle", rhythm, timeSec: sec });
 
-  // 极速狂滚期间（68.05s–68.94s）微微前倾并带一点高频专注微点头，眼神随浏览上下微动（眼镜同步跟随）
+  // 极速狂滚期间（68.05s–68.94s）更进一步前倾并带高频专注微扫视，慢读期稳稳斜身端详
   const fastScan =
     smoothStep(sec, L017_FAST_SCROLL_START_SEC, L017_FAST_SCROLL_START_SEC + 0.12) *
-    (1 - smoothStep(sec, L017_DOCS_DONE_SEC - 0.06, L017_DOCS_DONE_SEC));
-  const scanBob = fastScan * Math.sin(sec * Math.PI * 12) * 0.25;
+    (1 - smoothStep(sec, L017_DOCS_DONE_SEC - 0.04, L017_DOCS_DONE_SEC));
+  const inspectPose =
+    smoothStep(sec, 67.5, 67.66) *
+    (1 - smoothStep(sec, L017_DOCS_DONE_SEC - 0.02, L017_DOCS_DONE_SEC + 0.1));
+  const scanBob = fastScan * Math.sin(sec * Math.PI * 12) * 0.24;
   const browseLookOscY =
     sec >= 67.5 && sec < L017_DOCS_DONE_SEC
       ? fastScan > 0.1
-        ? Math.sin(sec * Math.PI * 10) * 0.16
-        : Math.sin((sec - 67.5) * Math.PI * 2.4) * 0.12
+        ? Math.sin(sec * Math.PI * 10) * 0.22
+        : Math.sin((sec - 67.5) * Math.PI * 2.4) * 0.16
+      : 0;
+  const browseLookOscX =
+    sec >= 67.5 && sec < L017_DOCS_DONE_SEC
+      ? fastScan > 0.1
+        ? Math.cos(sec * Math.PI * 7.5) * 0.14
+        : Math.sin((sec - 67.5) * Math.PI * 1.6) * 0.1
       : 0;
 
-  // 视线：看右侧文档（带浏览微动）-> 回正看左上方 Cowork 人类光标 -> 看左侧新 spawn 的小 Clawd
-  const lookX = interpolate(
-    sec,
-    [67.48, 69.18, 69.48, 69.65, 70.52, 70.68, 71.48, 71.62],
-    [0.42, 0.42, 0, -0.24, -0.24, -0.44, -0.36, 0],
-    CLAMP,
-  );
+  // 视线：看右侧文档（带放大镜凑近扫视微动）-> 回正看左上方 Cowork 人类光标 -> 看左侧新 spawn 的小 Clawd
+  const lookX =
+    interpolate(
+      sec,
+      [67.48, 69.18, 69.48, 69.65, 70.52, 70.68, 71.48, 71.62],
+      [0.45, 0.45, 0, -0.24, -0.24, -0.44, -0.36, 0],
+      CLAMP,
+    ) + browseLookOscX;
   const lookY =
     interpolate(
       sec,
       [67.48, 69.18, 69.48, 69.65, 70.52, 70.68, 71.48, 71.62],
-      [-0.14, -0.14, 0, -0.24, -0.22, 0.04, 0.02, 0],
+      [-0.1, -0.1, 0, -0.24, -0.22, 0.04, 0.02, 0],
       CLAMP,
     ) + browseLookOscY;
 
-  // 前半段浏览窗口：
-  // 1) 眼镜复用 L009 GlassesOutfit（actor.glassesProgress：0->1 左侧旋入配合右手抬手戴上；1->2 复用 L009 向右侧旋出退场）；
-  // 2) 角色左手（画面右侧爪，靠近文档窗口）在 67.58s–69.38s 伸出握住放大镜手柄，斜向右上方对准文档窗口浏览。
-  const glassesProgress =
-    sec < 67.44 || sec > 69.48
-      ? 0
-      : sec < 68.9
-        ? smoothStep(sec, 67.46, 67.78)
-        : 1 + smoothStep(sec, 69.12, 69.44);
-
-  const putGlassesArm =
-    smoothStep(sec, 67.44, 67.62) * (1 - smoothStep(sec, 67.74, 67.92));
-  const holdLoupeArm =
-    smoothStep(sec, 67.56, 67.76) * (1 - smoothStep(sec, 69.14, 69.34));
+  // 前半句侦探放大镜动作（不戴帽、不戴眼镜）：
+  // 1) 67.42s–67.64s：右手从背后快速摸出放大镜并举到右眼前方（带重叠描边握住手柄）；
+  // 2) 67.54s–68.938s：身体明显向右倾斜 (+11.5° ~ +14°)、左眼缩成一条线、右眼在放大镜后明显放大仔细端详；
+  // 3) 68.86s–69.02s：读完刹停瞬间干脆收起放大镜，为 ✓ Got it! 笑眼让出干净脸面。
+  const loupeStow = smoothStep(sec, 68.86, 69.02);
   const loupeScanY =
-    holdLoupeArm *
+    inspectPose *
     (fastScan > 0.1
-      ? Math.sin(sec * Math.PI * 11) * 0.42
-      : Math.sin((sec - 67.7) * Math.PI * 2.2) * 0.22);
+      ? Math.sin(sec * Math.PI * 10) * 0.2
+      : Math.sin((sec - 67.64) * Math.PI * 2.4) * 0.14);
+  const loupeHand = sampleReachBehindToFront(sec, {
+    behindStart: 67.42,
+    behindEnd: 67.5,
+    frontStart: 67.54,
+    frontEnd: 67.64,
+    releaseStart: 68.88,
+    releaseEnd: 69.06,
+    frontX: 13.55 + browseLookOscX * 0.5,
+    frontY: 5.55 + loupeScanY,
+  });
+  const loupeHold = loupeHand?.front ?? 0;
+  const loupeAppear =
+    snapPop((sec - 67.53) / 0.16) * (1 - smoothStep(sec, 68.86, 69.0));
 
   // 人类点击 Cowork 后友好抬左爪示意；小 Clawd 降落亮相后露出 ^ ^ 笑眼热情回应
   const greetCowork =
@@ -144,181 +163,63 @@ export function resolveChorusCoworkActor(
     smoothStep(sec, L017_MINI_SPAWN_SEC, L017_MINI_SPAWN_SEC + 0.12) *
     (1 - smoothStep(sec, 71.36, 71.56));
 
+  const isInspecting = sec >= 67.56 && sec < L017_DOCS_DONE_SEC;
   const isHappy =
     (sec >= L017_DOCS_DONE_SEC && sec < L017_DOCS_DONE_SEC + 0.36) ||
     (sec >= L017_MINI_SPAWN_SEC + 0.04 && sec < 71.42);
 
   const pose: ClawdPose = {
     ...idle,
-    bodyOffsetY: idle.bodyOffsetY + scanBob,
+    bodyOffsetX: idle.bodyOffsetX * (1 - inspectPose * 0.7) + 0.32 * inspectPose,
+    bodyOffsetY: idle.bodyOffsetY * (1 - inspectPose * 0.6) - 0.12 * inspectPose + scanBob,
+    // 身体克制向右倾斜约 10°（慢读 +9.2°，狂滚 +10.2°），右侧不压近台面，读完弹回直立
     torsoTiltDeg:
-      idle.torsoTiltDeg +
-      2.6 * fastScan -
+      idle.torsoTiltDeg * (1 - inspectPose * 0.75) +
+      9.2 * inspectPose +
+      1.0 * fastScan -
       3.0 * greetMini,
-    // 画面左侧爪（角色右手）：抬手配合戴上眼镜，后半句向左侧 Cowork & 小 Clawd 致意
+    // 画面左侧爪（角色右手）：身体右倾时自然向后上方微抬保持平衡，后半句向左侧 Cowork & 小 Clawd 致意
     leftArmExtend:
       idle.leftArmExtend +
-      0.22 * putGlassesArm +
+      0.26 * inspectPose +
       0.28 * greetCowork +
       0.34 * greetMini,
     leftArmOffsetY:
       idle.leftArmOffsetY -
-      1.25 * putGlassesArm -
+      0.72 * inspectPose -
       0.55 * greetCowork -
       0.68 * greetMini,
-    // 画面右侧爪（角色左手，靠近文档窗口）：稳稳握住放大镜手柄下端
-    rightArmExtend: idle.rightArmExtend + 0.38 * holdLoupeArm,
-    rightArmOffsetY: idle.rightArmOffsetY - 0.45 * holdLoupeArm + loupeScanY,
+    // 画面右侧爪（角色左手）：从背后抽出放大镜并稳稳握住手柄举在右眼前方
+    rightHandReach: loupeHand,
   };
 
   return {
     ...base,
     action: "idle",
-    eyes: isHappy ? "happy" : "normal",
-    glassesProgress,
+    eyes: isInspecting ? "inspect-right" : isHappy ? "happy" : "normal",
+    glassesProgress: 0,
+    loupe:
+      loupeAppear > 0.01
+        ? {
+            opacity: clamp01(loupeAppear * 1.4),
+            lensOffsetX:
+              interpolate(loupeHold, [0, 1], [1.4, 0], CLAMP) +
+              loupeStow * 1.6,
+            lensOffsetY:
+              interpolate(loupeHold, [0, 1], [2.2, 0], CLAMP) +
+              loupeScanY * 0.55 +
+              loupeStow * 2.0,
+            scale: 0.45 + 0.55 * loupeAppear,
+            rotateDeg:
+              interpolate(loupeHold, [0, 1], [24, 0], CLAMP) +
+              (fastScan > 0.1 ? Math.sin(sec * Math.PI * 10) * 2.5 : 0) +
+              loupeStow * 22,
+          }
+        : undefined,
     lookOffset: { x: lookX, y: lookY },
     pose,
   };
 }
-
-/**
- * L017 前半句主角放大镜道具层（眼镜已直接复用 L009 GlassesOutfit）：
- * - 入场（67.56s–67.78s）：由画面右侧爪（角色左手）自然拿出并握住手柄底部，镜片圆框斜向右上方（+38°）对准右侧 Git 项目文档窗口；
- * - 退场（69.12s–69.44s）：复用 L009 风格，与眼镜同步带着轻旋向右侧飞出淡出。
- */
-const QuickLearnLoupe: React.FC<{ sec: number }> = ({ sec }) => {
-  if (sec < 67.52 || sec > 69.48) return null;
-
-  const returnToCenter = smoothStep(sec, 69.24, 69.52);
-  const clawdCx = 640 + LEFT_DOCS_CLAWD_X * (1 - returnToCenter);
-
-  // 入场：从左手爪尖弹出握稳；退场：复用 L009 向右侧旋飞离场
-  const enterT = smoothStep(sec, 67.56, 67.78);
-  const exitT = smoothStep(sec, 69.12, 69.44);
-
-  const isFast = sec >= L017_FAST_SCROLL_START_SEC && sec < L017_DOCS_DONE_SEC;
-  const scanOscY =
-    (isFast
-      ? Math.sin(sec * Math.PI * 11) * 7
-      : Math.sin((sec - 67.7) * Math.PI * 2.2) * 5) *
-    (1 - exitT);
-
-  // 握持支点严格落在画面右侧爪（角色左手）的爪部中心：(clawdCx + 99, 464)
-  // 旋转中心设为手柄握持处 (0, 0)，手柄向上延伸、镜片圆框在正上方，整体顺时针旋转 +38° 即完美斜向右上方对准文档！
-  const gripX =
-    clawdCx +
-    99 +
-    interpolate(enterT, [0, 1], [-18, 0], CLAMP) +
-    interpolate(exitT, [0, 0.22, 1], [0, -8, 165], CLAMP);
-  const gripY =
-    462 +
-    scanOscY +
-    interpolate(enterT, [0, 1], [16, 0], CLAMP) +
-    interpolate(exitT, [0, 1], [0, -28], CLAMP);
-  const rotDeg =
-    interpolate(enterT, [0, 1], [12, 38], CLAMP) +
-    (isFast ? Math.sin(sec * Math.PI * 11) * 4 * (1 - exitT) : 0) +
-    interpolate(exitT, [0, 1], [0, 28], CLAMP);
-  const scale = interpolate(enterT, [0, 0.72, 1], [0.45, 1.06, 1], CLAMP);
-  const opacity =
-    interpolate(enterT, [0, 0.28, 1], [0, 1, 1], CLAMP) *
-    interpolate(exitT, [0, 0.78, 1], [1, 1, 0], CLAMP);
-
-  if (opacity <= 0.01) return null;
-
-  return (
-    <svg
-      width={1280}
-      height={720}
-      viewBox="0 0 1280 720"
-      style={{
-        position: "absolute",
-        inset: 0,
-        zIndex: 7,
-        pointerEvents: "none",
-        overflow: "visible",
-      }}
-    >
-      <g
-        transform={`translate(${gripX}, ${gripY}) rotate(${rotDeg}) scale(${scale})`}
-        opacity={opacity}
-      >
-        {/* 硬阴影（手柄在 (0, 8 -> 0, -26)，镜片在 (0, -56)） */}
-        <g transform="translate(4, 5)" opacity={0.78}>
-          <line
-            x1={0}
-            y1={10}
-            x2={0}
-            y2={-28}
-            stroke={POP_PALETTE.ink}
-            strokeWidth={15}
-            strokeLinecap="round"
-          />
-          <circle cx={0} cy={-58} r={29} fill={POP_PALETTE.ink} />
-        </g>
-
-        {/* 手柄（底部 y=+10 稳稳被左手握住，向上伸向镜片） */}
-        <line
-          x1={0}
-          y1={10}
-          x2={0}
-          y2={-28}
-          stroke={POP_PALETTE.ink}
-          strokeWidth={16}
-          strokeLinecap="round"
-        />
-        <line
-          x1={0}
-          y1={10}
-          x2={0}
-          y2={-28}
-          stroke={POP_PALETTE.mint}
-          strokeWidth={8}
-          strokeLinecap="round"
-        />
-
-        {/* 镜颈金属环 */}
-        <rect
-          x={-7}
-          y={-32}
-          width={14}
-          height={9}
-          rx={3}
-          fill={POP_PALETTE.yellow}
-          stroke={POP_PALETTE.ink}
-          strokeWidth={3.4}
-        />
-
-        {/* 放大镜圆框与通透反光玻璃镜片（位于手柄斜右上方，精准指向右侧文档窗口） */}
-        <circle
-          cx={0}
-          cy={-58}
-          r={27}
-          fill="rgba(141, 232, 220, 0.26)"
-          stroke={POP_PALETTE.ink}
-          strokeWidth={7.2}
-        />
-        <circle
-          cx={0}
-          cy={-58}
-          r={27}
-          fill="none"
-          stroke={POP_PALETTE.cream}
-          strokeWidth={2.5}
-        />
-        {/* 月牙反光高光 */}
-        <path
-          d="M -13 -68 A 15 15 0 0 1 -1 -74"
-          fill="none"
-          stroke={POP_PALETTE.creamLight}
-          strokeWidth={4.2}
-          strokeLinecap="round"
-          opacity={0.92}
-        />
-      </g>
-    </svg>
-  );
-};
 
 /** 迷你波普纸质任务书（Clipboard），加宽加高以严丝合缝接上小 Clawd 扒窗式双前肢 */
 const MiniTaskClipboard: React.FC<{
@@ -571,7 +472,7 @@ export const ChorusCoworkPerformance: React.FC<ChorusCoworkPerformanceProps> = (
 
   return (
     <>
-      {/* 1. L017 前半句：右侧 Git 项目文档窗口 + 主角左手放大镜（眼镜已由 L009 GlassesOutfit 直接渲染） */}
+      {/* 1. L017 前半句：右侧 Git 项目文档窗口（主角放大镜已直接锚定在 Clawd 右眼前方） */}
       <ChorusQuickLearnDocs
         sec={sec}
         morphStartSec={L017_MORPH_START_SEC}
@@ -581,7 +482,6 @@ export const ChorusCoworkPerformance: React.FC<ChorusCoworkPerformanceProps> = (
         exitStartSec={L017_DOCS_EXIT_START_SEC}
         exitEndSec={L017_DOCS_EXIT_END_SEC}
       />
-      <QuickLearnLoupe sec={sec} />
 
       {/* 2. L017 后半句：左上方 Claude Desktop Cowork 控件 + 人类光标 + 任务卡 */}
       <ChorusCoworkPanel

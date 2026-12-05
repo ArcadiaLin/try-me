@@ -44,9 +44,14 @@ export const ClawdFace: React.FC<ClawdFaceProps> = ({
   const { bodyOffsetX, bodyOffsetY, torsoTiltDeg, rotPivotX, actionLook } =
     pose;
 
-  // 1. 自动眨眼
+  // 1. 自动眨眼（inspect-right 眯眼凑近观察时不眨眼）
   let eyeScaleY = 1;
-  if (autoBlink && action !== "static" && outfit !== "swag") {
+  if (
+    autoBlink &&
+    action !== "static" &&
+    outfit !== "swag" &&
+    eyes !== "inspect-right"
+  ) {
     const blinkCycle = timeSec % 3.2;
     if (blinkCycle > 2.95 && blinkCycle < 3.11) {
       const blinkProgress = (blinkCycle - 2.95) / 0.16;
@@ -189,6 +194,39 @@ export const ClawdFace: React.FC<ClawdFaceProps> = ({
           />
           <path
             d={`M ${exprRightCx - 1.05} 2.72 Q ${exprRightCx} 3.16 ${exprRightCx + 1.05} 2.72`}
+          />
+        </g>
+      ) : eyes === "inspect-right" ? (
+        /* 侦探放大镜凑近细看：左眼缩成一条水平细横线，右眼在放大镜镜片下明显放大并随视线扫视 */
+        <g
+          transform={`rotate(${torsoTiltDeg}, ${rotPivotX + bodyOffsetX}, 8)`}
+          fill={eyeColor}
+        >
+          {/* 左眼：缩成一条更长的水平细缝（眯眼专注） */}
+          <rect
+            x={leftEyeX - 0.65}
+            y={eyeY + eyeHeight * 0.5 - 0.17}
+            width={baseEyeWidth + 1.3}
+            height={0.34}
+            rx={0.12}
+          />
+          {/* 右眼：透过放大镜适度放大（比常规眼大一圈、镜片内留白舒展） */}
+          <rect
+            x={rightEyeX - 0.26}
+            y={eyeY - 0.32}
+            width={baseEyeWidth * 1.52}
+            height={baseEyeHeight * 1.32}
+            rx={0.2}
+          />
+          {/* 右眼内极小的高光点，强化“透过放大镜仔细端详”的透镜反光感 */}
+          <rect
+            x={rightEyeX - 0.04}
+            y={eyeY - 0.1}
+            width={0.3}
+            height={0.3}
+            rx={0.07}
+            fill="#FFF7E2"
+            opacity={0.72}
           />
         </g>
       ) : eyes === "shock" ? (

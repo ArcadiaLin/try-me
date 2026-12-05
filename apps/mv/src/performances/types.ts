@@ -36,6 +36,8 @@ export interface ClawdActorState {
   chestTie?: ClawdProps["chestTie"];
   /** 绑定在 Clawd 右前爪锚点的暖木教鞭状态（L024–L026） */
   pointerStick?: ClawdProps["pointerStick"];
+  /** 绑定在 Clawd 右眼前方的侦探放大镜状态（L017） */
+  loupe?: ClawdProps["loupe"];
   /** 可选直接覆盖计算好的完整骨骼姿态（用于叠加碎步跳或跳洞挥手告别） */
   pose?: ClawdPose;
 }

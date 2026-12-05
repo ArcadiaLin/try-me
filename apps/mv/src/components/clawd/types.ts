@@ -26,7 +26,13 @@ export type ClawdAction =
   | "superstar-dab";
 
 export type ClawdMouth = "none" | "smile" | "talk" | "yawn" | "blush";
-export type ClawdEyes = "normal" | "happy" | "wince" | "closed" | "shock";
+export type ClawdEyes =
+  | "normal"
+  | "happy"
+  | "wince"
+  | "closed"
+  | "shock"
+  | "inspect-right";
 export type ClawdOutfit = "none" | "swag" | "gentleman" | "party";
 export type ClawdProp =
   | "none"
@@ -172,6 +178,17 @@ export interface ClawdProps {
     length?: number;
     /** 握持点到木棍尾部的偏移量（网格单位，负值表示尾部露在手后，用于恒定棍长指近处） */
     rearOffset?: number;
+  };
+  /** 绑定在 Clawd 右眼与右前爪的侦探放大镜（与身体倾斜、右眼放大及右爪握持完全同步，不戴帽） */
+  loupe?: {
+    opacity: number;
+    /** 镜片相对右眼默认中心 (11.5, 3.0) 的附加偏移（网格单位） */
+    lensOffsetX?: number;
+    lensOffsetY?: number;
+    /** 整体缩放（用于抽出/收起时的弹性缩放，默认 1） */
+    scale?: number;
+    /** 附加旋转角（度，围绕镜片中心） */
+    rotateDeg?: number;
   };
   /** 外部节拍脉冲强度 (0 ~ 1)，用于和音乐拍点同步弹跳 */
   beatPulse?: number;

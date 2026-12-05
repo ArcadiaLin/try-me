@@ -212,6 +212,7 @@ export const TryMeVerse1MV: React.FC<TryMeVerse1MVProps> = ({
             overheatLevel={actor.overheatLevel}
             chestTie={actor.chestTie}
             pointerStick={actor.pointerStick}
+            loupe={actor.loupe}
           />
         </div>
       </AbsoluteFill>

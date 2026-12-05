@@ -45,7 +45,7 @@
 - **字体**：终端用等宽字体，漫画字用手写/圆体字。正式渲染使用的字体必须随项目加载（如 `@remotion/fonts`）并在 `docs/assets.md` 登记来源与许可，不依赖本机系统字体回退，以保证公开仓库可复现。
 - **2D 主轴与平行 3D 轴分工**：
   - **2D（`TryMeVerse1MV`）仍是主轴**，新段落的编排、动作设计与验收以 2D 主轴为准。
-  - **平行 3D 轴（`TryMeVerse1MV-3D`）** 通过 `ClawdRenderModeProvider` 与 `Clawd3DActor`（`apps/mv/src/components/clawd/Clawd3DActor.tsx`，无外部粗黑框线的纯 SVG 7 立方体平涂风格，刚体长方体腿带舞台吸附）与 2D 主轴共享同一 POV 摄像头、舞台及 `ClawdPose` / `ClawdProps` 动画契约，**随 2D 动画推进同步更新**。后续在 2D 主轴新增动作、手部目标互动、配件或道具挂点时，应同步在 `Clawd3DActor` 身体框架中承接，确保 2D 与 3D 两条轴始终保持同步；3D 专项审核样片为 `Clawd3DOrbitLab` 与 `Clawd3DActionsLab`。
+  - **平行 3D 轴（`TryMeVerse1MV-3D`）** 通过 `ClawdRenderModeProvider` 与 `Clawd3DActor`（`apps/mv/src/components/clawd/Clawd3DActor.tsx`，无外部粗黑框线的纯 SVG 7 立方体平涂风格，刚体长方体腿带舞台吸附）与 2D 主轴共享同一 POV 摄像头、舞台及 `ClawdPose` / `ClawdProps` 动画契约；3D 专项审核样片为 `Clawd3DOrbitLab` 与 `Clawd3DActionsLab`。**日常在 2D 主轴新增或调整动作、表情、配件与道具挂点时，无需每次同步改动 3D 平行轴**（只需保持类型编译通过，待需要或明确要求时再统一同步 3D 轴）。
 
 ## 项目推进方法
 

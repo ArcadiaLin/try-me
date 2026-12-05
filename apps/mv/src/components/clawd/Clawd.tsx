@@ -53,6 +53,7 @@ const Clawd2D: React.FC<ClawdProps> = ({
   overheatLevel = 0,
   chestTie,
   pointerStick,
+  loupe,
   beatPulse = 0,
   rhythm,
   bodyColor = CLAWD_MODEL.colors.body,
@@ -330,6 +331,126 @@ const Clawd2D: React.FC<ClawdProps> = ({
                   fill={POP_PALETTE.cream}
                   stroke={POP_PALETTE.ink}
                   strokeWidth={0.14}
+                />
+              </g>
+            </g>
+          );
+        })()}
+
+        {/* 绑定在 Clawd 右眼前方的侦探放大镜（与身体倾斜、右眼放大及右爪握持完全同步） */}
+        {loupe && loupe.opacity > 0.01 && (() => {
+          const lx =
+            11.5 +
+            lookOffset.x +
+            sideTurn * 0.5 +
+            (loupe.lensOffsetX ?? 0);
+          const ly =
+            3.0 +
+            pose.bodyOffsetY +
+            lookOffset.y +
+            pitch * 0.36 +
+            (loupe.lensOffsetY ?? 0);
+          const lScale = loupe.scale ?? 1;
+          const lRot = loupe.rotateDeg ?? 0;
+          return (
+            <g transform={chestAnchorTransform} opacity={loupe.opacity}>
+              <g
+                transform={`translate(${lx}, ${ly}) rotate(${lRot}) scale(${lScale})`}
+              >
+                {/* 硬偏移投影 */}
+                <g transform="translate(0.22, 0.28)" opacity={0.34}>
+                  <line
+                    x1={1.42}
+                    y1={1.92}
+                    x2={2.95}
+                    y2={3.92}
+                    stroke={POP_PALETTE.ink}
+                    strokeWidth={0.95}
+                    strokeLinecap="round"
+                  />
+                  <circle
+                    cx={0}
+                    cy={0}
+                    r={2.38}
+                    fill="none"
+                    stroke={POP_PALETTE.ink}
+                    strokeWidth={0.62}
+                  />
+                </g>
+
+                {/* 手柄（从镜框右下伸出金色颈环与薄荷青握柄，末端稳稳进入右爪握持处） */}
+                <line
+                  x1={1.42}
+                  y1={1.92}
+                  x2={2.95}
+                  y2={3.92}
+                  stroke={POP_PALETTE.ink}
+                  strokeWidth={0.96}
+                  strokeLinecap="round"
+                />
+                <line
+                  x1={1.42}
+                  y1={1.92}
+                  x2={2.95}
+                  y2={3.92}
+                  stroke={POP_PALETTE.mint}
+                  strokeWidth={0.48}
+                  strokeLinecap="round"
+                />
+
+                {/* 镜颈金属连接环 */}
+                <g transform="translate(1.68, 2.26) rotate(52)">
+                  <rect
+                    x={-0.36}
+                    y={-0.46}
+                    width={0.72}
+                    height={0.92}
+                    rx={0.18}
+                    fill={POP_PALETTE.yellow}
+                    stroke={POP_PALETTE.ink}
+                    strokeWidth={0.22}
+                  />
+                </g>
+
+                {/* 通透透镜底色（微微提亮右眼区域） */}
+                <circle
+                  cx={0}
+                  cy={0}
+                  r={2.28}
+                  fill="rgba(205, 252, 245, 0.22)"
+                />
+                {/* 茄紫深墨外轮廓圆框 + 暖奶油内贴纸边 */}
+                <circle
+                  cx={0}
+                  cy={0}
+                  r={2.38}
+                  fill="none"
+                  stroke={POP_PALETTE.ink}
+                  strokeWidth={0.56}
+                />
+                <circle
+                  cx={0}
+                  cy={0}
+                  r={2.38}
+                  fill="none"
+                  stroke={POP_PALETTE.cream}
+                  strokeWidth={0.2}
+                />
+                {/* 镜片左上月牙反光高光 */}
+                <path
+                  d="M -1.35 -0.82 A 1.56 1.56 0 0 1 -0.22 -1.56"
+                  fill="none"
+                  stroke={POP_PALETTE.creamLight}
+                  strokeWidth={0.34}
+                  strokeLinecap="round"
+                  opacity={0.9}
+                />
+                <circle
+                  cx={0.42}
+                  cy={-1.52}
+                  r={0.16}
+                  fill={POP_PALETTE.creamLight}
+                  opacity={0.85}
                 />
               </g>
             </g>
