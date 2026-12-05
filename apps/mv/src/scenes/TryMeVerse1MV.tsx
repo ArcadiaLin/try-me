@@ -78,6 +78,8 @@ export interface TryMeVerse1MVProps {
   showHud?: boolean;
   /** 局部预览起始秒数偏移（默认 0，供片段样片复用整套舞台与音频） */
   startSec?: number;
+  /** 国区特供版：终端内同步显示 `// 中文` 歌词注释 */
+  showZh?: boolean;
 }
 
 function hasPrivateAudio(path = "private/audio/try-me.flac"): boolean {
@@ -103,6 +105,7 @@ export const TryMeVerse1MV: React.FC<TryMeVerse1MVProps> = ({
   silentPreview = false,
   showHud = false,
   startSec = 0,
+  showZh = false,
 }) => {
   const localFrame = useCurrentFrame();
   const { fps } = useVideoConfig();
@@ -245,7 +248,12 @@ export const TryMeVerse1MV: React.FC<TryMeVerse1MVProps> = ({
       <StageDeck clawdStageX={placement.x} />
 
       {/* 舞台底部终端：歌词 stdout 逐句打印上滚，Clawd 站在终端顶边 */}
-      <LyricTerminal frame={musicFrame} fps={fps} beatPos={beatPos} />
+      <LyricTerminal
+        frame={musicFrame}
+        fps={fps}
+        beatPos={beatPos}
+        showZh={showZh}
+      />
 
       {/* 左侧台面小洞（L064 退场入口，层级高于台面上沿） */}
       <AbsoluteFill style={{ zIndex: 4, pointerEvents: "none" }}>
@@ -310,8 +318,8 @@ export const TryMeVerse1MV: React.FC<TryMeVerse1MVProps> = ({
       <Verse2PrinciplesPerformance sec={sec} rhythm={rhythm} />
       <Verse2MottoPerformance sec={sec} rhythm={rhythm} />
       <Verse2TopDreamGoalPerformance sec={sec} rhythm={rhythm} />
-      <Chorus2RiemannPerformance sec={sec} rhythm={rhythm} />
-      <RiemannResearchPerformance sec={sec} rhythm={rhythm} />
+      <Chorus2RiemannPerformance sec={sec} rhythm={rhythm} showZh={showZh} />
+      <RiemannResearchPerformance sec={sec} rhythm={rhythm} showZh={showZh} />
       <FinalChorusPerformance sec={sec} rhythm={rhythm} />
 
       {/* 全程唯一的连续 Clawd 主角实例（绝不卸载或突变尺寸；跳进洞口时裁切台面以下身体） */}
@@ -352,6 +360,7 @@ export const TryMeVerse1MV: React.FC<TryMeVerse1MVProps> = ({
             chestTie={actor.chestTie}
             pointerStick={actor.pointerStick}
             loupe={actor.loupe}
+            agentBadge={actor.agentBadge}
           />
         </div>
       </AbsoluteFill>
@@ -384,6 +393,25 @@ export const TryMeVerse1MVComposition: React.FC = () => {
       defaultProps={{
         silentPreview: false,
         showHud: false,
+        showZh: false,
+      }}
+    />
+  );
+};
+
+export const TryMeVerse1MVCNComposition: React.FC = () => {
+  return (
+    <Composition
+      id="TryMeVerse1MV-CN"
+      component={TryMeVerse1MVOutput}
+      durationInFrames={VERSE1_MV_FRAMES}
+      fps={VERSE1_MV_FPS}
+      width={VIDEO_WIDTH}
+      height={VIDEO_HEIGHT}
+      defaultProps={{
+        silentPreview: false,
+        showHud: false,
+        showZh: true,
       }}
     />
   );

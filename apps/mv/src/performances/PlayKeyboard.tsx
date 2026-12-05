@@ -179,12 +179,15 @@ export const HeyBubblePerformance: React.FC<HeyBubblePerformanceProps> = ({
   const opacity =
     interpolate(enterP, [0, 0.35, 1], [0, 1, 1]) * (1 - exitP);
 
+  const bubblePath =
+    "M 16 4 H 94 A 12 12 0 0 1 106 16 V 44 A 12 12 0 0 1 94 56 H 34 L 16 70 L 20 56 H 16 A 12 12 0 0 1 4 44 V 16 A 12 12 0 0 1 16 4 Z";
+
   return (
     <div
       style={{
         position: "absolute",
         left: `calc(50% + ${172 + offsetX}px)`,
-        bottom: 374 - waveBob,
+        bottom: 356 - waveBob,
         transform: `translate(-50%, 0) scale(${scale}) rotate(${-4 + waveBob * 0.45}deg)`,
         transformOrigin: "bottom left",
         opacity,
@@ -192,56 +195,44 @@ export const HeyBubblePerformance: React.FC<HeyBubblePerformanceProps> = ({
         pointerEvents: "none",
       }}
     >
-      {/* 像素感对话气泡主体 */}
-      <div
-        style={{
-          position: "relative",
-          backgroundColor: "#F8FAFC",
-          color: "#11131F",
-          border: "3.5px solid #11131F",
-          borderRadius: 12,
-          padding: "8px 20px 10px 20px",
-          boxShadow: "5px 5px 0px #D87757",
-          fontFamily:
-            '"JetBrains Mono", "Fira Code", "Inter", monospace, sans-serif',
-          fontSize: 30,
-          fontWeight: 800,
-          letterSpacing: "0.03em",
-          lineHeight: 1,
-          userSelect: "none",
-        }}
+      {/* 一体化闭合 SVG 对话气泡（含尾巴与硬偏移投影，避免底边描边横穿尖角） */}
+      <svg
+        width={114}
+        height={78}
+        viewBox="0 0 114 78"
+        style={{ display: "block", overflow: "visible" }}
       >
-        hey
-        {/* 指向左下 Clawd 头部/举起右爪侧的气泡尾巴 */}
-        <svg
-          width={22}
-          height={18}
-          viewBox="0 0 22 18"
-          style={{
-            position: "absolute",
-            left: 14,
-            bottom: -16,
-            overflow: "visible",
-          }}
+        {/* 陶土橙硬偏移投影 */}
+        <path
+          d={bubblePath}
+          transform="translate(5 5)"
+          fill="#D87757"
+          stroke="#D87757"
+          strokeWidth={2}
+          strokeLinejoin="round"
+        />
+        {/* 气泡主体与尾巴统一闭合路径 */}
+        <path
+          d={bubblePath}
+          fill="#F8FAFC"
+          stroke="#11131F"
+          strokeWidth={3.5}
+          strokeLinejoin="round"
+        />
+        <text
+          x={55}
+          y={31}
+          textAnchor="middle"
+          dominantBaseline="central"
+          fill="#11131F"
+          fontSize={30}
+          fontWeight={800}
+          letterSpacing="0.03em"
+          fontFamily='"JetBrains Mono", "Fira Code", "Inter", monospace, sans-serif'
         >
-          <polygon
-            points="4,0 18,0 2,15"
-            fill="#F8FAFC"
-            stroke="#11131F"
-            strokeWidth={3.5}
-            strokeLinejoin="round"
-          />
-          {/* 遮住气泡底边与尾巴交界处的描边 */}
-          <line
-            x1={5}
-            y1={-1}
-            x2={17}
-            y2={-1}
-            stroke="#F8FAFC"
-            strokeWidth={4.5}
-          />
-        </svg>
-      </div>
+          hey
+        </text>
+      </svg>
     </div>
   );
 };

@@ -8,6 +8,7 @@ import {
   S008_START,
   S009_END,
   S010_START,
+  STAIR_LANDING_ELEV,
 } from "./timeline";
 
 const TERMINAL_MONO_FONT =
@@ -523,8 +524,8 @@ export const L043L044DreamingStage: React.FC<{ sec: number }> = ({ sec }) => {
         {/* 主角盘脚打盹时右上方飘起的手绘漫画 z / Z（克制 2 枚，无 emoji） */}
         {dreamOpacity > 0.05 &&
           [
-            { phase: 0.0, size: 17, xBase: 734, yBase: 368 },
-            { phase: 0.52, size: 22, xBase: 750, yBase: 350 },
+            { phase: 0.0, size: 17, xBase: 734, yBase: 368 - STAIR_LANDING_ELEV },
+            { phase: 0.52, size: 22, xBase: 750, yBase: 350 - STAIR_LANDING_ELEV },
           ].map((zz) => {
             const cyc = ((sec - S008_DREAM_START + zz.phase * 1.4) % 1.4) / 1.4;
             const op =
@@ -554,13 +555,13 @@ export const L043L044DreamingStage: React.FC<{ sec: number }> = ({ sec }) => {
           })}
       </svg>
 
-      {/* ── 4. 主角头顶：漫画云朵思考气泡（降低至 top: 150，底部两颗小圆泡指向打盹主角）内嵌 dreaming 记忆滑轨 ── */}
+      {/* ── 4. 主角头顶：漫画云朵思考气泡（D049 主角坐在休息平台上，整体随平台高度上移）内嵌 dreaming 记忆滑轨 ── */}
       {dreamOpacity > 0.01 && (
         <div
           style={{
             position: "absolute",
             left: 368,
-            top: 150,
+            top: 150 - STAIR_LANDING_ELEV,
             width: 544,
             height: 214,
             opacity: dreamOpacity,

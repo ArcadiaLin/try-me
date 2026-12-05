@@ -60,19 +60,20 @@ import {
   S015_EXIT_START,
   S015_QED_STAMP,
   S015_START,
+  QED_HOP_DUR,
+  QED_HOP_HEIGHT,
+  QED_HOP_LEAD,
+  STAIR_BLOCKS,
+  STAIR_COLLAPSE_END,
+  stairCollapseProgress,
 } from "./timeline";
 
-const STAIR_STEP_TIMES = [
-  { t: S010_SWAP_THIN, h: 26 },
-  { t: S010_STEP2_LOCK, h: 26 },
-  { t: S011_STEP_1, h: 26 },
-  { t: S011_STEP_2, h: 24 },
-  { t: S011_STEP_3_PLACE, h: 24 },
-] as const;
+const STAIR_HOP_HEIGHT = 28;
 
 /**
- * 采样主角踩在 V03 阶梯上的高度、每次被地面小助手垫入新台阶时的弹性小跳，以及落地轻压弹性。
- * L048 开头（S013_START）轻快落回地面送出 Lean 程序编译。
+ * D049 台阶主线：采样主角踩在台阶上的高度、每次垫入新一级时的弹性小跳与落地轻压。
+ * 底座（L041）→ 两级草稿砖（L041–L042）→ 休息平台 → Θ 模块（L045–L046）→ ∎（L050），
+ * 主角一直站在顶端，L050 句尾台阶收场时才落回地面。
  */
 function sampleStairMotion(sec: number): {
   elev: number;
@@ -82,25 +83,35 @@ function sampleStairMotion(sec: number): {
   let elev = 0;
   let hopY = 0;
   let landSquash = 0;
-  for (const s of STAIR_STEP_TIMES) {
-    // 起跳窗口 [t - 0.08, t + 0.16]：主角小蹦一下，新台阶正好从侧面垫到脚下
-    const liftT = smoothStep(sec, s.t - 0.04, s.t + 0.16);
-    elev += liftT * s.h;
-    const hop = pulseSin(sec, s.t - 0.08, 0.24);
-    hopY = Math.max(hopY, hop * 28);
-    // 落地瞬间弹性轻压
-    const squash = pulseSin(sec, s.t + 0.13, 0.14);
-    landSquash = Math.max(landSquash, squash);
+  for (const b of STAIR_BLOCKS) {
+    if (b.kind === "qed") {
+      // ∎：提前起跳，落块接触帧时主角仍在空中，随后稳稳落在 ∎ 上
+      elev += smoothStep(sec, b.t, b.t + 0.18) * b.h;
+      const hop = pulseSin(sec, b.t - QED_HOP_LEAD, QED_HOP_DUR);
+      hopY = Math.max(hopY, hop * QED_HOP_HEIGHT);
+      const landAt = b.t - QED_HOP_LEAD + QED_HOP_DUR;
+      landSquash = Math.max(landSquash, pulseSin(sec, landAt - 0.02, 0.16) * 1.2);
+      continue;
+    }
+    // 起跳窗口 [t - 0.08, t + 0.16]：主角小蹦一下，新台阶正好垫到脚下
+    elev += smoothStep(sec, b.t - 0.04, b.t + 0.16) * b.h;
+    hopY = Math.max(hopY, pulseSin(sec, b.t - 0.08, 0.24) * STAIR_HOP_HEIGHT);
+    landSquash = Math.max(landSquash, pulseSin(sec, b.t + 0.13, 0.14));
   }
-  // 2:39.47 (159.47s) 干脆利落重力直落地面（0.18s 落地 + 0.12s 轻压弹性）
-  const dropT = Math.max(0, Math.min(1, (sec - 159.47) / 0.18));
-  const backDown = dropT * dropT;
-  const dropSquash = pulseSin(sec, 159.65, 0.12);
+  // L050 句尾台阶收场：主角干脆重力直落地面，衔接 L051
+  const collapse = stairCollapseProgress(sec);
+  const fall = collapse * collapse;
+  const dropSquash = pulseSin(sec, STAIR_COLLAPSE_END, 0.12);
   return {
-    elev: elev * (1 - backDown),
-    hopY: hopY * (1 - backDown),
-    landSquash: Math.max(landSquash * (1 - backDown), dropSquash * 1.15),
+    elev: elev * (1 - fall),
+    hopY: hopY * (1 - collapse),
+    landSquash: Math.max(landSquash * (1 - collapse), dropSquash * 1.15),
   };
+}
+
+/** 跳跃进度（0 地面 → 1 最高），用于姿态拉伸 */
+function stairAirT(hopY: number): number {
+  return Math.min(1, hopY / STAIR_HOP_HEIGHT);
 }
 
 export function resolveRiemannMainPlacement(sec: number): ClawdStagePlacement {
@@ -116,12 +127,7 @@ export function resolveRiemannMainPlacement(sec: number): ClawdStagePlacement {
   }
 
   const { elev, hopY } = sampleStairMotion(sec);
-  let y = -(elev + hopY);
-
-  // L050 Q.E.D. 最终克制释放轻跃
-  if (sec >= S015_QED_STAMP && sec <= S015_QED_STAMP + 0.45) {
-    y -= pulseSin(sec, S015_QED_STAMP, 0.36) * 22;
-  }
+  const y = -(elev + hopY);
 
   return {
     x,
@@ -235,57 +241,57 @@ export function resolveRiemannMainActor(
     };
   }
 
-  // ── S006 + S007 · L041–L042：先看 #2 写完撕页递给左手 → 专注看左草稿一阵 → 等 L042 中段 #3 撕页递给右手后左看看右看看 ──
+  // ── S006 + S007 · L041–L042（D049）：草稿页不再递到手里，而是折成纸砖塞到脚下 → 主角逐级轻跳登高 ──
   if (sec < S008_START) {
-    const holdLeft = smoothStep(
-      sec,
-      S006_LEFT_HANDOFF - 0.1,
-      S006_LEFT_HANDOFF + 0.12,
-    );
-    const holdRight = smoothStep(
-      sec,
-      S007_RIGHT_HANDOFF - 0.1,
-      S007_RIGHT_HANDOFF + 0.12,
-    );
+    const { hopY, landSquash } = sampleStairMotion(sec);
+    const airT = stairAirT(hopY);
 
     let lookSide = 0;
+    let lookDown = 0.1;
     if (sec < S006_LEFT_WALK_START) {
-      // 两位助手背身埋头写时，主角好奇瞄左边
+      // 刚站上底座，两位助手背身埋头写，主角好奇瞄左边
       lookSide = -0.35;
+    } else if (sec < S006_LEFT_HANDOFF + 0.3) {
+      // #2 抱着撕下的草稿走来，主角低头看它往脚下塞
+      lookSide = -0.5;
+      lookDown = 0.42;
     } else if (sec < S007_RIGHT_WALK_START) {
-      // 拿到左手草稿后，先专心低头看左手草稿一阵
-      lookSide = -0.56;
-    } else if (sec < S007_RIGHT_HANDOFF) {
-      // 看到右侧 #3 踱步过来，转头看向右边接纸
-      lookSide = 0.54;
+      // 站上第 1 级，得意地往前看
+      lookSide = 0.05;
+      lookDown = -0.12;
+    } else if (sec < S007_RIGHT_HANDOFF + 0.3) {
+      // #3 从右边走来塞第 2 级
+      lookSide = 0.5;
+      lookDown = 0.42;
     } else {
-      // 两手都有草稿后，认真左看看、右看看
-      lookSide = Math.sin((sec - S007_RIGHT_HANDOFF) * 4.6) * 0.58;
+      // 两级都踩稳后，左右看看两位助手
+      lookSide = Math.sin((sec - S007_RIGHT_HANDOFF) * 4.6) * 0.5;
+      lookDown = 0.05;
     }
+    const proudStep =
+      (sec >= S006_LEFT_HANDOFF + 0.18 && sec < S007_RIGHT_WALK_START) ||
+      sec >= S007_RIGHT_HANDOFF + 0.18;
 
     const pose: ClawdPose = {
       ...idle,
-      bodyOffsetY: idle.bodyOffsetY * 0.45,
+      bodyOffsetY: idle.bodyOffsetY * 0.45 + 0.22 * landSquash - 0.15 * airT,
+      torsoScaleX: 1 + 0.065 * landSquash - 0.045 * airT,
+      torsoScaleY: 1 - 0.075 * landSquash + 0.055 * airT,
       torsoTiltDeg: idle.torsoTiltDeg * 0.25 + lookSide * 4.2,
-      leftArmExtend: idle.leftArmExtend + 0.44 * holdLeft,
-      leftArmOffsetY:
-        idle.leftArmOffsetY -
-        0.3 * holdLeft -
-        (holdLeft > 0.5 && lookSide < -0.15 ? 0.22 : 0),
-      rightArmExtend: idle.rightArmExtend + 0.44 * holdRight,
-      rightArmOffsetY:
-        idle.rightArmOffsetY -
-        0.3 * holdRight -
-        (holdRight > 0.5 && lookSide > 0.15 ? 0.22 : 0),
+      leftArmExtend: idle.leftArmExtend + 0.3 * airT,
+      leftArmOffsetY: idle.leftArmOffsetY - 0.5 * airT,
+      rightArmExtend: idle.rightArmExtend + 0.3 * airT,
+      rightArmOffsetY: idle.rightArmOffsetY - 0.5 * airT,
+      legLifts: [0.45 * airT, 0.45 * airT, 0.45 * airT, 0.45 * airT],
     };
     return {
       ...base,
       action: "idle",
-      eyes: "normal",
+      eyes: proudStep && lookDown < 0.2 ? "happy" : "normal",
       pose,
       lookOffset: {
         x: lookSide,
-        y: holdLeft > 0.5 ? 0.3 : 0.1,
+        y: lookDown,
       },
     };
   }
@@ -443,7 +449,7 @@ export function resolveRiemannMainActor(
     };
   }
 
-  // ── S013 · L048：落回地面，双爪向上一举把 RH_proof.lean 送进正上方 Lean 编译窗口 ──
+  // ── S013 · L048（D049）：站在台阶顶端，双爪向上一举把 RH_proof.lean 投进正上方的 Lean 编译窗口（终点之门） ──
   if (sec < S014_START) {
     const sendUp =
       smoothStep(sec, S013_START + 0.32, S013_CLASP_SHOW) *
@@ -515,7 +521,8 @@ export function resolveRiemannMainActor(
 
   // ── S015 · L050：继续双手微靠胸前 + 原生 walk 加速跺脚死盯三格检查 → 169.18s 彩球爆开彻底释放欢呼！ ──
   const solved = sec >= S015_QED_STAMP;
-  const expecting = !solved;
+  // ∎ 落块前 0.22s 主角就起跳，接触帧时仍在空中
+  const expecting = sec < S015_QED_STAMP - QED_HOP_LEAD;
   const tRamp = smoothStep(sec, 162.56, S015_CHK_KERNELS);
   const tiltAmp = 0.12 + 0.46 * tRamp * tRamp;
   const walkDt = Math.max(0, sec - 162.56);
@@ -530,20 +537,24 @@ export function resolveRiemannMainActor(
   ];
   const stompBob = walkPose.bodyOffsetY * stompAmp * 0.45;
   const releaseFront =
-    1 - smoothStep(sec, S015_QED_STAMP - 0.04, S015_QED_STAMP + 0.12);
+    1 - smoothStep(sec, S015_QED_STAMP - QED_HOP_LEAD - 0.04, S015_QED_STAMP - QED_HOP_LEAD + 0.12);
 
   const cheer =
     sec >= S015_QED_STAMP
       ? smoothStep(sec, S015_QED_STAMP, S015_QED_STAMP + 0.22) *
         (1 - smoothStep(sec, S015_EXIT_START, S015_EXIT_START + 0.35))
       : 0;
-  const jump = pulseSin(sec, S015_QED_STAMP, 0.38);
+  const qedMotion = sampleStairMotion(sec);
+  const jump = Math.min(1, qedMotion.hopY / QED_HOP_HEIGHT);
+  const qedLand = qedMotion.landSquash;
 
   const pose: ClawdPose = {
     ...idle,
     bodyOffsetY: expecting
       ? 0.05 + stompBob
-      : idle.bodyOffsetY * 0.45 - 0.26 * jump,
+      : idle.bodyOffsetY * 0.45 - 0.26 * jump + 0.24 * qedLand,
+    torsoScaleX: expecting ? 1 : 1 + 0.07 * qedLand - 0.05 * jump,
+    torsoScaleY: expecting ? 1 : 1 - 0.08 * qedLand + 0.06 * jump,
     torsoTiltDeg: expecting
       ? Math.sin(sec * 36) * tiltAmp
       : idle.torsoTiltDeg * 0.4 + Math.sin(sec * 10) * 2.5 * cheer,
@@ -561,7 +572,7 @@ export function resolveRiemannMainActor(
         : undefined,
     legLifts: expecting
       ? stompLifts
-      : [jump * 0.4, jump * 0.4, jump * 0.4, jump * 0.4],
+      : [jump * 0.5, jump * 0.5, jump * 0.5, jump * 0.5],
   };
 
   return {

@@ -7,6 +7,10 @@ import {
   VERSE1_LYRIC_CUES,
   type LyricTerminalCue,
 } from "../../timeline/verse1-lyrics";
+import {
+  shouldWrapZhComment,
+  VERSE1_LYRIC_ZH_MAP,
+} from "../../timeline/verse1-lyrics-zh";
 
 export interface LyricTerminalProps {
   frame: number;
@@ -14,6 +18,8 @@ export interface LyricTerminalProps {
   /** 连续拍位置（beatPosition），光标按拍闪烁 */
   beatPos: number;
   cues?: readonly LyricTerminalCue[];
+  /** 国区特供版：在终端内同步展示 `// 中文` 歌词注释（长句自动换行） */
+  showZh?: boolean;
 }
 
 /** 与 StageDeck 台面上沿同宽，Clawd 站在终端顶边上 */
@@ -350,6 +356,7 @@ export const LyricTerminal: React.FC<LyricTerminalProps> = ({
   fps,
   beatPos,
   cues,
+  showZh = false,
 }) => {
   const activeCues = cues ?? VERSE1_LYRIC_CUES;
   const l062Cue = activeCues.find((c) => c.id === "L062");
@@ -454,7 +461,7 @@ export const LyricTerminal: React.FC<LyricTerminalProps> = ({
             position: "absolute",
             left: 0,
             right: 0,
-            top: 76,
+            top: showZh ? 62 : 76,
             display: "flex",
             flexDirection: "column",
             alignItems: "center",
@@ -487,7 +494,7 @@ export const LyricTerminal: React.FC<LyricTerminalProps> = ({
           {/* 歌词下方细长彩色渐变进度轨 */}
           <div
             style={{
-              marginTop: 12,
+              marginTop: showZh ? 9 : 12,
               width: 780,
               height: 4,
               borderRadius: 999,
@@ -504,6 +511,22 @@ export const LyricTerminal: React.FC<LyricTerminalProps> = ({
               }}
             />
           </div>
+
+          {/* 国区特供版：L062 放大句中文注释 */}
+          {showZh && VERSE1_LYRIC_ZH_MAP.L062 && (
+            <div
+              style={{
+                marginTop: 6,
+                fontSize: 15,
+                letterSpacing: 0.6,
+                color: "rgba(255, 240, 208, 0.88)",
+                lineHeight: 1.2,
+              }}
+            >
+              {"// "}
+              {VERSE1_LYRIC_ZH_MAP.L062}
+            </div>
+          )}
         </div>
 
         {/* 底部退隐的 `>` 输入行（保持终端骨架，但不抢戏） */}
@@ -539,6 +562,17 @@ export const LyricTerminal: React.FC<LyricTerminalProps> = ({
     );
   }
 
+  // 国区特供版：若当前最新行的中文注释会溢出单行，则整区向上让出 1 个紧凑行位（22px）给最新行换行显示
+  const newestLine = lines.find((l) => l.isNewest);
+  const newestZh =
+    showZh && newestLine && newestLine.cue.mode !== "input"
+      ? VERSE1_LYRIC_ZH_MAP[newestLine.cue.id]
+      : undefined;
+  const newestWrapped = Boolean(
+    newestLine && newestZh && shouldWrapZhComment(newestLine.cue.text, newestZh),
+  );
+  const wrapShiftY = newestWrapped ? 22 : 0;
+
   return (
     <div
       style={{
@@ -571,55 +605,98 @@ export const LyricTerminal: React.FC<LyricTerminalProps> = ({
           const isGhost = cue.mode === "ghost";
           const isInput = cue.mode === "input";
           const opacity = depthOpacity * (isGhost ? 0.38 : 1);
+          const zhText =
+            showZh && !isInput ? VERSE1_LYRIC_ZH_MAP[cue.id] : undefined;
+          const isLong = Boolean(zhText && shouldWrapZhComment(cue.text, zhText));
+          const showInlineZh = Boolean(zhText && !isLong);
+          const showWrappedZh = Boolean(zhText && isLong && isNewest);
+          const lineTop = row * ROW_HEIGHT - wrapShiftY;
           return (
-            <div
-              key={cue.id}
-              style={{
-                position: "absolute",
-                left: 30,
-                right: 30,
-                top: row * ROW_HEIGHT,
-                height: ROW_HEIGHT,
-                display: "flex",
-                alignItems: "center",
-                gap: 12,
-                opacity,
-                whiteSpace: "nowrap",
-              }}
-            >
-              {isInput ? (
-                <span
-                  style={{
-                    width: 8,
-                    textAlign: "center",
-                    color: "#64748B",
-                    fontSize: 18,
-                  }}
-                >
-                  {">"}
-                </span>
-              ) : (
-                <span
-                  style={{
-                    width: 8,
-                    height: 8,
-                    borderRadius: "50%",
-                    flex: "0 0 auto",
-                    backgroundColor:
-                      isNewest && !isGhost ? ACCENT : "#94A3B8",
-                  }}
-                />
-              )}
-              <span
+            <React.Fragment key={cue.id}>
+              <div
                 style={{
-                  fontSize: 19,
-                  letterSpacing: 0.2,
-                  color: isInput ? "#94A3B8" : "#E8EAF0",
+                  position: "absolute",
+                  left: 30,
+                  right: 30,
+                  top: lineTop,
+                  height: ROW_HEIGHT,
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 12,
+                  opacity,
+                  whiteSpace: "nowrap",
                 }}
               >
-                {cue.text}
-              </span>
-            </div>
+                {isInput ? (
+                  <span
+                    style={{
+                      width: 8,
+                      textAlign: "center",
+                      color: "#64748B",
+                      fontSize: 18,
+                    }}
+                  >
+                    {">"}
+                  </span>
+                ) : (
+                  <span
+                    style={{
+                      width: 8,
+                      height: 8,
+                      borderRadius: "50%",
+                      flex: "0 0 auto",
+                      backgroundColor:
+                        isNewest && !isGhost ? ACCENT : "#94A3B8",
+                    }}
+                  />
+                )}
+                <span
+                  style={{
+                    fontSize: 19,
+                    letterSpacing: 0.2,
+                    color: isInput ? "#94A3B8" : "#E8EAF0",
+                  }}
+                >
+                  {cue.text}
+                </span>
+                {showInlineZh && (
+                  <span
+                    style={{
+                      marginLeft: 6,
+                      fontSize: 15.5,
+                      letterSpacing: 0.3,
+                      color: isNewest
+                        ? "rgba(255, 240, 208, 0.78)"
+                        : "rgba(148, 163, 184, 0.78)",
+                    }}
+                  >
+                    {"// "}
+                    {zhText}
+                  </span>
+                )}
+              </div>
+              {showWrappedZh && (
+                <div
+                  style={{
+                    position: "absolute",
+                    left: 50,
+                    right: 30,
+                    top: lineTop + ROW_HEIGHT - 3,
+                    height: 22,
+                    display: "flex",
+                    alignItems: "center",
+                    opacity,
+                    whiteSpace: "nowrap",
+                    fontSize: 15.5,
+                    letterSpacing: 0.3,
+                    color: "rgba(255, 240, 208, 0.78)",
+                  }}
+                >
+                  {"// "}
+                  {zhText}
+                </div>
+              )}
+            </React.Fragment>
           );
         })}
       </div>

@@ -179,7 +179,6 @@ export function resolveVerse2PrinciplesActor(
       action: "idle",
       eyes,
       pose,
-      chestTie: { opacity: 1, scale: 1 },
       lookOffset,
     };
   }
@@ -222,7 +221,6 @@ export function resolveVerse2PrinciplesActor(
     action: "idle",
     eyes,
     pose,
-    chestTie: { opacity: 1, scale: 1 },
     lookOffset: { x: 0.12 * pointUp, y: -0.45 * p },
   };
 }

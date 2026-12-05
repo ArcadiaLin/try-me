@@ -134,7 +134,22 @@ function buildPopupPlacements(
   });
 }
 
-const POPUP_PLACEMENTS = buildPopupPlacements(SCORE_DRUMS_V2_EVENTS);
+/**
+ * 2:54（音乐时间 169.871s–170.431s）进终局副歌前的 5 连击过门实际上全是鼓组（无鼓掌）：
+ * 仅在动画展示层把同拍重复鼓掌移除、中间单拍 clap-1 转为 snare 军鼓图标，不改动原始分析数据。
+ */
+const DISPLAY_RHYTHM_EVENTS: readonly ScoreDrumEvent[] =
+  SCORE_DRUMS_V2_EVENTS.flatMap((ev): ScoreDrumEvent[] => {
+    if (ev.id === "SD2_CLAP_0171" || ev.id === "SD2_CLAP_0173") {
+      return [];
+    }
+    if (ev.id === "SD2_CLAP_0172") {
+      return [{ ...ev, kind: "snare" }];
+    }
+    return [ev];
+  });
+
+const POPUP_PLACEMENTS = buildPopupPlacements(DISPLAY_RHYTHM_EVENTS);
 
 /**
  * 1. Emoji 风格鼓掌图标（👏 造型）：
@@ -476,7 +491,7 @@ export const RhythmPopups: React.FC<RhythmPopupsProps> = ({ sec }) => {
         zIndex: 2,
       }}
     >
-      {SCORE_DRUMS_V2_EVENTS.map((ev, idx) => {
+      {DISPLAY_RHYTHM_EVENTS.map((ev, idx) => {
         const dt = sec - ev.sec;
         const lifetime = KIND_LIFETIME_SEC[ev.kind];
         if (dt < -POPUP_LEAD_SEC || dt > lifetime) return null;

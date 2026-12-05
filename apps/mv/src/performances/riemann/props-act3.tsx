@@ -73,7 +73,7 @@ export const V06DoubleScrolls: React.FC<{ sec: number }> = ({ sec }) => {
         )
       : 0;
   const sendUpT = smoothStep(sec, S013_START + 0.3, S013_CLASP_SHOW + 0.04);
-  const leanCardY = interpolate(sendUpT, [0, 1], [202, 168], CLAMP);
+  const leanCardY = interpolate(sendUpT, [0, 1], [202, 118], CLAMP);
   const leanCardScale = leanCardPop * interpolate(sendUpT, [0, 1], [1, 0.72], CLAMP);
   const leanCardOpacity =
     clamp01(leanCardPop) * (1 - smoothStep(sendUpT, 0.72, 1));
@@ -329,44 +329,35 @@ interface AxiomFormulaStreamItem {
 }
 
 /**
- * L049（162.56s → 166.8s）：公理系统与关键公式放慢速度，从舞台四周优雅飞向正上方的 Lean 4 编译窗口 (640, 236)
+ * L049（162.56s → 166.8s），D049：只保留 4 条与台阶成果对应的线索，从舞台两侧飞进顶端的 Lean 编译窗口
+ * （m ≍ √x 从平台路牌处出发），不再满场飞小标签。
  */
 const AXIOM_FORMULA_STREAM: readonly AxiomFormulaStreamItem[] = [
-  { label: "propext", kind: "axiom", startSec: 162.58, startX: 168, startY: 286, ctrlX: 336, ctrlY: 204 },
-  { label: "ζ(s) = Σ n⁻ˢ", kind: "formula", startSec: 162.92, startX: 1112, startY: 282, ctrlX: 936, ctrlY: 202 },
-  { label: "Quot.sound", kind: "axiom", startSec: 163.28, startX: 192, startY: 368, ctrlX: 386, ctrlY: 312 },
-  { label: "ξ(s) = ξ(1−s)", kind: "formula", startSec: 163.64, startX: 1094, startY: 364, ctrlX: 896, ctrlY: 308 },
-  { label: "Classical.choice", kind: "axiom", startSec: 164.0, startX: 176, startY: 234, ctrlX: 364, ctrlY: 186 },
-  { label: "Aux Poly F(t)", kind: "formula", startSec: 164.36, startX: 1116, startY: 230, ctrlX: 914, ctrlY: 184 },
-  { label: "m ≍ √x", kind: "formula", startSec: 164.72, startX: 220, startY: 342, ctrlX: 416, ctrlY: 282 },
-  { label: "h − h = 0", kind: "formula", startSec: 165.06, startX: 1066, startY: 338, ctrlX: 862, ctrlY: 278 },
-  { label: "R_d(y) ≤ y^(−½+ε)", kind: "formula", startSec: 165.4, startX: 188, startY: 294, ctrlX: 378, ctrlY: 244 },
-  { label: "Landau bound", kind: "axiom", startSec: 165.72, startX: 1096, startY: 292, ctrlX: 884, ctrlY: 242 },
+  { label: "m ≍ √x", kind: "formula", startSec: 162.7, startX: 396, startY: 352, ctrlX: 420, ctrlY: 200 },
+  { label: "h − h = 0", kind: "formula", startSec: 163.5, startX: 1086, startY: 300, ctrlX: 900, ctrlY: 190 },
+  { label: "R_d(y) ≤ y^(−½+ε)", kind: "formula", startSec: 164.3, startX: 196, startY: 290, ctrlX: 360, ctrlY: 170 },
+  { label: "Classical.choice", kind: "axiom", startSec: 165.1, startX: 1096, startY: 236, ctrlX: 900, ctrlY: 150 },
 ];
 
 const AXIOM_FLIGHT_DUR = 1.28;
 
-/** 确定性庆祝彩带、星星与彩屑定义（用于 L050 彩球爆开，保证 Remotion 逐帧确定性渲染） */
-const KUSUDAMA_CONFETTI = [
-  { kind: "ribbon", vx: -245, vy: -195, rot0: -25, rotV: 110, color: POP_PALETTE.yellow, size: 1.05 },
-  { kind: "star", vx: -188, vy: -240, rot0: 12, rotV: -85, color: POP_PALETTE.mint, size: 14 },
-  { kind: "ribbon", vx: -140, vy: -275, rot0: 35, rotV: 95, color: POP_PALETTE.pink, size: 0.95 },
-  { kind: "dot", vx: -96, vy: -220, rot0: 0, rotV: 60, color: POP_PALETTE.cream, size: 7 },
-  { kind: "star", vx: -52, vy: -285, rot0: -18, rotV: 130, color: POP_PALETTE.yellow, size: 16 },
-  { kind: "ribbon", vx: -14, vy: -250, rot0: 20, rotV: -105, color: POP_PALETTE.lime, size: 1.0 },
-  { kind: "star", vx: 38, vy: -278, rot0: 8, rotV: 120, color: POP_PALETTE.pink, size: 15 },
-  { kind: "ribbon", vx: 82, vy: -236, rot0: -32, rotV: -90, color: POP_PALETTE.mint, size: 1.05 },
-  { kind: "dot", vx: 128, vy: -260, rot0: 0, rotV: -75, color: POP_PALETTE.yellow, size: 7.5 },
-  { kind: "ribbon", vx: 172, vy: -225, rot0: 28, rotV: 115, color: POP_PALETTE.cream, size: 0.92 },
-  { kind: "star", vx: 218, vy: -205, rot0: -14, rotV: -110, color: POP_PALETTE.lime, size: 13 },
-  { kind: "ribbon", vx: 256, vy: -180, rot0: 42, rotV: 100, color: POP_PALETTE.pink, size: 1.0 },
-  { kind: "dot", vx: -270, vy: -145, rot0: 0, rotV: 90, color: POP_PALETTE.mint, size: 6.5 },
-  { kind: "star", vx: -120, vy: -170, rot0: 25, rotV: -100, color: POP_PALETTE.cream, size: 11 },
-  { kind: "ribbon", vx: -68, vy: -190, rot0: -40, rotV: 125, color: POP_PALETTE.yellow, size: 0.88 },
-  { kind: "ribbon", vx: 64, vy: -195, rot0: 36, rotV: -120, color: POP_PALETTE.pink, size: 0.9 },
-  { kind: "star", vx: 136, vy: -172, rot0: -22, rotV: 95, color: POP_PALETTE.yellow, size: 12 },
-  { kind: "dot", vx: 274, vy: -148, rot0: 0, rotV: -85, color: POP_PALETTE.lime, size: 6.5 },
-] as const;
+/** D049：终点之门上的三把锁（未通过合上、通过后锁梁弹开），扁平终端语言，无贴纸描边 */
+const CheckLockIcon: React.FC<{ open: boolean }> = ({ open }) => {
+  const color = open ? POP_PALETTE.lime : POP_PALETTE.yellow;
+  return (
+    <svg width={12} height={14} viewBox="0 0 12 14" style={{ overflow: "visible", flexShrink: 0 }}>
+      <path
+        d="M 3 6 L 3 4 A 3 3 0 0 1 9 4 L 9 6"
+        transform={open ? "translate(3, -3) rotate(18, 3, 6)" : undefined}
+        fill="none"
+        stroke={color}
+        strokeWidth={1.8}
+        strokeLinecap="round"
+      />
+      <rect x={1.5} y={6} width={9} height={7} rx={1.6} fill={color} />
+    </svg>
+  );
+};
 
 /**
  * L048 → L050（159.695s → 170.717s）：
@@ -430,36 +421,12 @@ export const V07EndpointAndLean: React.FC<{ sec: number }> = ({ sec }) => {
   const stDone = sec >= S015_CHK_STATEMENT;
   const axDone = sec >= S015_CHK_AXIOMS;
   const knDone = sec >= S015_CHK_KERNELS;
-  const qedPop =
-    sec >= S015_QED_STAMP
-      ? snapPop(linearProg(sec, S015_QED_STAMP, S015_QED_STAMP + 0.2), 0.2)
-      : 0;
 
   const spinChars = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"];
   const spinner = spinChars[Math.floor(sec * 12) % spinChars.length];
 
-  const starBurstOpacity =
-    sec >= S015_QED_STAMP && sec <= S015_QED_STAMP + 0.38
-      ? 1 - smoothStep(sec, S015_QED_STAMP + 0.14, S015_QED_STAMP + 0.38)
-      : 0;
-
   const targetX = 640;
-  const targetY = 236;
-
-  // 庆祝大圆球（くす玉）蓄力与爆开参数：168.08s 悬落 → 168.44s (2:48.44 superstar) 咔嚓爆开，彩带与星星下坠！
-  const ballPreIn =
-    sec >= S015_QED_STAMP - 0.36 && sec < S015_QED_STAMP
-      ? smoothStep(sec, S015_QED_STAMP - 0.36, S015_QED_STAMP - 0.14)
-      : 0;
-  const burstAge = sec - S015_QED_STAMP;
-  const isBursting = burstAge >= 0 && sec <= S015_END + 0.05;
-  const shellFade = 1 - smoothStep(burstAge, 0.18, 0.56);
-  const highFiveAge = sec - (S015_QED_STAMP + 0.08);
-  const highFiveProg = clamp01(highFiveAge / 0.26);
-  const highFiveFlash =
-    highFiveAge >= 0 && highFiveAge <= 0.28
-      ? smoothStep(highFiveProg, 0, 0.16) * (1 - smoothStep(highFiveProg, 0.52, 1))
-      : 0;
+  const targetY = 100;
 
   return (
     <div
@@ -533,13 +500,13 @@ export const V07EndpointAndLean: React.FC<{ sec: number }> = ({ sec }) => {
         </svg>
       )}
 
-      {/* ── 正上方居中（降低至 top: 158，更贴近五只视线）：Lean 4 编译 & 最终核验终端 ── */}
+      {/* ── D049：台阶顶端上方的「终点之门」：Lean 4 编译 & 最终核验终端（上移到 top: 34，给站在顶端的主角留出头顶空间） ── */}
       {winOpacity > 0.01 && (
         <div
           style={{
             position: "absolute",
             left: 410 + leanTremorX,
-            top: 158 + leanTremorY,
+            top: 26 + leanTremorY,
             width: 460,
             borderRadius: 11,
             background: "rgba(15, 17, 29, 0.94)",
@@ -682,11 +649,15 @@ export const V07EndpointAndLean: React.FC<{ sec: number }> = ({ sec }) => {
               >
                 <span
                   style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 5,
                     fontSize: 11,
                     fontWeight: 800,
                     color: cell.done ? POP_PALETTE.lime : "#CBD5E1",
                   }}
                 >
+                  <CheckLockIcon open={cell.done} />
                   {cell.label}
                 </span>
                 <span
@@ -702,301 +673,10 @@ export const V07EndpointAndLean: React.FC<{ sec: number }> = ({ sec }) => {
             ))}
           </div>
 
-          {/* 最终 ✓ Lean verified 横幅 */}
-          {knDone && (
-            <div
-              style={{
-                marginTop: 11,
-                padding: "7px 12px",
-                borderRadius: 7,
-                background: "rgba(166, 232, 107, 0.18)",
-                border: `1.5px solid ${POP_PALETTE.lime}`,
-                color: POP_PALETTE.lime,
-                fontSize: 13.5,
-                fontWeight: 900,
-                textAlign: "center",
-                letterSpacing: "0.04em",
-              }}
-            >
-              ✓ Lean verified · Riemann Hypothesis
-            </div>
-          )}
+          {/* D049：不再展开「✓ Lean verified」横幅，避免窗口向下长高压到站在顶端的主角；通过状态由顶栏 VERIFIED 与三把锁呈现 */}
         </div>
       )}
 
-      {/* ── Q.E.D. 情绪爆发：舞台中央庆祝大圆球（くす玉）爆开 + 彩带星星下坠 + 两侧击掌星芒 ── */}
-      {(ballPreIn > 0.01 || isBursting) && (
-        <svg
-          width={1280}
-          height={720}
-          viewBox="0 0 1280 720"
-          style={{
-            position: "absolute",
-            inset: 0,
-            opacity: 1 - winOut * 0.65,
-          }}
-        >
-          {/* 1. 爆发前瞬间落悬蓄力的庆祝圆球 (168.78s → 169.18s) */}
-          {ballPreIn > 0.01 && !isBursting && (
-            <g
-              transform={`translate(640, ${interpolate(ballPreIn, [0, 1], [60, 126], CLAMP)}) scale(${0.85 + ballPreIn * 0.18 + Math.sin(sec * 50) * 0.03})`}
-            >
-              <line
-                x1={0}
-                y1={-120}
-                x2={0}
-                y2={-34}
-                stroke={POP_PALETTE.cream}
-                strokeWidth={3}
-              />
-              <circle
-                cx={4}
-                cy={4}
-                r={34}
-                fill={POP_PALETTE.ink}
-              />
-              <circle
-                cx={0}
-                cy={0}
-                r={34}
-                fill={POP_PALETTE.yellow}
-                stroke={POP_PALETTE.ink}
-                strokeWidth={4.2}
-              />
-              <path
-                d="M 0 -34 L 0 34"
-                stroke={POP_PALETTE.ink}
-                strokeWidth={3}
-                strokeDasharray="6 4"
-              />
-              <circle cx={-12} cy={-10} r={5} fill={POP_PALETTE.cream} />
-              <circle cx={14} cy={8} r={4.5} fill={POP_PALETTE.pink} />
-            </g>
-          )}
-
-          {/* 2. 169.18s 咔嚓爆开：左右两半圆壳弹开 + 18 枚手绘彩带/星星/彩屑优雅下坠 */}
-          {isBursting && (
-            <>
-              {/* 两半裂开的彩球壳 */}
-              {shellFade > 0.01 && (
-                <g opacity={shellFade}>
-                  <g
-                    transform={`translate(${640 - burstAge * 135}, ${126 - Math.sin(clamp01(burstAge / 0.45) * Math.PI) * 26 + burstAge * 70}) rotate(${-burstAge * 115})`}
-                  >
-                    <path
-                      d="M 0 -34 A 34 34 0 0 0 0 34 Z"
-                      fill={POP_PALETTE.yellow}
-                      stroke={POP_PALETTE.ink}
-                      strokeWidth={4}
-                      strokeLinejoin="round"
-                    />
-                    <path
-                      d="M -6 -24 A 24 24 0 0 0 -6 24"
-                      fill="none"
-                      stroke={POP_PALETTE.cream}
-                      strokeWidth={3}
-                      strokeLinecap="round"
-                    />
-                  </g>
-                  <g
-                    transform={`translate(${640 + burstAge * 135}, ${126 - Math.sin(clamp01(burstAge / 0.45) * Math.PI) * 26 + burstAge * 70}) rotate(${burstAge * 115})`}
-                  >
-                    <path
-                      d="M 0 -34 A 34 34 0 0 1 0 34 Z"
-                      fill={POP_PALETTE.cream}
-                      stroke={POP_PALETTE.ink}
-                      strokeWidth={4}
-                      strokeLinejoin="round"
-                    />
-                    <path
-                      d="M 6 -24 A 24 24 0 0 1 6 24"
-                      fill="none"
-                      stroke={POP_PALETTE.pink}
-                      strokeWidth={3}
-                      strokeLinecap="round"
-                    />
-                  </g>
-                </g>
-              )}
-
-              {/* 喷涌并缓缓下坠的彩带、四角星芒与彩屑 */}
-              {KUSUDAMA_CONFETTI.map((c, idx) => {
-                const t = burstAge;
-                const drag = 1 - Math.exp(-t * 1.9);
-                const sway = Math.sin(t * 5.2 + idx * 1.7) * 18 * clamp01(t * 1.4);
-                const px = 640 + c.vx * drag * 1.18 + sway;
-                const py = 128 + c.vy * drag * 0.55 + 210 * t * t * 0.72;
-                const rot = c.rot0 + c.rotV * t;
-                const fade = 1 - smoothStep(t, 1.05, 1.55);
-                if (fade <= 0.01 || py > 610) return null;
-
-                if (c.kind === "star") {
-                  return (
-                    <g
-                      key={`cf-${idx}`}
-                      transform={`translate(${px}, ${py}) rotate(${rot})`}
-                      opacity={fade}
-                    >
-                      <PopStar4 cx={0} cy={0} r={c.size} fill={c.color} />
-                    </g>
-                  );
-                }
-                if (c.kind === "ribbon") {
-                  return (
-                    <g
-                      key={`cf-${idx}`}
-                      transform={`translate(${px}, ${py}) rotate(${rot}) scale(${c.size})`}
-                      opacity={fade}
-                    >
-                      <path
-                        d="M -14 -4 Q -6 -12, 0 -2 T 14 4"
-                        fill="none"
-                        stroke={POP_PALETTE.ink}
-                        strokeWidth={7.5}
-                        strokeLinecap="round"
-                      />
-                      <path
-                        d="M -14 -4 Q -6 -12, 0 -2 T 14 4"
-                        fill="none"
-                        stroke={c.color}
-                        strokeWidth={4}
-                        strokeLinecap="round"
-                      />
-                    </g>
-                  );
-                }
-                return (
-                  <circle
-                    key={`cf-${idx}`}
-                    cx={px}
-                    cy={py}
-                    r={c.size}
-                    fill={c.color}
-                    stroke={POP_PALETTE.ink}
-                    strokeWidth={2.6}
-                    opacity={fade}
-                  />
-                );
-              })}
-
-              {/* 两侧两对小 Clawd 垂直跳起击掌接触点的干脆爆发音动效（冲击波环 + 放射短线 + PA!） */}
-              {highFiveFlash > 0.02 &&
-                [
-                  { cx: 335, cy: 406, rot: -10 },
-                  { cx: 945, cy: 406, rot: 10 },
-                ].map((hf) => (
-                  <g
-                    key={`hf-${hf.cx}`}
-                    transform={`translate(${hf.cx}, ${hf.cy})`}
-                    opacity={highFiveFlash}
-                  >
-                    {/* 扩散冲击波圆环 */}
-                    <circle
-                      cx={0}
-                      cy={0}
-                      r={10 + highFiveProg * 28}
-                      fill="none"
-                      stroke={POP_PALETTE.cream}
-                      strokeWidth={3.5 * (1 - highFiveProg * 0.6)}
-                    />
-                    {/* 6 道干脆的漫画放射短线 */}
-                    {[0, 60, 120, 180, 240, 300].map((deg) => {
-                      const rad = (deg * Math.PI) / 180;
-                      const r1 = 12 + highFiveProg * 14;
-                      const r2 = 22 + highFiveProg * 22;
-                      return (
-                        <line
-                          key={deg}
-                          x1={Math.cos(rad) * r1}
-                          y1={Math.sin(rad) * r1}
-                          x2={Math.cos(rad) * r2}
-                          y2={Math.sin(rad) * r2}
-                          stroke={POP_PALETTE.yellow}
-                          strokeWidth={3.2}
-                          strokeLinecap="round"
-                        />
-                      );
-                    })}
-                    {/* 居中爆发拟声字 PA! */}
-                    <text
-                      x={0}
-                      y={-18 - highFiveProg * 10}
-                      textAnchor="middle"
-                      fontFamily={COMIC_FONT}
-                      fontSize={19}
-                      fontWeight={900}
-                      fill={POP_PALETTE.yellow}
-                      stroke={POP_PALETTE.ink}
-                      strokeWidth={4.5}
-                      paintOrder="stroke"
-                      strokeLinejoin="round"
-                      transform={`rotate(${hf.rot})`}
-                    >
-                      PA!
-                    </text>
-                  </g>
-                ))}
-            </>
-          )}
-        </svg>
-      )}
-
-      {/* ── Q.E.D. 克制波普贴纸徽章与四角星芒（位于降低后的编译终端右上角） ── */}
-      {qedPop > 0.02 && (
-        <svg
-          width={1280}
-          height={720}
-          viewBox="0 0 1280 720"
-          style={{
-            position: "absolute",
-            inset: 0,
-            opacity: 1 - winOut,
-          }}
-        >
-          {starBurstOpacity > 0.01 && (
-            <g opacity={starBurstOpacity}>
-              <PopStar4 cx={896} cy={162} r={20} fill={POP_PALETTE.yellow} />
-              <PopStar4 cx={392} cy={188} r={17} fill={POP_PALETTE.mint} />
-              <PopStar4 cx={906} cy={274} r={15} fill={POP_PALETTE.pink} />
-            </g>
-          )}
-          <g
-            transform={`translate(848, 162) rotate(8) scale(${qedPop})`}
-            style={{ transformOrigin: "0px 0px" }}
-          >
-            <rect
-              x={-52}
-              y={-21}
-              width={110}
-              height={46}
-              rx={10}
-              fill={POP_PALETTE.ink}
-            />
-            <rect
-              x={-56}
-              y={-25}
-              width={110}
-              height={46}
-              rx={10}
-              fill={POP_PALETTE.yellow}
-              stroke={POP_PALETTE.ink}
-              strokeWidth={4.2}
-            />
-            <text
-              x={-1}
-              y={6}
-              textAnchor="middle"
-              fontFamily={COMIC_FONT}
-              fontSize={24}
-              fontWeight={900}
-              fill={POP_PALETTE.ink}
-              letterSpacing="0.06em"
-            >
-              Q.E.D.
-            </text>
-          </g>
-        </svg>
-      )}
     </div>
   );
 };

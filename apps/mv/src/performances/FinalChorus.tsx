@@ -45,6 +45,37 @@ export const L062_FINE_START_SEC = 186.41;
 export const L062_VOCAL_END_SEC = 188.08;
 /** L062 "fine" 起音（3:06.41）：主角从真诚凝视绽放出独属的温和圆弧微笑 ⌒ ⌒ */
 export const L062_GENTLE_SMILE_SEC = L062_FINE_START_SEC;
+/**
+ * 简历收束（D048）：L061 视线依次扫到三张卡 → 三张卡叠成一份并在 L062 起点钉上封面 →
+ * L062 递出简历并打出应聘职位 → L063 "Try me!" 命中帧盖下朱红 TRY ME! 印章 →
+ * 庆祝段简历缩成工牌夹到主角胸前。
+ */
+export const RESUME_REACT_SECS = [
+  L061_START_SEC + 0.12,
+  L061_START_SEC + 0.62,
+  L061_START_SEC + 1.12,
+] as const;
+const RESUME_REACT_DUR = 0.42;
+export const RESUME_MERGE_START_SEC = L062_START_SEC - 0.56;
+/** 封面钉合命中帧 = L062 起点 */
+export const RESUME_STAPLE_SEC = L062_START_SEC;
+const RESUME_TYPE_START_SEC = L062_START_SEC + 0.55;
+const RESUME_TYPE_END_SEC = L062_FINE_START_SEC - 0.25;
+/** TRY ME! 印章接触帧 = L063 起点 */
+export const RESUME_STAMP_SEC = L063_START_SEC;
+export const RESUME_BADGE_FLY_START_SEC = 191.4;
+export const RESUME_BADGE_FLY_END_SEC = 191.92;
+/** 主角工牌颜色：朱红呼应印章 */
+export const MAIN_CLAWD_BADGE_COLOR = POP_PALETTE.shoutRed;
+
+/** L061 主角与小 Clawd 共用的视线：依次停在三张卡上，卡片收拢时看向中央 */
+export function resolveResumeScanLookX(sec: number): number {
+  const [r1, r2, r3] = RESUME_REACT_SECS;
+  if (sec <= r1) return -0.42;
+  if (sec <= r2) return -0.42 + 0.42 * smoothStep(sec, r2 - 0.32, r2);
+  if (sec <= r3) return 0.42 * smoothStep(sec, r3 - 0.32, r3);
+  return 0.42 * (1 - smoothStep(sec, RESUME_MERGE_START_SEC, RESUME_STAPLE_SEC));
+}
 /** L063 终局小跳 + 摆 Pose → 2s 后欢呼庆祝 → 聚光灯聚拢独照主角 → 温柔微笑 → 快速关闭 */
 export const FINALE_HOP_END_SEC = L063_START_SEC + 0.38; // ~189.09s
 export const FINALE_CELEBRATE_SEC = 191.15; // Pose 定格 ~2s 后小 Clawd 们开始各自欢呼庆祝
@@ -242,11 +273,8 @@ export function resolveFinalChorusMainActor(
 
   // ── L061（181.96s → 184.19s，Did you know I can do anything?）：降低律动，温柔抬头再次看看上方三张简历卡 ──
   if (sec >= L054_END_SEC + 0.06 && sec < L062_START_SEC) {
-    const scanT = clamp01(
-      (sec - L061_START_SEC) / (L062_START_SEC - L061_START_SEC),
-    );
-    // 柔和地从左卡 (-0.42) → 中卡 (0) → 右卡 (+0.42) 扫视
-    const scanX = -0.42 + scanT * 0.84;
+    // 视线依次停在左卡 → 中卡 → 右卡（卡片随之轻弹回应），收拢时看回中央
+    const scanX = resolveResumeScanLookX(sec);
     const softSway = Math.sin(sec * Math.PI * 1.1) * 1.4;
     const pose: ClawdPose = {
       ...idle,
@@ -283,9 +311,10 @@ export function resolveFinalChorusMainActor(
       action: "idle",
       eyes: sec >= L062_GENTLE_SMILE_SEC ? "gentle" : "normal",
       pose,
+      // 先仰望刚钉好的简历，再真诚转回面向观众
       lookOffset: {
-        x: (1 - settleFront) * 0.35,
-        y: (1 - settleFront) * -0.55,
+        x: 0,
+        y: (1 - settleFront) * -0.62,
       },
     };
   }
@@ -296,6 +325,9 @@ export function resolveFinalChorusMainActor(
   // 3) 196.40s–197.15s：聚光灯只照主角，收回目光面向观众稍微停顿
   // 4) 197.15s–200.00s：露出温柔圆弧微笑 ⌒ ⌒，198.60s 追光灯快速关闭落幕！ ──
   if (sec >= L063_START_SEC) {
+    // 简历缩成工牌飞到胸前后，主角胸口常驻朱红工牌（与四只小 Clawd 的工牌同款）
+    const agentBadge =
+      sec >= RESUME_BADGE_FLY_END_SEC - 0.03 ? MAIN_CLAWD_BADGE_COLOR : undefined;
     if (sec < FINALE_CELEBRATE_SEC) {
       // 小跳落定摆出终局招牌 Pose
       const poseIn = smoothStep(sec, L063_START_SEC + 0.08, FINALE_HOP_END_SEC + 0.06);
@@ -316,6 +348,7 @@ export function resolveFinalChorusMainActor(
         eyes: "happy",
         pose,
         lookOffset: { x: 0.08 * poseIn, y: -0.14 * poseIn },
+        agentBadge,
       };
     }
 
@@ -344,12 +377,20 @@ export function resolveFinalChorusMainActor(
         rightArmOffsetY: -1.42 * (1 - relaxIn) + idle.rightArmOffsetY * 0.25 * relaxIn,
         legLifts: [0, 0, 0, 0],
       };
+      // 工牌夹上胸口后，低头看一眼自己的新工牌，再继续环顾享受掌声
+      const badgeGlance =
+        smoothStep(sec, RESUME_BADGE_FLY_END_SEC - 0.08, RESUME_BADGE_FLY_END_SEC + 0.16) *
+        (1 - smoothStep(sec, RESUME_BADGE_FLY_END_SEC + 0.72, RESUME_BADGE_FLY_END_SEC + 1.05));
       return {
         ...base,
         action: "idle",
-        eyes: "normal",
+        eyes: badgeGlance > 0.5 ? "happy" : "normal",
         pose,
-        lookOffset: { x: lookAroundX, y: lookAroundY },
+        lookOffset: {
+          x: lookAroundX * (1 - badgeGlance) + 0.3 * badgeGlance,
+          y: lookAroundY * (1 - badgeGlance) + 0.6 * badgeGlance,
+        },
+        agentBadge,
       };
     }
 
@@ -369,6 +410,7 @@ export function resolveFinalChorusMainActor(
       eyes: sec >= FINALE_GENTLE_SMILE_SEC ? "gentle" : "normal",
       pose,
       lookOffset: { x: 0, y: 0 },
+      agentBadge,
     };
   }
 
@@ -898,6 +940,8 @@ interface ActSummaryCard {
   readonly dropSec: number;
   readonly cx: number;
   readonly rotDeg: number;
+  /** 三张卡错落悬挂的纵向偏移（打破功能卡式的等高对称排列） */
+  readonly topOffset: number;
   readonly badge: string;
   readonly title: string;
   readonly headerColor: string;
@@ -908,7 +952,8 @@ const ACT_SUMMARY_CARDS: readonly ActSummaryCard[] = [
     id: "act-1",
     dropSec: L053_CARD1_SEC,
     cx: 322,
-    rotDeg: -2.2,
+    rotDeg: -3.4,
+    topOffset: 6,
     badge: "01",
     title: "CORE & TOOLS",
     headerColor: POP_PALETTE.yellow,
@@ -917,7 +962,8 @@ const ACT_SUMMARY_CARDS: readonly ActSummaryCard[] = [
     id: "act-2",
     dropSec: L053_CARD2_SEC,
     cx: 640,
-    rotDeg: 0,
+    rotDeg: 1.3,
+    topOffset: -10,
     badge: "02",
     title: "TEAM & SAFE",
     headerColor: POP_PALETTE.mint,
@@ -926,7 +972,8 @@ const ACT_SUMMARY_CARDS: readonly ActSummaryCard[] = [
     id: "act-3",
     dropSec: L053_CARD3_SEC,
     cx: 958,
-    rotDeg: 2.2,
+    rotDeg: 2.8,
+    topOffset: 14,
     badge: "03",
     title: "MATH & GOAL",
     headerColor: POP_PALETTE.pink,
@@ -934,8 +981,10 @@ const ACT_SUMMARY_CARDS: readonly ActSummaryCard[] = [
 ];
 
 /** 微缩卡片 01 内部图形：GitHub 365 天热力图 + 多语言漫画气泡 + 手绘工具/书本/小号三联图标 */
-const Card01VisualBody: React.FC = () => {
+const Card01VisualBody: React.FC<{ react?: number }> = ({ react = -1 }) => {
   const greens = ["#216E39", "#30A14E", "#40C463", "#9BE9A8"] as const;
+  // L061 视线扫到时：一道青柠绿亮光从左到右扫过热力图，逐列点亮
+  const sweepHead = react >= 0 ? react * 1.35 - 0.15 : -9;
   return (
     <g>
       {/* 1. 微缩 GitHub Contribution 365 天热力图 */}
@@ -987,6 +1036,22 @@ const Card01VisualBody: React.FC = () => {
             );
           }),
         )}
+        {Array.from({ length: 16 }).map((_, col) => {
+          const lit = clamp01(1 - Math.abs(col / 15 - sweepHead) / 0.14);
+          if (lit <= 0.02) return null;
+          return (
+            <rect
+              key={`gh-lit-${col}`}
+              x={10 + col * 15 - 1}
+              y={21}
+              width={13}
+              height={35}
+              rx={3}
+              fill={POP_PALETTE.lime}
+              opacity={lit * 0.9}
+            />
+          );
+        })}
       </g>
 
       {/* 2. 左下：多语言双漫画气泡 (あ / Hi) */}
@@ -1129,7 +1194,7 @@ const Card01VisualBody: React.FC = () => {
 };
 
 /** 微缩卡片 02 内部图形：5 只小 Clawd 团队剪影 + 终端彩色命令条 + 安全红叉盾牌 & Business 领带 */
-const Card02VisualBody: React.FC = () => (
+const Card02VisualBody: React.FC<{ react?: number }> = ({ react = -1 }) => (
   <g>
     {/* 1. 微缩终端命令条（带语法高亮） */}
     <g transform="translate(14, 54)">
@@ -1171,6 +1236,9 @@ const Card02VisualBody: React.FC = () => (
       />
       {[0, 1, 2, 3, 4].map((k) => {
         const cx = 32 + k * 48;
+        // L061 视线扫到时：5 只迷你 Clawd 从左到右依次小跳一下（人浪式）
+        const hopU = react >= 0 ? (react - k * 0.11) / 0.42 : -1;
+        const hopY = hopU > 0 && hopU < 1 ? -Math.sin(hopU * Math.PI) * 7 : 0;
         const hatColors = [
           POP_PALETTE.mint,
           POP_PALETTE.yellow,
@@ -1179,7 +1247,7 @@ const Card02VisualBody: React.FC = () => (
           "#4A3D6E",
         ];
         return (
-          <g key={`mc-${k}`} transform={`translate(${cx}, 23)`}>
+          <g key={`mc-${k}`} transform={`translate(${cx}, ${23 + hopY})`}>
             <rect
               x={-11}
               y={-7}
@@ -1231,8 +1299,9 @@ const Card02VisualBody: React.FC = () => (
         strokeWidth={2.2}
         strokeLinejoin="round"
       />
-      <polyline
-        points="19,20 29,30 M 29,20 19,30"
+      <path
+        d="M 19 20 L 29 30 M 29 20 L 19 30"
+        fill="none"
         stroke={POP_PALETTE.cream}
         strokeWidth={2.6}
         strokeLinecap="round"
@@ -1299,7 +1368,10 @@ const Card02VisualBody: React.FC = () => (
 );
 
 /** 微缩卡片 03 内部图形：终端 /goal RH + 迷你做梦云朵滑块 + Θ阶梯 & Lean ✓ Q.E.D. 绿牌 */
-const Card03VisualBody: React.FC = () => (
+const Card03VisualBody: React.FC<{ react?: number }> = ({ react = -1 }) => {
+  // L061 视线扫到时：Q.E.D. 牌快速弹跳放大并闪出一颗金星芒
+  const qedPop = react >= 0 && react < 0.6 ? Math.sin((react / 0.6) * Math.PI) : 0;
+  return (
   <g>
     {/* 1. 迷你终端 /goal RH 命令条 */}
     <g transform="translate(14, 54)">
@@ -1429,43 +1501,366 @@ const Card03VisualBody: React.FC = () => (
       >
         ✓ Lean 4 verified
       </text>
-      <rect
-        x={186}
-        y={7}
-        width={62}
-        height={28}
-        rx={7}
-        fill={POP_PALETTE.yellow}
-        stroke={POP_PALETTE.ink}
-        strokeWidth={2.4}
-      />
-      <text
-        x={217}
-        y={26}
-        textAnchor="middle"
-        fontFamily={COMIC_FONT}
-        fontSize={14}
-        fontWeight={900}
-        fill={POP_PALETTE.ink}
+      <g
+        transform={`translate(217, 21) scale(${1 + 0.28 * qedPop}, ${1 + 0.22 * qedPop}) translate(-217, -21)`}
       >
-        Q.E.D.
-      </text>
+        <rect
+          x={186}
+          y={7}
+          width={62}
+          height={28}
+          rx={7}
+          fill={POP_PALETTE.yellow}
+          stroke={POP_PALETTE.ink}
+          strokeWidth={2.4}
+        />
+        <text
+          x={217}
+          y={26}
+          textAnchor="middle"
+          fontFamily={COMIC_FONT}
+          fontSize={14}
+          fontWeight={900}
+          fill={POP_PALETTE.ink}
+        >
+          Q.E.D.
+        </text>
+      </g>
+      {qedPop > 0.05 && (
+        <g opacity={qedPop}>
+          <PopStar4 cx={252} cy={2} r={6 + 8 * qedPop} fill={POP_PALETTE.yellow} />
+        </g>
+      )}
     </g>
+  </g>
+  );
+};
+
+const ACT_CARD_W = 286;
+const ACT_CARD_H = 216;
+const ACT_CARD_BASE_TOP = 104;
+/** 合成简历封面（D048）：位于舞台上方中央，三张卡缩小后叠在封面背后，只露出彩色顶栏 */
+const RESUME_CX = 640;
+const RESUME_COVER_W = 240;
+const RESUME_COVER_H = 262;
+const RESUME_COVER_TOP = 78;
+const RESUME_PEEK = 13;
+const RESUME_STACK_SCALE = 0.82;
+const RESUME_STACK_ROT = [-2.6, 1.8, -1.1] as const;
+const RESUME_STACK_DX = [-7, 6, -2] as const;
+const RESUME_CARD_FLIGHT = 0.3;
+const RESUME_CARD_STAGGER = 0.07;
+const RESUME_COVER_DROP = 0.16;
+const RESUME_GROUP_ORIGIN_Y = RESUME_COVER_TOP + RESUME_COVER_H / 2;
+/** 主角左胸工牌在 1280×720 画面中的大致中心（Clawd width=310、bottom=162 由网格换算，飞行末段由星芒遮盖交接） */
+const MAIN_BADGE_SCREEN_X = 681;
+const MAIN_BADGE_SCREEN_Y = 478;
+const RESUME_BADGE_SCALE = 0.19;
+/** 应聘职位栏打出的关键词（呼应 L061 「I can do anything」，不复制整句歌词） */
+const RESUME_POSITION_TEXT = "ANY ROLE";
+
+const RESUME_SKILL_ROWS = [
+  { label: "CORE & TOOLS", color: POP_PALETTE.yellow },
+  { label: "TEAM & SAFE", color: POP_PALETTE.mint },
+  { label: "MATH & GOAL", color: POP_PALETTE.pink },
+] as const;
+
+function easeInOutCubic(t: number): number {
+  const c = clamp01(t);
+  return c < 0.5 ? 4 * c * c * c : 1 - (-2 * c + 2) ** 3 / 2;
+}
+
+function lerp(a: number, b: number, t: number): number {
+  return a + (b - a) * t;
+}
+
+/** 简历封面上的迷你 Clawd 证件照（平涂方块造型，与 Card02 迷你剪影同一套语言） */
+const ResumePortrait: React.FC = () => (
+  <g transform="translate(16, 58) rotate(-4, 39, 43)">
+    <rect
+      x={0}
+      y={0}
+      width={78}
+      height={88}
+      rx={6}
+      fill={POP_PALETTE.creamLight}
+      stroke={POP_PALETTE.ink}
+      strokeWidth={2.8}
+    />
+    <rect x={7} y={7} width={64} height={58} rx={3} fill="#2A2340" />
+    {/* 证件照背后的暖色聚光圆 */}
+    <ellipse cx={39} cy={40} rx={26} ry={20} fill="rgba(255,200,61,0.22)" />
+    <g transform="translate(39, 42)">
+      <rect x={-19} y={-12} width={38} height={22} rx={2} fill="#D87757" stroke={POP_PALETTE.ink} strokeWidth={2} />
+      <rect x={-24} y={-4} width={5} height={7} fill="#D87757" stroke={POP_PALETTE.ink} strokeWidth={1.6} />
+      <rect x={19} y={-4} width={5} height={7} fill="#D87757" stroke={POP_PALETTE.ink} strokeWidth={1.6} />
+      <rect x={-15} y={10} width={4} height={7} fill="#D87757" stroke={POP_PALETTE.ink} strokeWidth={1.4} />
+      <rect x={-8} y={10} width={4} height={7} fill="#D87757" stroke={POP_PALETTE.ink} strokeWidth={1.4} />
+      <rect x={4} y={10} width={4} height={7} fill="#D87757" stroke={POP_PALETTE.ink} strokeWidth={1.4} />
+      <rect x={11} y={10} width={4} height={7} fill="#D87757" stroke={POP_PALETTE.ink} strokeWidth={1.4} />
+      <rect x={-9} y={-7} width={3.6} height={7} fill={POP_PALETTE.ink} />
+      <rect x={5.4} y={-7} width={3.6} height={7} fill={POP_PALETTE.ink} />
+    </g>
+    <line x1={14} y1={76} x2={52} y2={76} stroke={POP_PALETTE.ink} strokeWidth={2} strokeLinecap="round" opacity={0.45} />
   </g>
 );
 
+/** TRY ME! 朱红印章（L063 命中帧盖下，接触帧锁定后才有轻微过冲） */
+const ResumeTryMeStamp: React.FC<{ sec: number }> = ({ sec }) => {
+  const lead = sec - (RESUME_STAMP_SEC - 0.1);
+  if (lead < 0) return null;
+  const after = sec - RESUME_STAMP_SEC;
+  // 命中前 0.1s 从高处加速砸下（2.1x → 1x），命中后极短压扁回弹
+  const fallU = clamp01(lead / 0.1);
+  const fallScale = after < 0 ? 2.1 - 1.1 * fallU * fallU : 1;
+  const squash = pulseSin(sec, RESUME_STAMP_SEC, 0.14);
+  const sx = fallScale * (1 + 0.09 * squash);
+  const sy = fallScale * (1 - 0.1 * squash);
+  const opacity = after < 0 ? clamp01(fallU * 2.2) * 0.85 : 1;
+  // 命中后 0.2s 内的漫画放射线（本拍唯一主特效）
+  const burstT = after >= 0 && after <= 0.2 ? after / 0.2 : -1;
+
+  return (
+    <g transform="translate(150, 225) rotate(-13)">
+      {burstT >= 0 && (
+        <g opacity={1 - burstT}>
+          {Array.from({ length: 10 }).map((_, k) => {
+            const a = (k / 10) * Math.PI * 2 + 0.2;
+            const r0 = 58 + 26 * burstT;
+            const r1 = r0 + 16 * (1 - burstT * 0.5);
+            return (
+              <line
+                key={`stamp-ray-${k}`}
+                x1={Math.cos(a) * r0 * 1.25}
+                y1={Math.sin(a) * r0 * 0.72}
+                x2={Math.cos(a) * r1 * 1.25}
+                y2={Math.sin(a) * r1 * 0.72}
+                stroke={POP_PALETTE.ink}
+                strokeWidth={4.2}
+                strokeLinecap="round"
+              />
+            );
+          })}
+        </g>
+      )}
+      <g transform={`scale(${sx}, ${sy})`} opacity={opacity}>
+        <rect
+          x={-68}
+          y={-30}
+          width={136}
+          height={60}
+          rx={13}
+          fill="rgba(255,240,208,0.55)"
+          stroke={POP_PALETTE.shoutRed}
+          strokeWidth={5.5}
+        />
+        <rect
+          x={-60}
+          y={-22}
+          width={120}
+          height={44}
+          rx={8}
+          fill="none"
+          stroke={POP_PALETTE.shoutRed}
+          strokeWidth={2.2}
+        />
+        <text
+          x={0}
+          y={11}
+          textAnchor="middle"
+          fontFamily={COMIC_FONT}
+          fontSize={31}
+          fontWeight={900}
+          letterSpacing="0.02em"
+          fill={POP_PALETTE.shoutRed}
+          stroke={POP_PALETTE.cream}
+          strokeWidth={4}
+          strokeLinejoin="round"
+          paintOrder="stroke"
+        >
+          TRY ME!
+        </text>
+      </g>
+    </g>
+  );
+};
+
+/** 合成简历封面：证件照、姓名、应聘职位（终端光标逐字打出）、三项能力栏与 TRY ME! 印章位 */
+const ResumeCover: React.FC<{ sec: number }> = ({ sec }) => {
+  const typed = Math.floor(
+    clamp01(
+      (sec - RESUME_TYPE_START_SEC) /
+        (RESUME_TYPE_END_SEC - RESUME_TYPE_START_SEC),
+    ) * RESUME_POSITION_TEXT.length,
+  );
+  const typing = sec >= RESUME_TYPE_START_SEC && sec < RESUME_TYPE_END_SEC + 0.05;
+  const cursorOn = typing || Math.floor(sec * 2.4) % 2 === 0;
+  const stapleFlash =
+    sec >= RESUME_STAPLE_SEC && sec <= RESUME_STAPLE_SEC + 0.22
+      ? 1 - smoothStep(sec, RESUME_STAPLE_SEC + 0.08, RESUME_STAPLE_SEC + 0.22)
+      : 0;
+  const W = RESUME_COVER_W;
+  const H = RESUME_COVER_H;
+
+  return (
+    <svg
+      width={W + 18}
+      height={H + 18}
+      viewBox={`0 0 ${W + 18} ${H + 18}`}
+      style={{ overflow: "visible", display: "block" }}
+    >
+      <rect x={8} y={8} width={W} height={H} rx={14} fill={POP_PALETTE.ink} />
+      <rect
+        x={0}
+        y={0}
+        width={W}
+        height={H}
+        rx={14}
+        fill={POP_PALETTE.cream}
+        stroke={POP_PALETTE.ink}
+        strokeWidth={4.5}
+      />
+      {/* 标题 */}
+      <text
+        x={W / 2 + 10}
+        y={33}
+        textAnchor="middle"
+        fontFamily={COMIC_FONT}
+        fontSize={22}
+        fontWeight={900}
+        letterSpacing="0.08em"
+        fill={POP_PALETTE.ink}
+      >
+        RÉSUMÉ
+      </text>
+      <line x1={14} y1={46} x2={W - 14} y2={46} stroke={POP_PALETTE.ink} strokeWidth={3} strokeLinecap="round" />
+
+      <ResumePortrait />
+
+      {/* 姓名 */}
+      <text x={108} y={70} fontFamily={TERMINAL_MONO_FONT} fontSize={9.5} fontWeight={800} fill={POP_PALETTE.ink} opacity={0.55}>
+        NAME
+      </text>
+      <text x={107} y={95} fontFamily={COMIC_FONT} fontSize={24} fontWeight={900} fill={POP_PALETTE.ink}>
+        Clawd
+      </text>
+      {/* 应聘职位：终端语言（扁平深色条 + 等宽字 + 块光标） */}
+      <text x={108} y={116} fontFamily={TERMINAL_MONO_FONT} fontSize={9.5} fontWeight={800} fill={POP_PALETTE.ink} opacity={0.55}>
+        POSITION
+      </text>
+      <rect x={106} y={122} width={120} height={26} rx={6} fill="#161828" />
+      <text x={114} y={140} fontFamily={TERMINAL_MONO_FONT} fontSize={12.5} fontWeight={800}>
+        <tspan fill="#D87757">&gt; </tspan>
+        <tspan fill={POP_PALETTE.lime}>{RESUME_POSITION_TEXT.slice(0, typed)}</tspan>
+      </text>
+      {cursorOn && (
+        <rect
+          x={114 + (2 + typed) * 7.55}
+          y={129}
+          width={6.5}
+          height={13}
+          rx={1}
+          fill={POP_PALETTE.lime}
+        />
+      )}
+
+      {/* 三项能力栏：颜色与背后三张卡的顶栏一一对应 */}
+      {RESUME_SKILL_ROWS.map((row, k) => {
+        const y = 166 + k * 24;
+        return (
+          <g key={row.label}>
+            <rect x={18} y={y - 9} width={17} height={17} rx={4} fill={row.color} stroke={POP_PALETTE.ink} strokeWidth={2.2} />
+            <path
+              d={`M 22 ${y} L 25.5 ${y + 3.6} L 31 ${y - 3.8}`}
+              fill="none"
+              stroke={POP_PALETTE.ink}
+              strokeWidth={2.4}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+            <text x={44} y={y + 4.5} fontFamily={TERMINAL_MONO_FONT} fontSize={12} fontWeight={800} fill={POP_PALETTE.ink}>
+              {row.label}
+            </text>
+          </g>
+        );
+      })}
+
+      {/* 签批栏（TRY ME! 印章落点） */}
+      <text x={18} y={H - 16} fontFamily={TERMINAL_MONO_FONT} fontSize={8.5} fontWeight={800} fill={POP_PALETTE.ink} opacity={0.55}>
+        APPROVED
+      </text>
+      <line
+        x1={74}
+        y1={H - 18}
+        x2={W - 18}
+        y2={H - 18}
+        stroke={POP_PALETTE.ink}
+        strokeWidth={2}
+        strokeDasharray="5 5"
+        strokeLinecap="round"
+        opacity={0.5}
+      />
+
+      {/* 左上角订书钉：钉穿封面与背后三张卡 */}
+      <g transform="translate(24, 15) rotate(-38)">
+        <rect x={-13} y={-3.2} width={26} height={6.4} rx={2.4} fill="#C9CED8" stroke={POP_PALETTE.ink} strokeWidth={2} />
+        <line x1={-9} y1={-0.6} x2={9} y2={-0.6} stroke="#F4F6FA" strokeWidth={1.4} strokeLinecap="round" />
+      </g>
+      {stapleFlash > 0.02 && (
+        <g opacity={stapleFlash}>
+          <PopStar4 cx={6} cy={-6} r={10 + 6 * stapleFlash} fill={POP_PALETTE.yellow} />
+        </g>
+      )}
+
+      <ResumeTryMeStamp sec={sec} />
+    </svg>
+  );
+};
+
 /**
- * L053（175.23s → 179.65s）：三拍依次落下的三张图形化波普卡通战绩图鉴卡
- * - 第 1 拍（175.23s）：微缩 GitHub 365 热力图 + 多语言气泡 + 手绘工具/书本/小号图标
- * - 第 2 拍（176.35s）：彩色终端 `/cowork --agents=5` + 5 只迷你 Clawd + 安全盾牌 & Business 领带
- * - 第 3 拍（177.47s）：彩色终端 `/goal Prove RH` + 迷你做梦云朵滑块 + 公式块 + Lean 4 Q.E.D. 绿牌
+ * L053 → 庆祝段：三张战绩卡 → 一份简历 → TRY ME! 盖章 → 主角工牌（D048）
+ * - L053（175.23s 起）：三拍依次落下三张卡，错落悬挂；
+ * - L061：视线依次扫到三张卡时各自轻弹回应（热力图扫亮 / 5 只迷你人浪 / Q.E.D. 弹跳）；
+ * - L061 句尾：三张卡依次飞到中央叠放，L062 起点封面落下并钉合；
+ * - L062：简历微微前递，POSITION 栏由终端光标逐字打出；
+ * - L063 「Try me!」命中帧：朱红 TRY ME! 印章砸下；
+ * - 庆祝段：整份简历缩小飞向主角左胸，交接为主角常驻工牌。
  */
 const FinalChorusActCards: React.FC<{ sec: number }> = ({ sec }) => {
   if (sec < L053_CARD1_SEC - 0.05) return null;
+  if (sec > RESUME_BADGE_FLY_END_SEC + 0.3) return null;
 
-  const cardW = 286;
-  const cardH = 216;
-  const baseTop = 104;
+  // ── 整份简历的组变换：前递 → 盖章压扁 → 飞向主角胸前 ──
+  const present = smoothStep(sec, RESUME_STAPLE_SEC + 0.2, RESUME_STAPLE_SEC + 0.8);
+  const stampSquash = pulseSin(sec, RESUME_STAMP_SEC, 0.18);
+  const fly = easeInOutCubic(
+    (sec - RESUME_BADGE_FLY_START_SEC) /
+      (RESUME_BADGE_FLY_END_SEC - RESUME_BADGE_FLY_START_SEC),
+  );
+  const groupFloat = Math.sin(sec * 1.7) * 2.2 * present * (1 - fly);
+  const groupScale = lerp(1 + 0.05 * present, RESUME_BADGE_SCALE, fly);
+  const groupSx = groupScale * (1 + 0.03 * stampSquash);
+  const groupSy =
+    groupScale * (1 - 0.04 * stampSquash) * (1 - 0.5 * smoothStep(fly, 0.7, 1));
+  const groupTx = (MAIN_BADGE_SCREEN_X - RESUME_CX) * fly;
+  const groupTy =
+    (MAIN_BADGE_SCREEN_Y - RESUME_GROUP_ORIGIN_Y) * fly -
+    90 * Math.sin(fly * Math.PI) -
+    4 * present * (1 - fly) +
+    4 * stampSquash +
+    groupFloat;
+  const groupRot = -14 * Math.sin(fly * Math.PI);
+  const groupOpacity =
+    1 - smoothStep(sec, RESUME_BADGE_FLY_END_SEC - 0.06, RESUME_BADGE_FLY_END_SEC + 0.02);
+
+  const coverAge = sec - (RESUME_STAPLE_SEC - RESUME_COVER_DROP);
+  const coverDropU = clamp01(coverAge / RESUME_COVER_DROP);
+  const coverDropY = (1 - coverDropU * coverDropU) * -110;
+  const coverSquash = pulseSin(sec, RESUME_STAPLE_SEC, 0.17);
+
+  const badgeStarAge = sec - (RESUME_BADGE_FLY_END_SEC - 0.03);
+  const badgeStarOp =
+    badgeStarAge >= 0 && badgeStarAge <= 0.3 ? Math.sin((badgeStarAge / 0.3) * Math.PI) : 0;
 
   return (
     <div
@@ -1476,133 +1871,188 @@ const FinalChorusActCards: React.FC<{ sec: number }> = ({ sec }) => {
         pointerEvents: "none",
       }}
     >
-      {ACT_SUMMARY_CARDS.map((card, cardIdx) => {
-        const age = sec - card.dropSec;
-        if (age < 0) return null;
+      {groupOpacity > 0.01 && (
+        <div
+          style={{
+            position: "absolute",
+            inset: 0,
+            opacity: groupOpacity,
+            transformOrigin: `${RESUME_CX}px ${RESUME_GROUP_ORIGIN_Y}px`,
+            transform: `translate(${groupTx}px, ${groupTy}px) rotate(${groupRot}deg) scale(${groupSx}, ${groupSy})`,
+          }}
+        >
+          {ACT_SUMMARY_CARDS.map((card, cardIdx) => {
+            const age = sec - card.dropSec;
+            if (age < 0) return null;
 
-        // 重力加速下落（0.20s 落到位）+ 落地瞬间弹性轻压回弹（squash & stretch）
-        const dropU = clamp01(age / 0.2);
-        const dropEase = dropU * dropU;
-        const dropY = (1 - dropEase) * -280;
-        const landSquash =
-          age >= 0.19 && age <= 0.36
-            ? Math.sin(clamp01((age - 0.19) / 0.17) * Math.PI)
-            : 0;
-        const scaleX = 1 + 0.065 * landSquash;
-        const scaleY = 1 - 0.075 * landSquash;
+            // 重力加速下落（0.20s 落到位）+ 落地瞬间弹性轻压回弹（squash & stretch）
+            const dropU = clamp01(age / 0.2);
+            const dropY = (1 - dropU * dropU) * -280;
+            const landSquash =
+              age >= 0.19 && age <= 0.36
+                ? Math.sin(clamp01((age - 0.19) / 0.17) * Math.PI)
+                : 0;
 
-        // 落地瞬间四角小星芒闪烁
-        const starOp =
-          age >= 0.18 && age <= 0.44
-            ? 1 - smoothStep(age, 0.26, 0.44)
-            : 0;
+            // L061 视线扫到时的轻弹回应（快起慢落）
+            const reactSec = RESUME_REACT_SECS[cardIdx];
+            const reactT =
+              sec >= reactSec && sec <= reactSec + RESUME_REACT_DUR
+                ? (sec - reactSec) / RESUME_REACT_DUR
+                : -1;
+            const reactPop =
+              reactT >= 0
+                ? Math.sin(Math.min(1, reactT / 0.22) * (Math.PI / 2)) *
+                  (1 - clamp01((reactT - 0.22) / 0.78)) ** 2
+                : 0;
 
-        // 作为常驻简历墙一直保留，落地后带极轻柔的悬浮呼吸微动
-        const floatY =
-          age > 0.36 ? Math.sin(sec * 1.45 + cardIdx * 1.1) * 2.4 : 0;
-        const opacity = clamp01(dropU * 2.5);
+            // L061 句尾依次飞到中央叠放（带向上弧线），落位轻压
+            const mergeStart = RESUME_MERGE_START_SEC + cardIdx * RESUME_CARD_STAGGER;
+            const merge = easeInOutCubic((sec - mergeStart) / RESUME_CARD_FLIGHT);
+            const stackLand = pulseSin(sec, mergeStart + RESUME_CARD_FLIGHT, 0.14);
 
-        return (
-          <div
-            key={card.id}
-            style={{
-              position: "absolute",
-              left: card.cx - cardW / 2,
-              top: baseTop,
-              width: cardW,
-              height: cardH,
-              opacity,
-              transform: `translateY(${dropY + floatY}px) rotate(${card.rotDeg}deg) scale(${scaleX}, ${scaleY})`,
-              transformOrigin: "center bottom",
-            }}
-          >
-            <svg
-              width={cardW + 18}
-              height={cardH + 18}
-              viewBox={`0 0 ${cardW + 18} ${cardH + 18}`}
-              style={{ overflow: "visible" }}
+            const restCx = card.cx;
+            const restCy = ACT_CARD_BASE_TOP + card.topOffset + ACT_CARD_H / 2;
+            const stackTop = RESUME_COVER_TOP - RESUME_PEEK * (3 - cardIdx);
+            const stackCx = RESUME_CX + RESUME_STACK_DX[cardIdx];
+            const stackCy = stackTop + (ACT_CARD_H * RESUME_STACK_SCALE) / 2;
+            const cx = lerp(restCx, stackCx, merge);
+            const cy = lerp(restCy, stackCy, merge) - 46 * Math.sin(merge * Math.PI);
+            const rot = lerp(card.rotDeg, RESUME_STACK_ROT[cardIdx], merge);
+            const s = lerp(1, RESUME_STACK_SCALE, merge) * (1 + 0.06 * reactPop);
+            const squash = Math.max(landSquash, stackLand * 0.7);
+            const scaleX = s * (1 + 0.065 * squash);
+            const scaleY = s * (1 - 0.075 * squash);
+            // 以卡片底边为压扁支点
+            const squashComp = ((s - scaleY) * ACT_CARD_H) / 2;
+
+            const starOp =
+              age >= 0.18 && age <= 0.44 ? 1 - smoothStep(age, 0.26, 0.44) : 0;
+            // 悬挂期极轻柔的呼吸微动，收拢后停止
+            const floatY =
+              age > 0.36
+                ? Math.sin(sec * 1.45 + cardIdx * 1.1) * 2.4 * (1 - merge)
+                : 0;
+            const opacity = clamp01(dropU * 2.5);
+
+            return (
+              <div
+                key={card.id}
+                style={{
+                  position: "absolute",
+                  left: cx - ACT_CARD_W / 2,
+                  top: cy - ACT_CARD_H / 2,
+                  width: ACT_CARD_W,
+                  height: ACT_CARD_H,
+                  opacity,
+                  transform: `translateY(${dropY + floatY - 8 * reactPop + squashComp}px) rotate(${rot}deg) scale(${scaleX}, ${scaleY})`,
+                  transformOrigin: "50% 50%",
+                }}
+              >
+                <svg
+                  width={ACT_CARD_W + 18}
+                  height={ACT_CARD_H + 18}
+                  viewBox={`0 0 ${ACT_CARD_W + 18} ${ACT_CARD_H + 18}`}
+                  style={{ overflow: "visible" }}
+                >
+                  {/* 同向硬偏移投影 */}
+                  <rect x={8} y={8} width={ACT_CARD_W} height={ACT_CARD_H} rx={16} fill={POP_PALETTE.ink} />
+                  {/* 暖奶油卡通卡面 */}
+                  <rect
+                    x={0}
+                    y={0}
+                    width={ACT_CARD_W}
+                    height={ACT_CARD_H}
+                    rx={16}
+                    fill={POP_PALETTE.cream}
+                    stroke={POP_PALETTE.ink}
+                    strokeWidth={4.5}
+                  />
+                  {/* 彩色顶栏 */}
+                  <path
+                    d={`M 2 16 Q 2 2 16 2 L ${ACT_CARD_W - 16} 2 Q ${ACT_CARD_W - 2} 2 ${ACT_CARD_W - 2} 16 L ${ACT_CARD_W - 2} 44 L 2 44 Z`}
+                    fill={card.headerColor}
+                  />
+                  <line x1={2} y1={44} x2={ACT_CARD_W - 2} y2={44} stroke={POP_PALETTE.ink} strokeWidth={3.6} />
+                  {/* 序号胶囊 + 标题 */}
+                  <rect x={14} y={10} width={32} height={24} rx={7} fill={POP_PALETTE.ink} />
+                  <text
+                    x={30}
+                    y={26.5}
+                    textAnchor="middle"
+                    fontFamily={TERMINAL_MONO_FONT}
+                    fontSize={12.5}
+                    fontWeight={900}
+                    fill={POP_PALETTE.cream}
+                  >
+                    {card.badge}
+                  </text>
+                  <text
+                    x={56}
+                    y={28.5}
+                    fontFamily={COMIC_FONT}
+                    fontSize={17.5}
+                    fontWeight={900}
+                    fill={POP_PALETTE.ink}
+                    letterSpacing="0.03em"
+                  >
+                    {card.title}
+                  </text>
+
+                  {/* 专属微缩图形拼贴内容（L061 视线扫到时局部回应） */}
+                  {card.id === "act-1" && <Card01VisualBody react={reactT} />}
+                  {card.id === "act-2" && <Card02VisualBody react={reactT} />}
+                  {card.id === "act-3" && <Card03VisualBody react={reactT} />}
+
+                  {/* 落地瞬间右上角小星芒 */}
+                  {starOp > 0.02 && (
+                    <g opacity={starOp}>
+                      <PopStar4 cx={ACT_CARD_W + 6} cy={-4} r={14} fill={POP_PALETTE.yellow} />
+                      <PopStar4 cx={-6} cy={ACT_CARD_H - 8} r={11} fill={POP_PALETTE.mint} />
+                    </g>
+                  )}
+                </svg>
+              </div>
+            );
+          })}
+
+          {/* 简历封面：L062 起点落下钉合 */}
+          {coverAge >= 0 && (
+            <div
+              style={{
+                position: "absolute",
+                left: RESUME_CX - RESUME_COVER_W / 2,
+                top: RESUME_COVER_TOP,
+                width: RESUME_COVER_W,
+                height: RESUME_COVER_H,
+                opacity: clamp01(coverDropU * 3),
+                transformOrigin: "50% 100%",
+                transform: `translateY(${coverDropY}px) scale(${1 + 0.05 * coverSquash}, ${1 - 0.06 * coverSquash})`,
+              }}
             >
-              {/* 同向硬偏移投影 */}
-              <rect
-                x={8}
-                y={8}
-                width={cardW}
-                height={cardH}
-                rx={16}
-                fill={POP_PALETTE.ink}
-              />
-              {/* 暖奶油卡通卡面 */}
-              <rect
-                x={0}
-                y={0}
-                width={cardW}
-                height={cardH}
-                rx={16}
-                fill={POP_PALETTE.cream}
-                stroke={POP_PALETTE.ink}
-                strokeWidth={4.5}
-              />
-              {/* 彩色顶栏 */}
-              <path
-                d={`M 2 16 Q 2 2 16 2 L ${cardW - 16} 2 Q ${cardW - 2} 2 ${cardW - 2} 16 L ${cardW - 2} 44 L 2 44 Z`}
-                fill={card.headerColor}
-              />
-              <line
-                x1={2}
-                y1={44}
-                x2={cardW - 2}
-                y2={44}
-                stroke={POP_PALETTE.ink}
-                strokeWidth={3.6}
-              />
-              {/* 序号胶囊 + 标题 */}
-              <rect
-                x={14}
-                y={10}
-                width={32}
-                height={24}
-                rx={7}
-                fill={POP_PALETTE.ink}
-              />
-              <text
-                x={30}
-                y={26.5}
-                textAnchor="middle"
-                fontFamily={TERMINAL_MONO_FONT}
-                fontSize={12.5}
-                fontWeight={900}
-                fill={POP_PALETTE.cream}
-              >
-                {card.badge}
-              </text>
-              <text
-                x={56}
-                y={28.5}
-                fontFamily={COMIC_FONT}
-                fontSize={17.5}
-                fontWeight={900}
-                fill={POP_PALETTE.ink}
-                letterSpacing="0.03em"
-              >
-                {card.title}
-              </text>
+              <ResumeCover sec={sec} />
+            </div>
+          )}
+        </div>
+      )}
 
-              {/* 专属微缩图形拼贴内容 */}
-              {card.id === "act-1" && <Card01VisualBody />}
-              {card.id === "act-2" && <Card02VisualBody />}
-              {card.id === "act-3" && <Card03VisualBody />}
-
-              {/* 落地瞬间右上角小星芒 */}
-              {starOp > 0.02 && (
-                <g opacity={starOp}>
-                  <PopStar4 cx={cardW + 6} cy={-4} r={14} fill={POP_PALETTE.yellow} />
-                  <PopStar4 cx={-6} cy={cardH - 8} r={11} fill={POP_PALETTE.mint} />
-                </g>
-              )}
-            </svg>
-          </div>
-        );
-      })}
+      {/* 工牌交接星芒：遮盖飞行简历与主角胸前工牌的切换 */}
+      {badgeStarOp > 0.02 && (
+        <svg
+          width={1280}
+          height={720}
+          viewBox="0 0 1280 720"
+          style={{ position: "absolute", inset: 0, overflow: "visible" }}
+        >
+          <g opacity={badgeStarOp}>
+            <PopStar4
+              cx={MAIN_BADGE_SCREEN_X + 22}
+              cy={MAIN_BADGE_SCREEN_Y - 16}
+              r={10 + 14 * badgeStarOp}
+              fill={POP_PALETTE.yellow}
+            />
+          </g>
+        </svg>
+      )}
     </div>
   );
 };
@@ -1736,11 +2186,8 @@ export const FinalChorusPerformance: React.FC<{
           lookX = isLeftPair ? 0.37 : -0.37;
           lookY = -0.08;
         } else if (sec >= L054_END_SEC && sec < L062_START_SEC) {
-          // L061：招呼到身边后律动降下来，四只小 Clawd 稳踩地面，温柔地再次抬头扫视上方三张简历卡
-          const scanT = clamp01(
-            (sec - L061_START_SEC) / (L062_START_SEC - L061_START_SEC),
-          );
-          const scanX = -0.38 + scanT * 0.76;
+          // L061：招呼到身边后律动降下来，四只小 Clawd 稳踩地面，跟随主角视线依次看向三张简历卡，收拢时看向中央
+          const scanX = resolveResumeScanLookX(sec) * 0.9;
           eyes = "normal";
           miniY = 0;
           bodyOffY = baseIdle.bodyOffsetY * 0.25;
@@ -1752,7 +2199,7 @@ export const FinalChorusPerformance: React.FC<{
           lookY = -0.62;
         } else if (sec >= L062_START_SEC && sec < L063_START_SEC) {
           // L062：四只小 Clawd 不用圆弧笑，各自保持鲜明神态与主角区分：
-          // mini-1: ^ ^ 开心笑 | mini-2: 安详闭眼 | mini-3: 正常眼睛真诚注视 | mini-4: 仰头继续欣赏右侧简历卡
+          // mini-1: ^ ^ 开心笑 | mini-2: 安详闭眼 | mini-3: 正常眼睛真诚注视 | mini-4: 仰头继续欣赏中央的简历
           const settleFront = smoothStep(
             sec,
             L062_START_SEC,
@@ -1782,12 +2229,12 @@ export const FinalChorusPerformance: React.FC<{
             lookX = (1 - settleFront) * -0.25;
             lookY = (1 - settleFront) * -0.55;
           } else {
-            // mini-4：一直仰头专心看着上方的第三张卡片（03 MATH & GOAL）
+            // mini-4：一直仰头专心看着上方中央刚钉好的简历
             eyes = "normal";
             tilt = -1.8 + Math.sin(sec * Math.PI * 0.9 + idx * 0.4) * 1.0;
             rightArmY = baseIdle.rightArmOffsetY * 0.25;
             leftArmY = baseIdle.leftArmOffsetY * 0.25;
-            lookX = 0.08;
+            lookX = -0.34;
             lookY = -0.66;
           }
         } else if (sec >= L063_START_SEC && sec < FINALE_CELEBRATE_SEC) {

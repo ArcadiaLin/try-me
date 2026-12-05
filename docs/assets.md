@@ -6,6 +6,7 @@
 | ---- | ------------------------------------ | ---------------------------------- | ---------------------------------------- | ------------- | ------- | ---------------------------- |
 | A001 | Kero Kero Bonito — Try Me，FLAC 音源 | `public/private/audio/try-me.flac` | 用户提供，用户说明已购买正版；凭证不入库 | 否            | MV 音轨 | 本地私有归档，未转码，待接入 |
 | A002 | Feather 眼睛与锁图标（关闭态加斜杠） | `apps/annotator/web/src/components/StateIcon.tsx` | [Feather Icons](https://github.com/feathericons/feather)，MIT，版权与完整许可保留在组件中 | 是 | 标注页显隐与锁定按钮 | 代码内联，无外部图标请求 |
+| A003 | Levent 极简头像，用户生成的参考原图 | `local/references/levent-avatar-user-20261205.png`；当前运行时 `public/private/images/levent-avatar.png` | 用户上传；模型与公开许可未确认 | 否 | L037 及后续协作消息卡头像 | 参考原图私有保存；D045 重读确认当前第二副歌已通过 `staticFile()` 接入运行时私有头像，本轮不修改图片 |
 
 | 位置                    | 用途                         | Git                  |
 | ----------------------- | ---------------------------- | -------------------- |

@@ -148,13 +148,6 @@ export function resolveChorus2RiemannActor(
 ): ClawdActorState {
   const idle = resolveClawdPose({ action: "idle", rhythm, timeSec: sec });
 
-  // 商务领带在 L035 第二声叉腰亮相时干脆收起
-  const tieOpacity = 1 - smoothStep(sec, L035_HIT2_SEC - 0.12, L035_HIT2_SEC + 0.12);
-  const chestTie =
-    tieOpacity > 0.01
-      ? { opacity: tieOpacity, scale: 0.72 + 0.28 * tieOpacity }
-      : undefined;
-
   // ── L035 第一声（125.841s → 127.20s）：高弹跳 + 开心笑眼 ──────────────────
   if (sec < L035_HIT2_SEC - 0.05) {
     const prep =
@@ -181,7 +174,6 @@ export function resolveChorus2RiemannActor(
       action: "bounce",
       eyes: "happy",
       pose,
-      chestTie,
       lookOffset: { x: 0, y: -0.25 * air },
     };
   }
@@ -211,7 +203,6 @@ export function resolveChorus2RiemannActor(
       action: "idle",
       eyes,
       pose,
-      chestTie,
       lookOffset: {
         x: 0,
         y: interpolate(watchTyping, [0, 1], [-0.15, -0.56], CLAMP),
@@ -878,7 +869,8 @@ const BillboardHoldersLayer: React.FC<{
 export const Chorus2RiemannPerformance: React.FC<{
   sec: number;
   rhythm?: ClawdRhythmMotion;
-}> = ({ sec, rhythm }) => {
+  showZh?: boolean;
+}> = ({ sec, rhythm, showZh = false }) => {
   if (sec < L035_START_SEC - 0.05 || sec >= L039_SIGH_END) {
     return null;
   }
@@ -1066,7 +1058,7 @@ export const Chorus2RiemannPerformance: React.FC<{
                         fontWeight: 700,
                       }}
                     >
-                      Levent · 演绎
+                      Levent
                     </span>
                   </div>
                 )}
@@ -1103,6 +1095,19 @@ export const Chorus2RiemannPerformance: React.FC<{
                         <span style={{ color: POP_PALETTE.yellow }}>
                           {cursorOn ? "█" : " "}
                         </span>
+                      )}
+                      {showZh && typedShown.length > 5 && (
+                        <div
+                          style={{
+                            marginTop: 4,
+                            fontSize: 12.5,
+                            fontWeight: 600,
+                            color: "rgba(255, 240, 208, 0.76)",
+                            letterSpacing: 0.3,
+                          }}
+                        >
+                          {"// 证明一下黎曼猜想吧！"}
+                        </div>
                       )}
                     </>
                   )}

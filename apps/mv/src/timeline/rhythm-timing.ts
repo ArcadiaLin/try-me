@@ -182,11 +182,8 @@ export interface IntroKeyboardNote {
 }
 
 function buildIntroKeyboardNotes(): IntroKeyboardNote[] {
-  // SYNTH_000 (0.254s–0.534s): 开场前导最低音 A3 (zone 0)
-  const notes: IntroKeyboardNote[] = [
-    { zone: 0, startSec: 0.254, endSec: 0.485, velocity: 0.8, releaseSec: 0.075 },
-  ];
-  // SYNTH_001–SYNTH_004 (0.534s–18.477s): 4 轮双小节循环
+  const notes: IntroKeyboardNote[] = [];
+  // SYNTH_001–SYNTH_004 (0.534s–18.477s): 4 轮双小节循环（共 4 × 19 = 76 个音符）
   for (let c = 0; c < INTRO_ORANGE_CYCLES.length; c++) {
     const [cStart, cEnd] = INTRO_ORANGE_CYCLES[c];
     const slotDur = (cEnd - cStart) / 32;

@@ -103,3 +103,88 @@ export const S015_EXIT_START = 170.18;
 export const S015_END = RIEMANN_END_SEC;
 
 export const LEVENT_AVATAR_PATH = "private/images/levent-avatar.png";
+
+// ── D049 台阶主线：所有阶段成果叠成同一座台阶，主角逐级登高并停留到 L050 ──
+
+/** 舞台台面上沿（主角脚底）在 1280×720 画面中的 y 坐标 */
+export const STAIR_GROUND_Y = 532;
+
+export type StairBlockKind = "case" | "draft" | "theta" | "qed";
+
+export interface StairBlockSpec {
+  readonly id: string;
+  /** 该级台阶垫到主角脚下的接触时刻 */
+  readonly t: number;
+  readonly h: number;
+  readonly w: number;
+  /** 滑入方向：-1 左、+1 右、0 原地（底座由提箱压成 / ∎ 从上方落下） */
+  readonly from: -1 | 0 | 1;
+  readonly kind: StairBlockKind;
+  readonly label?: string;
+  readonly pTag?: string;
+}
+
+export const STAIR_BLOCKS: readonly StairBlockSpec[] = [
+  // L040 句尾提箱合盖压扁 → L041 起点主角站上第 0 级
+  { id: "base", t: S006_START, h: 22, w: 356, from: 0, kind: "case" },
+  // L041 #2 草稿页折成纸砖从左塞入 / L042 #3 从右塞入
+  { id: "draft1", t: S006_LEFT_HANDOFF, h: 20, w: 334, from: -1, kind: "draft" },
+  { id: "draft2", t: S007_RIGHT_HANDOFF, h: 20, w: 312, from: 1, kind: "draft" },
+  // L045–L046 Θ 模块在休息平台上方继续累积
+  { id: "theta1", t: S010_SWAP_THIN, h: 20, w: 292, from: -1, kind: "theta", label: "Θ₁", pTag: "p¹" },
+  { id: "theta2", t: S010_STEP2_LOCK, h: 20, w: 272, from: 1, kind: "theta", label: "Θ₂", pTag: "p²" },
+  { id: "theta3", t: S011_STEP_1, h: 20, w: 254, from: -1, kind: "theta", label: "Θ₃", pTag: "p³" },
+  { id: "theta4", t: S011_STEP_2, h: 18, w: 238, from: 1, kind: "theta", label: "Θ₄", pTag: "p⁴" },
+  { id: "theta5", t: S011_STEP_3_PLACE, h: 18, w: 222, from: -1, kind: "theta", label: "Θ₅", pTag: "pᵐ" },
+  // L050 superstar 拍点：深墨 ∎ 从上方落进主角脚下，成为最后一级
+  { id: "qed", t: S015_QED_STAMP, h: 34, w: 206, from: 0, kind: "qed" },
+];
+
+/** L043「踊り場に着いたら」：第 2 级草稿砖向两侧展开成休息平台（宽度避开 ±246 处狂写的两位助手） */
+export const STAIR_LANDING_SEC = S008_START;
+export const STAIR_LANDING_W = 380;
+/** 休息平台顶面相对地面的高度（底座 + 两级草稿砖） */
+export const STAIR_LANDING_ELEV = 22 + 20 + 20;
+/** ∎ 落块：提前起跳，接触帧对齐 superstar 拍点 */
+export const QED_BLOCK_FALL = 0.16;
+export const QED_HOP_LEAD = 0.22;
+export const QED_HOP_DUR = 0.52;
+export const QED_HOP_HEIGHT = 46;
+/** L050 句尾：台阶收场，主角落回地面衔接 L051 终局副歌 */
+export const STAIR_COLLAPSE_START = S015_EXIT_START;
+export const STAIR_COLLAPSE_END = S015_EXIT_START + 0.24;
+
+/** L047 后半「景色」：Re(s)=½ 临界线与前 10 个非平凡零点虚部（真实数值，仅作隐喻示意） */
+export const VISTA_LINE_START = S012_RETRACT_SCROLLS;
+export const VISTA_STAR_START = S012_CATCH_REM;
+export const VISTA_STAR_GAP = 0.06;
+export const ZETA_ZERO_IMAG = [
+  14.134725, 21.02204, 25.010858, 30.424876, 32.935062, 37.586178, 40.918719,
+  43.327073, 48.005151, 49.773832,
+] as const;
+
+/** 单级台阶的进场进度（0 → 1，带轻过冲由渲染层处理） */
+export function stairBlockProgress(block: StairBlockSpec, sec: number): number {
+  if (block.kind === "qed") {
+    const u = (sec - (block.t - QED_BLOCK_FALL)) / QED_BLOCK_FALL;
+    return Math.max(0, Math.min(1, u));
+  }
+  const u = (sec - (block.t - 0.04)) / 0.22;
+  return Math.max(0, Math.min(1, u));
+}
+
+/** 台阶收场进度（0 → 1） */
+export function stairCollapseProgress(sec: number): number {
+  const u = (sec - STAIR_COLLAPSE_START) / (STAIR_COLLAPSE_END - STAIR_COLLAPSE_START);
+  return Math.max(0, Math.min(1, u));
+}
+
+/** 截至 sec 已垫入主角脚下的总高度（不含跳跃与收场） */
+export function stairStackHeightAt(sec: number, untilIndex = STAIR_BLOCKS.length): number {
+  let h = 0;
+  for (let i = 0; i < untilIndex; i++) {
+    const b = STAIR_BLOCKS[i];
+    if (sec >= b.t) h += b.h;
+  }
+  return h;
+}

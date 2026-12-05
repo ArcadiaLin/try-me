@@ -107,7 +107,6 @@ export function resolveVerse2MottoActor(
       action: "walk",
       eyes: "normal",
       pose,
-      chestTie: { opacity: 1, scale: 1 },
       lookOffset: {
         x: 0.38 * walkEnv,
         y: -0.3 * walkEnv - 0.12 * smoothStep(sec, 113.5, L030_ARROW_TIP_SEC),
@@ -162,7 +161,6 @@ export function resolveVerse2MottoActor(
     action: "idle",
     eyes,
     pose,
-    chestTie: { opacity: 1, scale: 1 },
     lookOffset: { x: lookX, y: lookY },
   };
 }

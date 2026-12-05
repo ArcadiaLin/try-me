@@ -130,16 +130,12 @@ test("linked poses match their candidate source, stay bounded, and do not invent
 });
 
 test("stage-front auto-playing keyboard deploys before first note, overlaps fast key handoffs, and retracts on teal transition", () => {
-  // Ready in place before first pickup note at 0.254s
-  const ready = sampleStageKeyboard(0.245);
+  // Ready in place before Cycle 1 downbeat at 0.534s (no 0.254s pickup note)
+  const ready = sampleStageKeyboard(0.32);
   assert(ready.visible && ready.traySlide > 0.99 && ready.trayUnfold > 0.99);
   assert.equal(ready.zones[0].press, 0);
-
-  // Pickup note (0.254s-0.485s) actuates zone 0 (low drop A3)
-  const pickupMid = sampleStageKeyboard(0.32);
-  assert(pickupMid.zones[0].press > 0.75);
-  assert.equal(pickupMid.zones[1].press, 0);
-  assert.equal(pickupMid.zones[2].press, 0);
+  assert.equal(ready.zones[1].press, 0);
+  assert.equal(ready.zones[2].press, 0);
 
   // Cycle 1 downbeat (0.534s) actuates zone 1 (base low Bb3)
   const beat1 = sampleStageKeyboard(0.6);

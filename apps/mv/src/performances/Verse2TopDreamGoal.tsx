@@ -114,7 +114,6 @@ export function resolveVerse2TopDreamGoalActor(
       action: "idle",
       eyes,
       pose,
-      chestTie: { opacity: 1, scale: 1 },
       lookOffset: { x: 0.32 * lookUp, y: -0.52 * lookUp },
     };
   }
@@ -143,7 +142,6 @@ export function resolveVerse2TopDreamGoalActor(
       action: "idle",
       eyes: "normal",
       pose,
-      chestTie: { opacity: 1, scale: 1 },
       lookOffset: { x: 0.36 * calm, y: -0.58 * calm },
     };
   }
@@ -185,7 +183,6 @@ export function resolveVerse2TopDreamGoalActor(
       action: "walk",
       eyes: sec >= L034_GOAL_START_SEC + 0.28 ? "happy" : "normal",
       pose,
-      chestTie: { opacity: 1, scale: 1 },
       lookOffset: { x: 0.28 * runIn, y: -0.22 * runIn },
     };
   }
@@ -228,7 +225,6 @@ export function resolveVerse2TopDreamGoalActor(
     action: "idle",
     eyes,
     pose,
-    chestTie: { opacity: 1, scale: 1 },
     lookOffset: { x: 0, y: -0.45 * shockHold },
   };
 }

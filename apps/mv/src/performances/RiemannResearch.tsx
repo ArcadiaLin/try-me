@@ -8,11 +8,14 @@ import {
 import {
   V01SuitcaseBoard,
   V02DoublePointBoard,
-  V03V04StairsAndRuler,
   V05LeventCornerTerminal,
 } from "./riemann/props-act12";
 import { V06DoubleScrolls, V07EndpointAndLean } from "./riemann/props-act3";
 import { L043L044DreamingStage } from "./riemann/props-dreaming";
+import {
+  RiemannCriticalLineVista,
+  RiemannStaircase,
+} from "./riemann/props-staircase";
 import { RIEMANN_END_SEC, RIEMANN_START_SEC } from "./riemann/timeline";
 
 export {
@@ -30,15 +33,19 @@ export {
 export const RiemannResearchPerformance: React.FC<{
   sec: number;
   rhythm?: ClawdRhythmMotion;
-}> = ({ sec, rhythm }) => {
+  showZh?: boolean;
+}> = ({ sec, rhythm, showZh = false }) => {
   if (sec < RIEMANN_START_SEC || sec >= 170.701) {
     return null;
   }
 
   return (
     <>
-      {/* 实体阶梯 V03 + 冷灰量尺横挡板 V04 + 小凳/超大模块 (zIndex: 3) */}
-      <V03V04StairsAndRuler sec={sec} />
+      {/* D049 L047 景色：Re(s)=½ 临界线与零点星星 (zIndex: 2) */}
+      <RiemannCriticalLineVista sec={sec} />
+
+      {/* D049 台阶主线：底座 → 草稿砖 → 休息平台 + 路牌 → Θ 模块 → ∎ (zIndex: 3) */}
+      <RiemannStaircase sec={sec} />
 
       {/* 中间两位研究助手 #2/#3 (zIndex: 4) */}
       <RiemannAssistantsLayer sec={sec} rhythm={rhythm} />
@@ -55,7 +62,7 @@ export const RiemannResearchPerformance: React.FC<{
       <V07EndpointAndLean sec={sec} />
 
       {/* 左上角悬置 Levent 终端 V05 (zIndex: 8) */}
-      <V05LeventCornerTerminal sec={sec} />
+      <V05LeventCornerTerminal sec={sec} showZh={showZh} />
     </>
   );
 };

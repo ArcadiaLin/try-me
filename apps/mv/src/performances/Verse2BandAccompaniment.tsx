@@ -213,7 +213,6 @@ export function resolveVerse2BandActor(
     action: "idle",
     eyes: "normal",
     pose,
-    chestTie: { opacity: 1, scale: 1 },
     lookOffset: { x: 0, y: 0 },
   };
 }

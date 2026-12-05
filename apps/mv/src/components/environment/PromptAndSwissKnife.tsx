@@ -521,6 +521,22 @@ const PelicanBicycleMiniSvg: React.FC<{ accent: string }> = ({ accent }) => (
       strokeLinecap="round"
       strokeLinejoin="round"
     />
+    {/* 鹈鹕外轮廓描边层（身体 + 脖子 + 头部），避免白色在暖奶油底上发糊 */}
+    <path
+      d="M 30 13 Q 34 5 32 3"
+      fill="none"
+      stroke={POP_PALETTE.ink}
+      strokeWidth={6.4}
+      strokeLinecap="round"
+    />
+    <circle
+      cx={33}
+      cy={4}
+      r={3.2}
+      fill={POP_PALETTE.ink}
+      stroke={POP_PALETTE.ink}
+      strokeWidth={2.8}
+    />
     <ellipse
       cx={25}
       cy={15}
@@ -529,24 +545,25 @@ const PelicanBicycleMiniSvg: React.FC<{ accent: string }> = ({ accent }) => (
       transform="rotate(-12 25 15)"
       fill="#F8FAFC"
       stroke={POP_PALETTE.ink}
-      strokeWidth={1.8}
+      strokeWidth={1.9}
     />
+    {/* 鹈鹕白色内填层（脖子 + 头部） */}
     <path
       d="M 30 13 Q 34 5 32 3"
       fill="none"
       stroke="#F8FAFC"
-      strokeWidth={3.6}
+      strokeWidth={3.4}
       strokeLinecap="round"
     />
-    <circle cx={33} cy={4} r={3.2} fill="#F8FAFC" />
+    <circle cx={33} cy={4} r={3.1} fill="#F8FAFC" />
     <path
       d="M 35 2.5 L 51 4.5 Q 46 13.5 35 7.5 Z"
       fill={accent}
       stroke={POP_PALETTE.ink}
-      strokeWidth={1.4}
+      strokeWidth={1.6}
       strokeLinejoin="round"
     />
-    <circle cx={33.5} cy={3.6} r={1.1} fill={POP_PALETTE.ink} />
+    <circle cx={33.5} cy={3.6} r={1.15} fill={POP_PALETTE.ink} />
     <path
       d="M 25 20 L 28 33 M 22 20 L 31 28"
       stroke={accent}
@@ -1230,19 +1247,13 @@ export const PromptAndSwissKnife: React.FC<PromptAndSwissKnifeProps> = ({
       >
         {/* 1A. L002 4 个卡拍 Prompt 气泡 */}
         {showL002 &&
-          L002_PROMPT_BUBBLES.map((b, idx) => {
+          L002_PROMPT_BUBBLES.map((b) => {
             if (sec < b.spawnSec - 0.02) return null;
             const popT = clamp01((sec - b.spawnSec) / 0.16);
             const popScale =
               popT < 0.72
                 ? (popT / 0.72) * 1.08
                 : 1.08 - 0.08 * ((popT - 0.72) / 0.28);
-
-            const nextSpawn =
-              idx < L002_PROMPT_BUBBLES.length - 1
-                ? L002_PROMPT_BUBBLES[idx + 1].spawnSec
-                : 25.32;
-            const isFocused = sec >= b.spawnSec && sec < nextSpawn + 0.12;
 
             const floatY = interpolate(
               sec - b.spawnSec,
@@ -1262,13 +1273,13 @@ export const PromptAndSwissKnife: React.FC<PromptAndSwissKnifeProps> = ({
                   left: `calc(50% + ${clawdX + b.x}px)`,
                   top: b.y + floatY,
                   width: b.width,
-                  transform: `translate(-50%, -50%) rotate(${(isLeft ? -1 : 1) * (isFocused ? 5 : 2)}deg) scale(${scale * (isFocused ? 1.04 : 0.94)}, ${scale})`,
+                  transform: `translate(-50%, -50%) rotate(${(isLeft ? -1 : 1) * 3.5}deg) scale(${scale})`,
                   opacity,
                   backgroundColor: POP_PALETTE.cream,
                   border: `4px solid ${POP_PALETTE.ink}`,
                   borderRadius: "22px 30px 20px 28px",
                   padding: b.hasPelicanBike ? "10px 14px" : "10px 16px",
-                  boxShadow: `6px 7px 0 ${isFocused ? b.accent : POP_PALETTE.ink}`,
+                  boxShadow: `6px 7px 0 ${b.accent}`,
                   display: "flex",
                   alignItems: "center",
                   gap: 10,

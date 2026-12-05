@@ -80,22 +80,24 @@ export function resolveVerse2StarryPlacement(sec: number): ClawdStagePlacement {
   };
 }
 
-/** 计算 L024–L027 绑定在 Clawd 前胸锚点的棕+灰商务领带状态（90.62s 系上后持续保留至 L027 结束不移除） */
+/** 计算 L024–L027 绑定在 Clawd 前胸锚点的棕+灰商务领带状态（90.62s 系上，107.0s / 视频 1:51 处干脆收起消失） */
 function resolveChestTieState(sec: number): ClawdActorState["chestTie"] {
-  if (sec < 90.62) {
+  if (sec < 90.62 || sec >= 107.06) {
     return undefined;
   }
   const enterT = smoothStep(sec, 90.64, 91.04);
-  if (enterT <= 0.01) return undefined;
+  const exitT = 1 - smoothStep(sec, 106.82, 107.06);
+  const opacity = clamp01(enterT * 1.6) * exitT;
+  if (opacity <= 0.01) return undefined;
 
   const knotBounce = 1 + 0.08 * pulseSin(sec, 91.02, 0.22);
   return {
-    opacity: clamp01(enterT * 1.6),
+    opacity,
     // 跟随左手从身体左侧前绕到胸前正中锚点 (8, 5.28)
     flyX: -(1 - enterT) * 5.2,
     flyY: -(1 - enterT) * 0.45,
     flyRot: -(1 - enterT) * 24,
-    scale: knotBounce,
+    scale: knotBounce * (0.72 + 0.28 * exitT),
   };
 }
 

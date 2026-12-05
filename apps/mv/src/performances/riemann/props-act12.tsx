@@ -28,27 +28,17 @@ import {
   S006_LEFT_TEAR,
   S006_LEFT_WALK_START,
   S006_START,
-  S007_BAR_START,
   S007_END,
   S007_RIGHT_HANDOFF,
   S007_RIGHT_TEAR,
   S007_RIGHT_WALK_START,
-  S007_START,
   S009_LEVENT_PING,
   S010_END,
   S010_HINT_OPEN,
-  S010_START,
-  S010_STEP2_LOCK,
-  S010_SWAP_THIN,
-  S010_WRITE_SQRT,
-  S011_STEP_1,
-  S011_STEP_2,
-  S011_STEP_3_PLACE,
-  S012_START,
-  S013_START,
   S015_CHK_KERNELS,
   S015_EXIT_START,
   S015_QED_STAMP,
+  STAIR_GROUND_Y,
 } from "./timeline";
 
 const COMIC_FONT =
@@ -107,7 +97,10 @@ const LeventAvatarCircle: React.FC<{ size: number; useImage: boolean }> = ({
  * - L045：下方平滑展开一条拟写研究提示（gain vs. size cost · try balancing length），不发答案
  * - L050 验证通过：边框变青柠绿、Levent 头像小幅回应 `✓ nice!` 并在收尾丝滑退出
  */
-export const V05LeventCornerTerminal: React.FC<{ sec: number }> = ({ sec }) => {
+export const V05LeventCornerTerminal: React.FC<{
+  sec: number;
+  showZh?: boolean;
+}> = ({ sec, showZh = false }) => {
   const useImg = hasPrivateLeventAvatar();
 
   const exitOut = smoothStep(sec, S015_EXIT_START, S015_EXIT_START + 0.42);
@@ -141,16 +134,100 @@ export const V05LeventCornerTerminal: React.FC<{ sec: number }> = ({ sec }) => {
       ? POP_PALETTE.yellow
       : POP_PALETTE.shoutRed;
 
+  // D049：中段终端收成左上角小头像胶囊，只在 L044 句尾提示–L045 展开；Q.E.D. 后由头像冒出漫画气泡回应
+  const collapseA =
+    smoothStep(sec, S006_START + 0.2, S006_START + 0.5) *
+    (1 - smoothStep(sec, S009_LEVENT_PING - 0.3, S009_LEVENT_PING - 0.02));
+  const collapseB = smoothStep(sec, S010_END + 0.4, S010_END + 0.7);
+  const collapsed = Math.max(collapseA, collapseB);
+  const replyAt = S015_QED_STAMP + 0.45;
+  const replyPop =
+    sec >= replyAt ? snapPop(linearProg(sec, replyAt, replyAt + 0.22), 0.18) : 0;
+
   return (
+    <>
+    {collapsed > 0.01 && (
+      <div
+        style={{
+          position: "absolute",
+          left: 28,
+          top: 18 - exitOut * 30,
+          display: "flex",
+          alignItems: "center",
+          gap: 8,
+          opacity: collapsed * (1 - exitOut),
+          transform: `scale(${0.9 + 0.1 * collapsed})`,
+          transformOrigin: "left top",
+          zIndex: 8,
+          pointerEvents: "none",
+          fontFamily: TERMINAL_MONO_FONT,
+        }}
+      >
+        <LeventAvatarCircle size={38} useImage={useImg} />
+        <div
+          style={{
+            padding: "4px 9px",
+            borderRadius: 7,
+            backgroundColor: "#141122",
+            border: `1.6px solid ${isSolved ? POP_PALETTE.lime : POP_PALETTE.shoutRed}`,
+            fontSize: 11.5,
+            fontWeight: 800,
+            color: isSolved ? POP_PALETTE.lime : POP_PALETTE.cream,
+            whiteSpace: "nowrap",
+          }}
+        >
+          {isSolved ? "✓ /goal RH" : "/goal RH"}
+        </div>
+        {/* Q.E.D. 后一拍：Levent 的漫画回应气泡（带 > 提示符）+ 大拇指贴纸 */}
+        {replyPop > 0.02 && (
+          <div
+            style={{
+              position: "absolute",
+              left: 6,
+              top: 52,
+              transform: `scale(${replyPop})`,
+              transformOrigin: "16px 0px",
+            }}
+          >
+            <svg width={250} height={70} viewBox="0 0 250 70" style={{ overflow: "visible" }}>
+              <path
+                d="M 22 10 L 14 -6 L 36 10 Z"
+                fill={POP_PALETTE.ink}
+                transform="translate(5, 5)"
+              />
+              <rect x={5} y={15} width={226} height={48} rx={14} fill={POP_PALETTE.ink} />
+              <path d="M 22 12 L 14 -6 L 38 12 Z" fill={POP_PALETTE.cream} stroke={POP_PALETTE.ink} strokeWidth={3.4} strokeLinejoin="round" />
+              <rect x={0} y={10} width={226} height={48} rx={14} fill={POP_PALETTE.cream} stroke={POP_PALETTE.ink} strokeWidth={3.6} />
+              <rect x={14} y={11.8} width={30} height={4} fill={POP_PALETTE.cream} />
+              <text x={16} y={40} fontFamily={TERMINAL_MONO_FONT} fontSize={15} fontWeight={900}>
+                <tspan fill={CLAWD_TERRACOTTA}>&gt; </tspan>
+                <tspan fill={POP_PALETTE.ink}>verified. nice!</tspan>
+              </text>
+              <g transform={`translate(214, 14) rotate(${10 - replyPop * 4}) scale(${replyPop})`}>
+                <circle cx={1.5} cy={1.5} r={15} fill={POP_PALETTE.ink} />
+                <circle cx={0} cy={0} r={15} fill={POP_PALETTE.yellow} stroke={POP_PALETTE.ink} strokeWidth={2.8} />
+                <path
+                  d="M -7 -1 L -4 -1 L -4 6 L -7 6 Z M -3.5 -1 L -0.5 -6.8 C 0.2 -8.2 2.2 -7.8 2 -5.8 L 1.4 -2.5 L 5.8 -2.5 C 7.1 -2.5 7.8 -1.4 7.4 -0.1 L 6.2 4.6 C 5.9 5.5 5.1 6 4.1 6 L -3.5 6 Z"
+                  fill={POP_PALETTE.cream}
+                  stroke={POP_PALETTE.ink}
+                  strokeWidth={2}
+                  strokeLinejoin="round"
+                />
+              </g>
+            </svg>
+          </div>
+        )}
+      </div>
+    )}
     <div
       style={{
         position: "absolute",
         left: 212,
         top: 22 - exitOut * 36,
         width: 572,
-        transform: `translateX(-50%) scale(${0.64 * (1 - exitOut * 0.12)})`,
+        transform: `translateX(-50%) scale(${0.64 * (1 - exitOut * 0.12) * (1 - 0.08 * collapsed)})`,
         transformOrigin: "center top",
-        opacity: 1 - exitOut,
+        opacity: (1 - exitOut) * (1 - collapsed),
         zIndex: 8,
         pointerEvents: "none",
       }}
@@ -272,7 +349,7 @@ export const V05LeventCornerTerminal: React.FC<{ sec: number }> = ({ sec }) => {
                 fontWeight: 700,
               }}
             >
-              Levent · 演绎
+              Levent
             </span>
           </div>
           <div
@@ -289,6 +366,19 @@ export const V05LeventCornerTerminal: React.FC<{ sec: number }> = ({ sec }) => {
               {" "}
               Prove the Riemann Hypothesis (RH)
             </span>
+            {showZh && (
+              <div
+                style={{
+                  marginTop: 3,
+                  fontSize: 12.5,
+                  fontWeight: 600,
+                  color: "rgba(255, 240, 208, 0.76)",
+                  letterSpacing: 0.3,
+                }}
+              >
+                {"// 证明一下黎曼猜想吧！"}
+              </div>
+            )}
           </div>
         </div>
 
@@ -365,6 +455,7 @@ export const V05LeventCornerTerminal: React.FC<{ sec: number }> = ({ sec }) => {
         )}
       </div>
     </div>
+    </>
   );
 };
 
@@ -380,6 +471,8 @@ export const V01SuitcaseBoard: React.FC<{ sec: number }> = ({ sec }) => {
   // 左侧 #2 把提箱从左侧搬到主角胸前（x: -220 → 0），到位轻微下沉落稳
   const carryT = smoothStep(sec, S004_CASE_IN, S004_CASE_SETTLE);
   const exitT = smoothStep(sec, S006_START - 0.06, S006_START + 0.22);
+  // D049：L040 句尾提箱合盖压扁，L041 起点交接为台阶第 0 级底座（由 RiemannStaircase 接管绘制）
+  const caseSquash = smoothStep(sec, S006_START - 0.2, S006_START - 0.02);
   const slideX = interpolate(carryT, [0, 1], [-220, 0], CLAMP);
   const carryLiftY = -Math.sin(carryT * Math.PI) * 14;
   const carryTilt = interpolate(carryT, [0, 0.5, 1], [-7, -3, 0], CLAMP);
@@ -427,8 +520,9 @@ export const V01SuitcaseBoard: React.FC<{ sec: number }> = ({ sec }) => {
           position: "absolute",
           left: 640 + slideX + jamShake,
           top: 460 + carryLiftY,
-          transform: `translate(-50%, 0) rotate(${carryTilt}deg) scale(${1 - exitT * 0.08})`,
-          opacity: clamp01(carryT * 2.2) * (1 - exitT),
+          transform: `translate(-50%, 0) rotate(${carryTilt * (1 - caseSquash)}deg) scale(${1 + 0.48 * caseSquash}, ${1 - 0.74 * caseSquash})`,
+          transformOrigin: "50% 88%",
+          opacity: sec >= S006_START ? 0 : clamp01(carryT * 2.2),
           zIndex: 6,
           pointerEvents: "none",
         }}
@@ -796,10 +890,10 @@ export const V01SuitcaseBoard: React.FC<{ sec: number }> = ({ sec }) => {
 };
 
 /**
- * L041–L042（143.987s → 148.440s，Step by step + 高く高く登る）：
- * 1. 预训练风格的深色无边框径向渐淡背景：按节奏逐条浮现黎曼猜想证明算式线索；
- * 2. L042（高く高く登る）在背景中央新增垂直零点缩减进度柱：按节奏分 6 层从左、右交替滑入咔哒堆高；
- * 3. 前景小草稿纸：#2/#3 原地写写画画 → 踱步递给主角左手/右手拿着看（绝不遮挡眼睛）。
+ * L041–L042（143.987s → 148.440s，Step by step + 高く高く登る），D049：
+ * - #2/#3 原地写写画画 → 撕下草稿页 → 踱步走到主角脚边，把草稿页压扁往台阶槽里一塞，
+ *   交接帧起由 RiemannStaircase 的草稿纸砖接管（主角轻跳登上新一级）。
+ * - 移除旧版背景公式墙与零点进度柱，这两句只留登高一个焦点。
  */
 export const V02DoublePointBoard: React.FC<{ sec: number }> = ({ sec }) => {
   if (sec < S006_START - 0.08 || sec > S007_END + 0.22) return null;
@@ -807,30 +901,6 @@ export const V02DoublePointBoard: React.FC<{ sec: number }> = ({ sec }) => {
   const enterT = smoothStep(sec, S006_START, S006_START + 0.28);
   const exitT = smoothStep(sec, S007_END - 0.22, S007_END + 0.14);
   const masterOpacity = enterT * (1 - exitT);
-
-  // 背景按节奏逐条增加的 RH 精简证明相关算式（类似 L009–L010 预训练参数场域）
-  const proofLines = [
-    { t: 144.12, side: "left", text: "01  ζ(s) = Σ n^(-s),  Re(s) > 1" },
-    { t: 144.56, side: "right", text: "02  ξ(s) = ξ(1 − s)  [func. eq.]" },
-    { t: 145.0, side: "left", text: "03  aux poly F(t) · mult. ≥ 2" },
-    { t: 145.44, side: "right", text: "04  Θ-lift chain · length m ≍ √x" },
-    { t: 145.88, side: "left", text: "05  prime-sum  R_d(y) ≤ y^(−½+ε)" },
-    { t: 146.32, side: "right", text: "06  upper & lower share main term h" },
-    { t: 146.78, side: "left", text: "07  cancel h → bound remainder R_d" },
-    { t: 147.24, side: "right", text: "08  shrink zero-free strip → Re(ρ)=½" },
-  ] as const;
-
-  // L042 垂直进度条（零点排除区向 Re(s)=1/2 推进）：6 层按节奏从左、右交替插入
-  const barLayers = [
-    { idx: 0, start: S007_BAR_START + 0.0, from: -1, sigma: "0.92", color: POP_PALETTE.mint },
-    { idx: 1, start: S007_BAR_START + 0.32, from: 1, sigma: "0.80", color: POP_PALETTE.mintLight },
-    { idx: 2, start: S007_BAR_START + 0.64, from: -1, sigma: "0.70", color: POP_PALETTE.yellow },
-    { idx: 3, start: S007_BAR_START + 0.96, from: 1, sigma: "0.62", color: POP_PALETTE.mint },
-    { idx: 4, start: S007_BAR_START + 1.28, from: -1, sigma: "0.55", color: POP_PALETTE.mintLight },
-    { idx: 5, start: S007_BAR_START + 1.6, from: 1, sigma: "→ ½", color: POP_PALETTE.lime },
-  ] as const;
-  const showBar = sec >= S007_START - 0.05;
-  const barFrameIn = smoothStep(sec, S007_START, S007_START + 0.24);
 
   // 左侧 #2 实时水平位置（同步 actors.tsx，站在 -194 给单页纸与主角留足舒服间距）
   const leftWalkIn =
@@ -854,19 +924,17 @@ export const V02DoublePointBoard: React.FC<{ sec: number }> = ({ sec }) => {
   const leftPenDx = leftWriting ? Math.sin(sec * 34) * 4.5 : 0;
   const leftPenDy = leftWriting ? Math.cos(sec * 22) * 2.5 : 0;
 
-  // 撕下来的左侧单页纸：从厚本弹起 → 随 #2 内侧右爪走到主角左手尖 (504, 444) → 贴合主角左手微动
-  const leftPageVisible = sec >= S006_LEFT_TEAR;
-  const leftMainLook =
-    sec >= S007_RIGHT_HANDOFF
-      ? Math.sin((sec - S007_RIGHT_HANDOFF) * 4.4) * 0.58
-      : -0.52;
+  // 撕下来的左侧单页纸：从厚本弹起 → 随 #2 走到台阶左端槽口并压扁 → 交接帧变成草稿纸砖
+  const leftSlotY = STAIR_GROUND_Y - 22 - 10;
+  const leftPageVisible =
+    sec >= S006_LEFT_TEAR && sec < S006_LEFT_HANDOFF - 0.04;
   const leftPageX = leftTearing
     ? interpolate(leftTearT, [0, 1], [leftPadX + 4, mini2CenterX + 42], CLAMP)
-    : interpolate(leftHandoffT, [0, 1], [mini2CenterX + 42, 504], CLAMP);
+    : interpolate(leftHandoffT, [0, 1], [mini2CenterX + 42, 470], CLAMP);
   const leftPageY = leftTearing
     ? leftPadY - 12 - Math.sin(leftTearT * Math.PI) * 32
-    : interpolate(leftHandoffT, [0, 1], [488, 444], CLAMP) -
-      (sec >= S006_LEFT_HANDOFF && leftMainLook < -0.15 ? 5 : 0);
+    : interpolate(leftHandoffT, [0, 1], [488, leftSlotY], CLAMP);
+  const leftPageFlat = leftTearing ? 0 : smoothStep(leftHandoffT, 0.55, 1);
 
   // 右侧 #3：原生外侧右爪直接握铅笔在厚本上沙沙写画（绝不另画第三只手！），内侧左爪往身体收近
   const rightWriting = sec >= S006_START + 0.12 && sec < S007_RIGHT_TEAR;
@@ -884,240 +952,21 @@ export const V02DoublePointBoard: React.FC<{ sec: number }> = ({ sec }) => {
   const rightPenDx = rightWriting ? Math.sin(sec * 36 + 1.1) * 4.5 : 0;
   const rightPenDy = rightWriting ? Math.cos(sec * 24 + 0.6) * 2.5 : 0;
 
-  // 撕下来的右侧单页纸：从厚本弹起 → 随 #3 内侧左爪走到主角右手尖 (776, 444)
-  const rightPageVisible = sec >= S007_RIGHT_TEAR;
+  // 撕下来的右侧单页纸：从厚本弹起 → 随 #3 走到台阶右端槽口并压扁 → 交接帧变成草稿纸砖
+  const rightSlotY = STAIR_GROUND_Y - 22 - 20 - 10;
+  const rightPageVisible =
+    sec >= S007_RIGHT_TEAR && sec < S007_RIGHT_HANDOFF - 0.04;
   const rightPageX = rightTearing
     ? interpolate(rightTearT, [0, 1], [rightPadX - 4, mini3CenterX - 42], CLAMP)
-    : interpolate(rightHandoffT, [0, 1], [mini3CenterX - 42, 776], CLAMP);
+    : interpolate(rightHandoffT, [0, 1], [mini3CenterX - 42, 810], CLAMP);
   const rightPageY = rightTearing
     ? rightPadY - 12 - Math.sin(rightTearT * Math.PI) * 32
-    : interpolate(rightHandoffT, [0, 1], [488, 444], CLAMP) -
-      (sec >= S007_RIGHT_HANDOFF && leftMainLook > 0.15 ? 5 : 0);
+    : interpolate(rightHandoffT, [0, 1], [488, rightSlotY], CLAMP);
+  const rightPageFlat = rightTearing ? 0 : smoothStep(rightHandoffT, 0.55, 1);
 
   return (
     <>
-      {/* ── 背景层：预训练风格无边框径向渐淡 RH 证明算式场域 + L042 左右交替插入垂直进度条 ── */}
-      <div
-        style={{
-          position: "absolute",
-          inset: 0,
-          zIndex: 2,
-          pointerEvents: "none",
-          opacity: masterOpacity,
-        }}
-      >
-        {/* 柔和深绿/薄荷径向底场（呼应 L009 预训练背景，无硬边框） */}
-        <div
-          style={{
-            position: "absolute",
-            left: 160,
-            top: 76,
-            width: 960,
-            height: 360,
-            background:
-              "radial-gradient(ellipse at 50% 48%, rgba(62, 214, 197, 0.14) 0%, rgba(20, 42, 48, 0.16) 52%, transparent 80%)",
-            WebkitMaskImage:
-              "radial-gradient(ellipse at 50% 48%, rgba(0,0,0,1) 25%, rgba(0,0,0,0.65) 62%, transparent 90%)",
-            maskImage:
-              "radial-gradient(ellipse at 50% 48%, rgba(0,0,0,1) 25%, rgba(0,0,0,0.65) 62%, transparent 90%)",
-          }}
-        >
-          {/* 按节奏一条一条增加的 RH 证明算式（分列左右两侧，给中间进度柱留出通透舞台） */}
-          <div
-            style={{
-              position: "absolute",
-              left: 36,
-              top: 46,
-              width: 340,
-              fontFamily: TERMINAL_MONO_FONT,
-              display: "flex",
-              flexDirection: "column",
-              gap: 18,
-            }}
-          >
-            {proofLines
-              .filter((l) => l.side === "left")
-              .map((line) => {
-                if (sec < line.t) return null;
-                const age = sec - line.t;
-                const pop = smoothStep(age, 0, 0.18);
-                const flash = Math.max(0, 1 - age / 0.42);
-                return (
-                  <div
-                    key={line.text}
-                    style={{
-                      fontSize: 13.5,
-                      fontWeight: 700,
-                      color:
-                        flash > 0.2
-                          ? POP_PALETTE.mintLight
-                          : "rgba(166, 232, 107, 0.56)",
-                      opacity: pop,
-                      transform: `translateX(${(1 - pop) * -18}px)`,
-                      whiteSpace: "nowrap",
-                    }}
-                  >
-                    {line.text}
-                  </div>
-                );
-              })}
-          </div>
-
-          <div
-            style={{
-              position: "absolute",
-              right: 36,
-              top: 62,
-              width: 340,
-              fontFamily: TERMINAL_MONO_FONT,
-              display: "flex",
-              flexDirection: "column",
-              gap: 18,
-              textAlign: "right",
-            }}
-          >
-            {proofLines
-              .filter((l) => l.side === "right")
-              .map((line) => {
-                if (sec < line.t) return null;
-                const age = sec - line.t;
-                const pop = smoothStep(age, 0, 0.18);
-                const flash = Math.max(0, 1 - age / 0.42);
-                return (
-                  <div
-                    key={line.text}
-                    style={{
-                      fontSize: 13.5,
-                      fontWeight: 700,
-                      color:
-                        flash > 0.2
-                          ? POP_PALETTE.mintLight
-                          : "rgba(62, 214, 197, 0.56)",
-                      opacity: pop,
-                      transform: `translateX(${(1 - pop) * 18}px)`,
-                      whiteSpace: "nowrap",
-                    }}
-                  >
-                    {line.text}
-                  </div>
-                );
-              })}
-          </div>
-        </div>
-
-        {/* L042（高く高く登る）：中央垂直零点缩减进度条（按节奏一层一层从左、右交替滑入堆高！） */}
-        {showBar && (
-          <div
-            style={{
-              position: "absolute",
-              left: 640,
-              top: 96,
-              transform: "translateX(-50%)",
-              opacity: barFrameIn,
-            }}
-          >
-            <svg
-              width={260}
-              height={244}
-              viewBox="-70 -26 260 244"
-              style={{ overflow: "visible" }}
-            >
-              {/* 顶部标签 */}
-              <text
-                x={60}
-                y={-8}
-                textAnchor="middle"
-                fontFamily={TERMINAL_MONO_FONT}
-                fontSize={11.5}
-                fontWeight={900}
-                fill={POP_PALETTE.mintLight}
-                letterSpacing="0.06em"
-              >
-                ZERO-FREE PROGRESS · Re(ρ) → ½
-              </text>
-
-              {/* 扁平极客垂直进度轨道框架 */}
-              <rect
-                x={8}
-                y={6}
-                width={104}
-                height={188}
-                rx={9}
-                fill="rgba(20, 17, 34, 0.84)"
-                stroke="rgba(62, 214, 197, 0.55)"
-                strokeWidth={2.4}
-              />
-
-              {/* 6 层条：按节奏从左 (-1)、右 (+1) 交替高速滑入咔哒锁紧！ */}
-              {barLayers.map((layer) => {
-                if (sec < layer.start) return null;
-                const t = smoothStep(sec, layer.start, layer.start + 0.16);
-                const bounce = snapPop(
-                  linearProg(sec, layer.start, layer.start + 0.18),
-                  0.12,
-                );
-                const slideX = interpolate(t, [0, 1], [layer.from * 116, 0], CLAMP);
-                const barY = 162 - layer.idx * 29;
-                return (
-                  <g
-                    key={layer.idx}
-                    transform={`translate(${slideX}, 0)`}
-                    opacity={clamp01(t * 1.8)}
-                  >
-                    <rect
-                      x={15}
-                      y={barY}
-                      width={90}
-                      height={23}
-                      rx={5}
-                      fill={layer.color}
-                      stroke={POP_PALETTE.ink}
-                      strokeWidth={2.6}
-                      transform={`scale(${0.92 + 0.08 * bounce}, 1)`}
-                      style={{ transformOrigin: "60px 0px" }}
-                    />
-                    <text
-                      x={60}
-                      y={barY + 15.5}
-                      textAnchor="middle"
-                      fontFamily={TERMINAL_MONO_FONT}
-                      fontSize={11.5}
-                      fontWeight={900}
-                      fill={POP_PALETTE.ink}
-                    >
-                      σ {layer.sigma}
-                    </text>
-                  </g>
-                );
-              })}
-
-              {/* 右侧临界线目标刻度 */}
-              <text
-                x={124}
-                y={30}
-                fontFamily={TERMINAL_MONO_FONT}
-                fontSize={11}
-                fontWeight={900}
-                fill={POP_PALETTE.lime}
-              >
-                Re(s)=½
-              </text>
-              <text
-                x={124}
-                y={184}
-                fontFamily={TERMINAL_MONO_FONT}
-                fontSize={10.5}
-                fontWeight={700}
-                fill="rgba(255,240,208,0.45)"
-              >
-                Re(s)=1
-              </text>
-            </svg>
-          </div>
-        )}
-      </div>
-
-      {/* ── 前景层：#2/#3 手里始终拿着的有厚度草稿本 + 铅笔写画 + 撕下递给主角左右手的单页纸 (zIndex: 6) ── */}
+      {/* ── 前景层：#2/#3 手里始终拿着的有厚度草稿本 + 铅笔写画 + 撕下后往主角脚下台阶槽里塞的单页纸 (zIndex: 6) ── */}
       <div
         style={{
           position: "absolute",
@@ -1342,7 +1191,7 @@ export const V02DoublePointBoard: React.FC<{ sec: number }> = ({ sec }) => {
               position: "absolute",
               left: leftPageX,
               top: leftPageY,
-              transform: `translate(-50%, -50%) rotate(${leftTearing ? -18 + leftTearT * 12 : -7}deg)`,
+              transform: `translate(-50%, -50%) rotate(${leftTearing ? -18 + leftTearT * 12 : -7 * (1 - leftPageFlat)}deg) scale(${1 + 0.6 * leftPageFlat}, ${1 - 0.65 * leftPageFlat})`,
             }}
           >
             <svg width={52} height={60} viewBox="0 0 52 60">
@@ -1408,7 +1257,7 @@ export const V02DoublePointBoard: React.FC<{ sec: number }> = ({ sec }) => {
               position: "absolute",
               left: rightPageX,
               top: rightPageY,
-              transform: `translate(-50%, -50%) rotate(${rightTearing ? 18 - rightTearT * 12 : 7}deg)`,
+              transform: `translate(-50%, -50%) rotate(${rightTearing ? 18 - rightTearT * 12 : 7 * (1 - rightPageFlat)}deg) scale(${1 + 0.6 * rightPageFlat}, ${1 - 0.65 * rightPageFlat})`,
             }}
           >
             <svg width={52} height={60} viewBox="0 0 52 60">
@@ -1467,222 +1316,5 @@ export const V02DoublePointBoard: React.FC<{ sec: number }> = ({ sec }) => {
         )}
       </div>
     </>
-  );
-};
-
-/**
- * V03 Θ 升阶实体台阶（L045 后半拍起升 → L048 尾）：
- * - L043–L044 为双小弟奋笔疾书 + 主角静止 dreaming（见 L043L044DreamingStage）
- * - L045：主角醒来看 Levent 提示后亮出 `m ≍ √x`，随后按拍点搭好前两级干净 Θ 起始阶梯
- * - L046：三块薄 Θ 模块顺滑接力，阶梯与 p 幂约束带同步累积
- */
-export const V03V04StairsAndRuler: React.FC<{ sec: number }> = ({ sec }) => {
-  if (sec < S010_START - 0.1 || sec > S013_START + 0.45) return null;
-
-  const step1 = snapPop(
-    linearProg(sec, S010_SWAP_THIN - 0.04, S010_SWAP_THIN + 0.18),
-    0.1,
-  );
-  const step2 = snapPop(
-    linearProg(sec, S010_STEP2_LOCK - 0.04, S010_STEP2_LOCK + 0.18),
-    0.1,
-  );
-  const step3 = snapPop(
-    linearProg(sec, S011_STEP_1 - 0.04, S011_STEP_1 + 0.18),
-    0.1,
-  );
-  const step4 = snapPop(
-    linearProg(sec, S011_STEP_2 - 0.04, S011_STEP_2 + 0.18),
-    0.1,
-  );
-  const step5 = snapPop(
-    linearProg(sec, S011_STEP_3_PLACE - 0.04, S011_STEP_3_PLACE + 0.18),
-    0.1,
-  );
-
-  // 2:39.47 (159.47s) 同步干脆收起阶梯，主角利落直落地面
-  const fadeOut = smoothStep(sec, 159.47, 159.65);
-
-  // L045 醒来亮出 m ≍ √x 步长牌，贯穿至 L046 登阶结束
-  const sqrtBadge =
-    sec >= S010_WRITE_SQRT && sec <= S012_START + 0.1
-      ? snapPop(linearProg(sec, S010_WRITE_SQRT, S010_WRITE_SQRT + 0.18), 0.14) *
-        (1 - smoothStep(sec, S012_START - 0.2, S012_START + 0.1))
-      : 0;
-
-  // 5 级台阶由左侧 #2 (-1) 与右侧 #3 (+1) 从地面交替水平滑入主角脚下垫高！
-  const builtSteps = [
-    { pop: step1, from: -1, y: 506, w: 300, label: "Θ₁", pTag: "p¹" },
-    { pop: step2, from: 1, y: 480, w: 276, label: "Θ₂", pTag: "p²" },
-    { pop: step3, from: -1, y: 454, w: 254, label: "Θ₃", pTag: "p³" },
-    { pop: step4, from: 1, y: 430, w: 232, label: "Θ₄", pTag: "p⁴" },
-    { pop: step5, from: -1, y: 406, w: 210, label: "Θ₅", pTag: "pᵐ" },
-  ];
-
-  return (
-    <div
-      style={{
-        position: "absolute",
-        inset: 0,
-        opacity: 1 - fadeOut,
-        zIndex: 3,
-        pointerEvents: "none",
-      }}
-    >
-      <svg
-        width={1280}
-        height={720}
-        viewBox="0 0 1280 720"
-        style={{ position: "absolute", inset: 0 }}
-      >
-        {/* V03 实体阶梯：每次由地面小助手从左/右侧交替滑塞进主角脚底垫高 */}
-        {builtSteps.map((s, idx) => {
-          if (s.pop <= 0.01) return null;
-          const x = 640 - s.w / 2;
-          const slideX = s.from * (1 - s.pop) * 140;
-          return (
-            <g
-              key={idx}
-              transform={`translate(${slideX}, 0)`}
-              opacity={clamp01(s.pop * 1.6)}
-            >
-              {/* 硬阴影 */}
-              <rect
-                x={x + 6}
-                y={s.y + 5}
-                width={s.w}
-                height={26}
-                rx={7}
-                fill={POP_PALETTE.ink}
-              />
-              {/* 奶油平板主体 */}
-              <rect
-                x={x}
-                y={s.y}
-                width={s.w}
-                height={26}
-                rx={7}
-                fill={POP_PALETTE.cream}
-                stroke={POP_PALETTE.ink}
-                strokeWidth={3.8}
-              />
-              {/* 薄荷端面 */}
-              <rect
-                x={x + 2}
-                y={s.y + 2}
-                width={18}
-                height={22}
-                rx={4}
-                fill={POP_PALETTE.mint}
-              />
-              {/* 两端冷灰连接扣 */}
-              <rect
-                x={x - 7}
-                y={s.y + 6}
-                width={10}
-                height={14}
-                rx={3}
-                fill="#94A3B8"
-                stroke={POP_PALETTE.ink}
-                strokeWidth={2.5}
-              />
-              <rect
-                x={x + s.w - 3}
-                y={s.y + 6}
-                width={10}
-                height={14}
-                rx={3}
-                fill="#94A3B8"
-                stroke={POP_PALETTE.ink}
-                strokeWidth={2.5}
-              />
-              {/* 侧边 Θ 标记与 p 幂约束带 */}
-              <text
-                x={640}
-                y={s.y + 17.5}
-                textAnchor="middle"
-                fontFamily={TERMINAL_MONO_FONT}
-                fontSize={12}
-                fontWeight={900}
-                fill={POP_PALETTE.ink}
-              >
-                {s.label}
-              </text>
-              <rect
-                x={x + s.w - 44}
-                y={s.y + 4}
-                width={32}
-                height={18}
-                rx={5}
-                fill={POP_PALETTE.yellow}
-                stroke={POP_PALETTE.ink}
-                strokeWidth={2}
-              />
-              <text
-                x={x + s.w - 28}
-                y={s.y + 16.5}
-                textAnchor="middle"
-                fontFamily={TERMINAL_MONO_FONT}
-                fontSize={10.5}
-                fontWeight={900}
-                fill={POP_PALETTE.ink}
-              >
-                {s.pTag}
-              </text>
-            </g>
-          );
-        })}
-
-        {/* L045 醒来拍板亮出的 m ≍ √x 目标牌（居中清爽，自然衔接到 L046 登阶） */}
-        {sqrtBadge > 0.02 && (
-          <g
-            transform={`translate(640, 146) scale(${sqrtBadge})`}
-            style={{ transformOrigin: "0px 0px" }}
-          >
-            <rect
-              x={-84}
-              y={-28}
-              width={174}
-              height={60}
-              rx={12}
-              fill={POP_PALETTE.ink}
-            />
-            <rect
-              x={-88}
-              y={-32}
-              width={174}
-              height={60}
-              rx={12}
-              fill={POP_PALETTE.mintLight}
-              stroke={POP_PALETTE.ink}
-              strokeWidth={4}
-            />
-            <text
-              x={-1}
-              y={-12}
-              textAnchor="middle"
-              fontFamily={TERMINAL_MONO_FONT}
-              fontSize={10}
-              fontWeight={900}
-              fill={POP_PALETTE.ink}
-              letterSpacing="0.06em"
-            >
-              Θ-LIFT STEP SIZE
-            </text>
-            <text
-              x={-1}
-              y={14}
-              textAnchor="middle"
-              fontFamily={TERMINAL_MONO_FONT}
-              fontSize={20}
-              fontWeight={900}
-              fill={POP_PALETTE.ink}
-            >
-              m ≍ √x
-            </text>
-          </g>
-        )}
-      </svg>
-    </div>
   );
 };

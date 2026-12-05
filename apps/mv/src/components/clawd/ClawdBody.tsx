@@ -140,9 +140,10 @@ export function computeHandBoxes(pose: ClawdPose, sideTurn = 0) {
     const targetLeftW = 2.52 - dropA3 * 0.22;
     const targetLeftY = 4.18 + dropA3 * 0.14 + pose.bodyOffsetY + lPress * 0.34;
 
-    const targetRightW = 2.38 + rPress * 0.1;
-    const targetRightX = 12.18 - rPress * 0.18;
-    const targetRightY = 4.16 + pose.bodyOffsetY + rPress * 0.36;
+    // 右手尖端（左边缘）对准 B♭4 高八度黑键 [12.78, 13.50]，按下时精准下压并微向右探入键面
+    const targetRightW = 2.02 - rPress * 0.08;
+    const targetRightX = 12.66 + rPress * 0.16;
+    const targetRightY = 4.12 + pose.bodyOffsetY + rPress * 0.54;
 
     return {
       h: hKey,
@@ -671,9 +672,6 @@ export const ClawdHandsOverlay: React.FC<ClawdBodyProps> = ({
       ? ` translate(8, ${8 + bodyOffsetY}) scale(${tsx}, ${tsy}) translate(-8, ${-(8 + bodyOffsetY)})`
       : "";
   const upperBodyTransform = `translate(${bodyOffsetX}, 0) rotate(${torsoTiltDeg}, ${rotPivotX}, 8)${torsoExpandSuffix}`;
-  // 与 ClawdBody 外轮廓（双倍居中描边被实体层遮去内半边 → 实际外露厚度 = outlineWidth）保持完全一致
-  const strokeW = outlineWidth;
-  const halfStroke = outlineWidth * 0.5;
 
   // L014 Superstar Dab：左前爪抬起并斜跨挡在脸前下方（paintOrder="stroke fill" 保证外露轮廓与身体同宽）
   if (dab > 0.001) {
@@ -789,57 +787,33 @@ export const ClawdHandsOverlay: React.FC<ClawdBodyProps> = ({
 
   return (
     <g transform={upperBodyTransform}>
-      {/* 左手：身体外侧无缝衔接段 + 躯干内侧重合描边段（描边中心外移 halfStroke，与外侧黑边 0 错位、等粗） */}
-      <rect
-        x={hands.left.x}
-        y={hands.left.y}
-        width={hands.left.width}
-        height={hands.left.height}
-        fill={bodyColor}
-      />
-      {outlineWidth > 0 && leftOverlapW > 0.02 && (
-        <path
-          d={
-            hands.left.x > 2.02
-              ? `M ${leftOverlapX0 - halfStroke} ${hands.left.y - halfStroke} H ${leftOverlapX1 + halfStroke} V ${
-                  hands.left.y + hands.left.height + halfStroke
-                } H ${leftOverlapX0 - halfStroke} Z`
-              : `M ${leftOverlapX0} ${hands.left.y - halfStroke} H ${leftOverlapX1 + halfStroke} V ${
-                  hands.left.y + hands.left.height + halfStroke
-                } H ${leftOverlapX0}`
-          }
-          fill="none"
-          stroke={outlineColor}
-          strokeWidth={strokeW}
-          strokeLinecap="butt"
+      {/* 左手：伸至胸前/道具上方时绘制完整四边闭合等粗外轮廓（paintOrder="stroke fill"），确保与乐器/道具重叠处边界清晰无缺边 */}
+      {leftOverlapW > 0.02 && (
+        <rect
+          x={hands.left.x}
+          y={hands.left.y}
+          width={hands.left.width}
+          height={hands.left.height}
+          fill={bodyColor}
+          stroke={outlineWidth > 0 ? outlineColor : "none"}
+          strokeWidth={outlineWidth * 2}
           strokeLinejoin="round"
+          paintOrder="stroke fill"
         />
       )}
 
-      {/* 右手：身体外侧无缝衔接段 + 躯干内侧重合描边段 */}
-      <rect
-        x={hands.right.x}
-        y={hands.right.y}
-        width={hands.right.width}
-        height={hands.right.height}
-        fill={bodyColor}
-      />
-      {outlineWidth > 0 && rightOverlapW > 0.02 && (
-        <path
-          d={
-            hands.right.x + hands.right.width < 13.98
-              ? `M ${rightOverlapX1 + halfStroke} ${hands.right.y - halfStroke} H ${rightOverlapX0 - halfStroke} V ${
-                  hands.right.y + hands.right.height + halfStroke
-                } H ${rightOverlapX1 + halfStroke} Z`
-              : `M ${rightOverlapX1} ${hands.right.y - halfStroke} H ${rightOverlapX0 - halfStroke} V ${
-                  hands.right.y + hands.right.height + halfStroke
-                } H ${rightOverlapX1}`
-          }
-          fill="none"
-          stroke={outlineColor}
-          strokeWidth={strokeW}
-          strokeLinecap="butt"
+      {/* 右手：伸至胸前/道具上方时绘制完整四边闭合等粗外轮廓 */}
+      {rightOverlapW > 0.02 && (
+        <rect
+          x={hands.right.x}
+          y={hands.right.y}
+          width={hands.right.width}
+          height={hands.right.height}
+          fill={bodyColor}
+          stroke={outlineWidth > 0 ? outlineColor : "none"}
+          strokeWidth={outlineWidth * 2}
           strokeLinejoin="round"
+          paintOrder="stroke fill"
         />
       )}
     </g>
