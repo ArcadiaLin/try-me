@@ -8,6 +8,7 @@ import {
 import { resolveClawdPose } from "../animation/clawd/blend";
 import { Clawd } from "../components/clawd/Clawd";
 import { withOutputCanvas } from "../components/OutputCanvas";
+import { ensureMvFontsLoaded } from "../styles/fonts";
 import { POP_PALETTE } from "../styles/palette";
 import { sampleStageKeyboard } from "../timeline/rhythm-timing";
 import { VIDEO_HEIGHT, VIDEO_WIDTH } from "../video-spec";
@@ -18,6 +19,7 @@ import { VIDEO_HEIGHT, VIDEO_WIDTH } from "../video-spec";
  * （捧书、弹键盘、握小号、Superstar Dab、L015 扒窗与背后抽出教鞭/领带）在真 3D 身体框架上的表现。
  */
 export const Clawd3DActionsLab: React.FC = () => {
+  void ensureMvFontsLoaded();
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const sec = frame / fps;

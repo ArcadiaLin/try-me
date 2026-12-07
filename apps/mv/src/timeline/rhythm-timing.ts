@@ -203,7 +203,7 @@ function buildIntroKeyboardNotes(): IntroKeyboardNote[] {
   return notes;
 }
 
-/** 前奏小键盘全部音符（键盘动画与 PreludeLab 谱面共用同一份数据） */
+/** 前奏小键盘全部音符（键盘动画与 NoteHighway 谱面共用同一份数据） */
 export const INTRO_KEYBOARD_NOTES: readonly IntroKeyboardNote[] = buildIntroKeyboardNotes();
 
 /** 前奏谱面的拍线：按与音符相同的四轮 32 格网格，每 4 格一拍，每 16 格一小节 */

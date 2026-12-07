@@ -67,8 +67,8 @@ export function resolveVerse2StarryPlacement(sec: number): ClawdStagePlacement {
   const returnCenter = smoothStep(sec, L027_START_SEC - 0.65, L027_START_SEC + 0.08);
   const x = -138 * moveLeft * (1 - returnCenter);
 
-  // L027 predictable 落槽重拍轻弹一下
-  const predictHop = -12 * pulseSin(sec, L027_PREDICT_HIT_SEC, 0.22);
+  // L027 predictable 落槽重拍保持稳重站姿（不再弹跳）
+  const predictHop = 0;
 
   return {
     x,
@@ -339,11 +339,11 @@ export function resolveVerse2StarryActor(
   const hitT = smoothStep(sec, L027_PREDICT_HIT_SEC, L027_PREDICT_HIT_SEC + 0.16);
   const exitRelax = 1 - smoothStep(sec, L027_END_SEC - 0.45, L027_END_SEC);
   const pointUp = smoothStep(sec, 104.05, 104.45) * exitRelax;
-  const hitPop = pulseSin(sec, L027_PREDICT_HIT_SEC, 0.24);
+  const hitPop = pulseSin(sec, L027_PREDICT_HIT_SEC + 0.12, 0.24);
 
   const pose: ClawdPose = {
     ...baseIdle,
-    bodyOffsetY: baseIdle.bodyOffsetY * 0.45 - hitPop * 0.55,
+    bodyOffsetY: baseIdle.bodyOffsetY * 0.3 - hitPop * 0.08,
     torsoTiltDeg: baseIdle.torsoTiltDeg * 0.35 + (hitT > 0.2 ? -3.0 * exitRelax : 0),
     torsoScaleX: 1 + hitT * exitRelax * 0.025,
     torsoScaleY: 1 + hitT * exitRelax * 0.04,
@@ -354,7 +354,7 @@ export function resolveVerse2StarryActor(
   };
 
   const eyes: ClawdEyes =
-    sec >= L027_PREDICT_HIT_SEC && sec < L027_END_SEC - 0.3 ? "closed" : "normal";
+    sec >= L027_PREDICT_HIT_SEC - 0.16 && sec < L027_END_SEC - 0.3 ? "closed" : "normal";
 
   return {
     ...base,

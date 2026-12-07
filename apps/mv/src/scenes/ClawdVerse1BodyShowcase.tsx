@@ -7,7 +7,9 @@ import {
   useCurrentFrame,
   useVideoConfig,
 } from "remotion";
-import { ClawdAction, ClawdMascot } from "../components/ClawdMascot";
+import { Clawd } from "../components/clawd/Clawd";
+import type { ClawdAction } from "../components/clawd/types";
+import { ensureMvFontsLoaded } from "../styles/fonts";
 
 export const ClawdVerse1BodyComposition: React.FC = () => {
   return (
@@ -152,6 +154,7 @@ const VERSE1_BODY_ACTIONS: Verse1ActionItem[] = [
 ];
 
 export const ClawdVerse1BodyShowcase: React.FC = () => {
+  void ensureMvFontsLoaded();
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const timeSec = frame / fps;
@@ -330,7 +333,7 @@ export const ClawdVerse1BodyShowcase: React.FC = () => {
                     borderBottom: "1px dashed rgba(148, 163, 184, 0.3)",
                   }}
                 />
-                <ClawdMascot
+                <Clawd
                   width={122}
                   action={item.action}
                   actionProgress={itemProgress}

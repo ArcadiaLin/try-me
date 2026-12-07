@@ -1,5 +1,17 @@
 # 推进计划
 
+### 项目完工与开源发布整理（2026-12-07，D051）
+
+- 已完成全曲 2D / 3D 四套成片制作与开源仓库整理：新增 `CC BY 4.0` `LICENSE` 与 `CITATION.cff`、重写 `README.md`、新增 `docs/design-showcase.md`；移除根目录误留私有参考图副本、过程性开发实验样片与已取代的一次性音频探索脚本。
+- 新增 `ClawdOverview`（Clawd 2D & 3D 角色设计全览）与 `MVElementsShowcase`（全片 6 章节视觉元素设计展板），在 `Root.tsx` 中以 `MV-Final` / `Clawd-2D-3D` / `MV-Design-Showcase` 分组，4 套成片合成 ID 与渲染逻辑完全保持不变。
+- 同步修复 `docs/decisions.md`、`docs/roadmap.md`、`docs/script.md` 的 D050 编码乱码、标注台过期测试断言及无私有分析文件时的 MV 单测兼容性。
+
+### 第二主歌、第二副歌微调与 3D-CN 解说版（2026-12-06，D050）
+
+- 精修 L027 predictable 闭眼/站姿、L029 PRINCIPLES 徽章尺寸、L033 仰望星星、L034 积分步频连续加速与限额急刹、L037 震惊衰减与左右延迟松手（8/60s、12/60s）及 L045 矢量根号 `m ≍ √x`。
+- 新增 `TryMeVerse1MV-3D-CN` 合成、`DirectorNoteCard` 右上角幕后解说卡及随仓加载的霞鹜新晰黑字体（`LXGWNeoXiHei.ttf`，A005）。
+
+
 ### 桥段研究段台阶主线（2026-12-06，D049，待带音频验收）
 
 - 按用户同意的方案先写脚本（`docs/script.md`、D049），再改动画：新增 `riemann/props-staircase.tsx`（台阶、路牌、∎ 落块、临界线星星），`timeline.ts` 新增 `STAIR_BLOCKS` 共用高度模型，主角高度与台阶渲染同源；草稿页改为塞进台阶，提箱压成底座，删除公式墙、零点进度柱、彩球、黄色 Q.E.D. 牌、击掌 PA! 与验证横幅；Lean 窗口上移并加锁；Levent 终端中段收成头像胶囊，Q.E.D. 后弹出回应气泡。

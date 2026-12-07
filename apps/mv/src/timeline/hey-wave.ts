@@ -19,7 +19,7 @@ export const HEY_VOCAL_SEC = 18.463;
 export const HEY_START_SEC = 18.43;
 /** 抬身到位（人声后约 2 帧） */
 export const HEY_LIFT_PEAK_SEC = 18.533;
-/** Hey 段结束、交给 wave 计划的整数帧时刻 (F597)，与 tools/audio-analyzer/plan-verse1-rhythm.ts 保持一致 */
+/** Hey 段结束、交给 wave 计划的整数帧时刻 (F597) */
 export const HEY_END_SEC = 597 / 30;
 /** Hey 段在 wave-step 动作进度中的占比 */
 export const HEY_PROGRESS_SPAN = 0.36;

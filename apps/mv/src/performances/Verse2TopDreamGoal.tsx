@@ -125,6 +125,7 @@ export function resolveVerse2TopDreamGoalActor(
       1 - smoothStep(sec, L034_GOAL_START_SEC - 0.2, L034_GOAL_START_SEC);
     const calm = calmIn * calmOut;
     const stepPop = pulseSin(sec, L033_STEP_LOCK_SEC, 0.28);
+    const seeStar = smoothStep(sec, L033_STEP_LOCK_SEC + 0.14, L033_STEP_LOCK_SEC + 0.62);
 
     const pose: ClawdPose = {
       ...idle,
@@ -140,9 +141,9 @@ export function resolveVerse2TopDreamGoalActor(
     return {
       ...base,
       action: "idle",
-      eyes: "normal",
+      eyes: sec < L033_DREAM_START_SEC + 0.18 ? "happy" : "normal",
       pose,
-      lookOffset: { x: 0.36 * calm, y: -0.58 * calm },
+      lookOffset: { x: (0.12 + 0.3 * seeStar) * calm, y: (-0.22 - 0.42 * seeStar) * calm },
     };
   }
 
@@ -153,7 +154,9 @@ export function resolveVerse2TopDreamGoalActor(
     const walk = resolveClawdPose({
       action: "walk",
       rhythm,
-      timeSec: sec * 1.25,
+      // 积分步频：由 1× 连续加速到 1.5×，不因逐帧改倍率而跳相位。
+      timeSec: L034_GOAL_START_SEC + (sec - L034_GOAL_START_SEC) +
+        0.25 * (sec - L034_GOAL_START_SEC) ** 2 / (L034_RATE_LIMIT_SEC - L034_GOAL_START_SEC),
     });
     const legLifts: [number, number, number, number] = [
       walk.legLifts[0] * runIn,
@@ -193,11 +196,8 @@ export function resolveVerse2TopDreamGoalActor(
   const shockHold =
     smoothStep(sec, L034_RATE_LIMIT_SEC, L034_RATE_LIMIT_SEC + 0.05) *
     (1 - smoothStep(sec, 125.42, 125.56));
-  const shakeRecover =
-    sec >= 125.46 && sec <= 125.72
-      ? Math.sin((sec - 125.46) * Math.PI * 16) *
-        (1 - (sec - 125.46) / 0.26)
-      : 0;
+  const audienceGlance = smoothStep(sec, 124.94, 125.12);
+  const compose = smoothStep(sec, 125.42, 125.7);
 
   const eyes: ClawdEyes =
     dt < 1.07 ? "shock" : sec >= 125.6 ? "happy" : "normal";
@@ -209,13 +209,13 @@ export function resolveVerse2TopDreamGoalActor(
     torsoTiltDeg:
       idle.torsoTiltDeg * (1 - 0.85 * shockHold) +
       5.5 * brakeJerk +
-      shakeRecover * 3.8,
+      -2.4 * pulseSin(sec, 125.42, 0.28),
     torsoScaleX: 1 + 0.045 * brakeJerk,
     torsoScaleY: 1 - 0.04 * brakeJerk,
     leftArmExtend: idle.leftArmExtend + 0.25 * brakeJerk,
     rightArmExtend: idle.rightArmExtend + 0.25 * brakeJerk,
-    leftArmOffsetY: idle.leftArmOffsetY - 0.35 * brakeJerk,
-    rightArmOffsetY: idle.rightArmOffsetY - 0.35 * brakeJerk,
+    leftArmOffsetY: idle.leftArmOffsetY * (1 - shockHold) - 0.35 * brakeJerk - 0.15 * compose,
+    rightArmOffsetY: idle.rightArmOffsetY * (1 - shockHold) - 0.35 * brakeJerk - 0.15 * compose,
     legLifts: [0, 0, 0, 0],
     isAirborneAction: false,
   };
@@ -225,7 +225,7 @@ export function resolveVerse2TopDreamGoalActor(
     action: "idle",
     eyes,
     pose,
-    lookOffset: { x: 0, y: -0.45 * shockHold },
+    lookOffset: { x: 0.22 * audienceGlance * (1 - compose), y: -0.45 * shockHold * (1 - audienceGlance) },
   };
 }
 
@@ -453,7 +453,7 @@ const DreamStepStage: React.FC<{ sec: number }> = ({ sec }) => {
     linearProg(sec, L033_STEP_LOCK_SEC - 0.02, L033_STEP_LOCK_SEC + 0.22),
   );
   const starIn = smoothStep(sec, L033_STEP_LOCK_SEC + 0.06, L033_STEP_LOCK_SEC + 0.36);
-  const starBreath = 1 + Math.sin((sec - L033_STEP_LOCK_SEC) * 5.2) * 0.06;
+  const starBreath = 1 + Math.sin((sec - L033_STEP_LOCK_SEC) * 3) * 0.018;
 
   const scraps: readonly {
     id: string;

@@ -329,7 +329,7 @@ export const RiemannStaircase: React.FC<{ sec: number }> = ({ sec }) => {
                   STEP SIZE
                 </text>
                 <text
-                  x={-10}
+                  x={-23}
                   y={16}
                   textAnchor="middle"
                   fontFamily={TERMINAL_MONO_FONT}
@@ -337,7 +337,27 @@ export const RiemannStaircase: React.FC<{ sec: number }> = ({ sec }) => {
                   fontWeight={900}
                   fill={POP_PALETTE.ink}
                 >
-                  m ≍ √x
+                  m ≍
+                </text>
+                {/* 标准带顶横线（括线）的矢量根号 √x */}
+                <path
+                  d="M 2.5 10.5 L 5.5 10.5 L 8.5 16.5 L 13.5 1.8 L 28 1.8"
+                  fill="none"
+                  stroke={POP_PALETTE.ink}
+                  strokeWidth={2.3}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+                <text
+                  x={20.8}
+                  y={16}
+                  textAnchor="middle"
+                  fontFamily={TERMINAL_MONO_FONT}
+                  fontSize={18}
+                  fontWeight={900}
+                  fill={POP_PALETTE.ink}
+                >
+                  x
                 </text>
                 {/* 指向上方的手绘箭头 */}
                 <path

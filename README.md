@@ -1,65 +1,168 @@
-﻿# Try Me — MV project
+﻿# Try Me — Remotion MV
 
-使用 Remotion 为 Kero Kero Bonito《Try Me》制作个人 MV。当前阶段是仓库约定与前期设计，视觉方案及歌曲分析尚未完成。
+基于 [Remotion](https://www.remotion.dev/) 制作的 Kero Kero Bonito《Try Me》个人动画 MV 完整工程（60 FPS · 2560×1440 2K），包含 **2D 主轴**与**真 3D 立方体平行轴**四套成片合成、**Clawd 2D/3D 角色设计全览**、**全片视觉元素设计展板**，以及配套的本地波形多轨标注工作台与音频分析工具链。
 
-仓库计划公开代码、原创文档与确认可再分发的素材。用户已购买正版音源，歌曲只在本地使用，不随仓库提供下载。公开代码与最终含音乐视频的发布安排分别管理。
+视觉基调为 **「日系波普漫画（Pop Manga）× KKB 式塑料玩具感 × 极客终端舞台」**：在深靛黑舞台与底部 `stdout` 歌词终端之上，以高饱和「汽水糖果」色板、茄紫深墨粗描边与 Snap-Lock 弹性动效呈现 Clawd 的全曲自我推销与人机协作故事。
 
-## 目录（Monorepo 结构）
+> **版权与开源边界说明**：本仓库原创代码、视觉设计与文档以 **CC BY 4.0（署名 4.0 国际）** 协议公开，使用、改编或展示时**必须注明原作者与仓库出处**；随仓开源字体（霞鹜新晰黑）遵循 SIL OFL 1.1。原曲《Try Me》及私有音频/参考素材均在本地隔离，不随仓库分发。**无需任何私有音频或图片即可直接打开 Remotion Studio 进行完整静音视觉预览与渲染**。
+
+---
+
+## Remotion 合成一览
+
+运行 `npm run dev` 打开 Remotion Studio 后，全部合成按三个目录分组：
+
+### 1. 成片主合成（`MV-Final` · 2560×1440 · 60 FPS）
+
+| Composition ID | 规格 | 说明 |
+| --- | --- | --- |
+| `TryMeVerse1MV` | 2D 主轴 · 原版 | 全曲完整 2D 成片（含 4s 开场留白、底部终端歌词与全曲 952 点打击乐动效） |
+| `TryMeVerse1MV-CN` | 2D 主轴 · 中文注释版 | 终端内同步渲染 `// 中文` 歌词注释（随仓加载霞鹜新晰黑字体） |
+| `TryMeVerse1MV-3D` | 3D 平行轴 · 原版 | 与 2D 共享同一 POV 摄像头、舞台与动画契约，主角与 4 只小 Clawd 切换为真 3D 7 立方体平涂模型 |
+| `TryMeVerse1MV-3D-CN` | 3D 平行轴 · 幕后解说版 | 3D 成片 + 终端中文歌词注释 + 右上角 `DirectorNoteCard` 分段脚本与彩蛋笔记卡 |
+
+### 2. Clawd 2D & 3D 角色形象概览（`Clawd-2D-3D`）
+
+| Composition ID | 时长 | 说明 |
+| --- | --- | --- |
+| `ClawdOverview` | 15s (900f) | **Clawd 2D & 3D 角色设计全览**：2D 16×10 蓝图 × 3D 7 立方体环绕对照、9 种眼部表情与过热态、4+1 全员 2D/3D 同契约对比、8 组 MV 穿戴道具与招牌动作 |
+| `ClawdBasic` | 6s (360f) | 1:1 原始比例、16×10 网格与终端字符原型（`▐▛███▜▌ / ▝▜█████▛▘ / ▘▘ ▝▝`）及 6 项基础肢体动作 |
+| `ClawdVerse1Body` | 6s (360f) | 前半段 9 项叙事本体动作库（A1–A9）逐阶段进度演示 |
+| `Clawd3DOrbitLab` | 12s (720f) | 真 3D 360° 水平环绕、仰俯角扫查、对角线四足运动测试与六视角定格对照板 |
+| `Clawd3DActionsLab` | 8s (480f) | 3D 身体框架 3×3 全动作审核台（挥手、歪身、四足行走、捧书、弹琴、小号、Dab、扒窗、拿取教鞭与领带） |
+
+### 3. MV 视觉元素设计展示（`MV-Design-Showcase`）
+
+| Composition ID | 时长 | 说明 |
+| --- | --- | --- |
+| `MVElementsShowcase` | 24s (1440f) | **全片视觉元素设计展板（6 章）**：双视觉语言与汽水糖果色板、舞台基础设施与 Act I–V 全部标志性原创道具实时渲染 |
+| `FullSongPercussion` | 全曲 | 全曲四声部打击乐（鼓掌 / 军鼓 / 踩镲吊镲 / 底鼓）952 个击打点的独立可视化演示 |
+
+详细设计索引见 [docs/design-showcase.md](docs/design-showcase.md) 与 [docs/mv-modules.md](docs/mv-modules.md)。
+
+---
+
+## 快速开始
+
+### 1. 环境要求与安装
+
+- Node.js `^20.19.0 || ^22.13.0 || >=24`
+- （可选，仅本地音频分析与终局平滑剪辑脚本需要）[`uv`](https://docs.astral.sh/uv/) + Python 3.12
+
+```bash
+npm ci
+```
+
+### 2. 直接启动 Remotion Studio（无需私有音频，开箱静音预览）
+
+```bash
+npm run dev
+```
+
+未放置本地音轨时，所有成片与展示合成会自动降级为**静音视觉预览模式**，可完整浏览全部 2D/3D 动画、角色概览与元素设计展板。
+
+### 3. （可选）接入自行购买的正版本地音源
+
+如果你拥有正版 Kero Kero Bonito《Try Me》FLAC 音源，将其放入本地被 Git 忽略的目录：
+
+```text
+public/private/audio/try-me.flac
+```
+
+如需生成终局副歌采样级平滑交叉淡化音轨（`D047`）：
+
+```bash
+uv sync
+uv run python tools/audio-analyzer/repair-final-chorus.py
+```
+
+若不存在派生平滑音轨，主合成仍会自动回退到原 FLAC 双段播放；若不存在私有头像（`public/private/images/levent-avatar.png`），协作卡片会自动降级为内置矢量头像。
+
+### 4. 渲染视频
+
+在 `apps/mv` 目录下使用 Remotion CLI 导出任意成片或展示合成（输出统一放入被忽略的 `out/`）：
+
+```bash
+# 导出 2D 主轴原版
+npx --workspace @try-me/mv remotion render TryMeVerse1MV ../../out/try-me-2d.mp4
+
+# 导出 2D 中文注释版
+npx --workspace @try-me/mv remotion render TryMeVerse1MV-CN ../../out/try-me-2d-cn.mp4
+
+# 导出 3D 平行轴原版 / 3D 幕后解说版
+npx --workspace @try-me/mv remotion render TryMeVerse1MV-3D ../../out/try-me-3d.mp4
+npx --workspace @try-me/mv remotion render TryMeVerse1MV-3D-CN ../../out/try-me-3d-cn.mp4
+
+# 导出 Clawd 2D/3D 形象全览与 MV 元素设计展板
+npx --workspace @try-me/mv remotion render ClawdOverview ../../out/clawd-overview.mp4
+npx --workspace @try-me/mv remotion render MVElementsShowcase ../../out/mv-elements-showcase.mp4
+```
+
+### 5. 本地多轨标注工作台与工程校验
+
+```bash
+# 启动本地多轨波形标注与脚本工作台 (默认 http://127.0.0.1:4321)
+npm run annotate
+
+# 运行全套测试（MV 节拍/终端单测 + 标注台测试 + Agent 批量接口测试）
+npm test
+
+# 代码规范与 TypeScript 类型检查
+npm run lint
+
+# Git 索引隐私边界检查（确保未误暂存音频、私有目录或渲染产物）
+npm run check:repo
+```
+
+---
+
+## 仓库目录结构
 
 ```text
 apps/
-  mv/                    Remotion MV 渲染与预览子应用 (@try-me/mv)
-  annotator/             独立波形标注、脚本设计与 Agent 协作台 (@try-me/annotator)
+  mv/                    Remotion MV 渲染与展示子应用 (@try-me/mv)
+    src/
+      animation/clawd/   Clawd 骨骼姿态求解、动作库与缓动原语
+      components/clawd/  Clawd 2D 矢量与 3D 7立方体渲染器、表情、服装与 4 小只阵容
+      components/        舞台环境元件（终端、谱面、聚光灯、打击乐等）、道具与积木
+      performances/      全曲各段演出编排（Intro → Verse 1 → Chorus 1 → Verse 2 → Riemann → Finale）
+      scenes/            4 套成片主合成与 Clawd 2D/3D、MV 元素设计展示合成
+      styles/            POP_PALETTE 色板与随仓字体加载器
+      timeline/          全曲节拍、歌词与 952 点打击乐执行时间线
+  annotator/             本地波形标注、多轨脚本与 Agent 协作台 (@try-me/annotator)
 packages/
   shared/                跨端共享的秒/帧换算公式与类型定义 (@try-me/shared)
+annotations/             统一多轨时间轴主文件与 Agent 协作简报
 tools/
-  audio-analyzer/        Python 音频特征分析入口 (analyze-audio.py)
+  annotator/             标注工程批量读写 CLI (project-cli.ts)
+  audio-analyzer/        基础音频分析、终局接缝平滑、鼓谱导出与 MV 回归测试
+  design/                标注工作台与分镜板 SVG 生成脚本
   repo-guard/            Git 索引隐私边界检查工具 (check-repo.ts)
-docs/                    创作与制作文档（提交）
-  annotator/             标注工作台设计草案、界面图、类型与 JSON 示例
-  storyboard/            分镜表及原创分镜草图
 public/
-  assets/                可公开的运行时素材（提交，子目录按需创建）
-  private/audio/         try-me.flac 等本地音频（忽略）
-local/                   非运行时参考资料、自动分析、人工标注与私人笔记（忽略）
-out/                     渲染视频、静帧等产物（忽略）
-build/、dist/            构建产物（忽略）
+  assets/fonts/          随仓分发的开源中文字体（LXGW Neo XiHei, SIL OFL 1.1）
+  private/               本地私有音频与参考素材目录（已 Git 忽略）
+docs/                    设计展示索引、模块速查、脚本、分镜、素材登记与决策记录
+local/                   本地私有分析结果与工作副本（已 Git 忽略）
+out/                     本地渲染视频与静帧产物（已 Git 忽略）
 ```
 
-Remotion 推荐将运行时资源放在根目录 `public/`（`apps/mv/remotion.config.ts` 已指向根 `public/`），通过 `staticFile()` 引用。`assets` 和 `private` 是本项目约定，`private` 不提供访问控制。含私有素材的构建包和 Studio 服务均按本地材料管理，不直接公开。参见 [官方资源说明](https://www.remotion.dev/docs/assets)。
+---
 
-## 本地开始
+## 文档导航
 
-1. 安装 `package.json` 要求的 Node.js 版本，运行 `npm ci`。
-2. 安装 `uv`，运行 `uv sync` 创建项目独立的 `.venv/`（Python 3.12）并安装锁定的音频分析依赖。
-3. 自行准备合法取得的音源，放在 `public/private/audio/try-me.flac`。Git 不保存空目录，新克隆后需自行创建路径。
-4. 运行 `npm run analyze:audio`（即 `uv run python tools/audio-analyzer/analyze-audio.py`）校验本地 FLAC 并生成候选分析数据到 `local/analysis/`。
-5. 运行 `npm run annotate` 启动本地波形标注与脚本工作台（`apps/annotator`，默认 `http://127.0.0.1:4321`），可浏览候选拍点/起音/能量层、打点、设置 A-B 循环、开启节拍提示音、编写段落脚本构想与给 Agent 的评论，并自动保存到 `local/annotations/annotations.json` 与 `local/annotations/agent-brief.md`。
-6. 运行 `npm run dev` 打开 Remotion Studio（`apps/mv`）。`MyComp` 已接入 `@try-me/shared` 时间映射与 `public/private/annotations-preview.json` 进行声画同步预览；当不存在私有音源时自动切换为静音视觉预览模式。
-7. 运行 `npm run lint` 检查代码；运行 `npm run test:annotations` 运行标注台回归测试；运行 `npm run check:repo` 检查 Git 索引是否混入受保护路径或音频。
+- [设计与角色展示索引](docs/design-showcase.md)：Clawd 2D/3D 架构与全片视觉元素设计展板导览。
+- [MV 可复用模块速查](docs/mv-modules.md)：公共动效原语、Clawd 骨骼能力、4 小只阵容与舞台积木。
+- [素材与许可清单](docs/assets.md)：公开素材与私有素材边界登记。
+- [决策记录](docs/decisions.md)：创作、视觉基调、音乐同步与技术决策历史（D001–D051）。
+- [视频脚本](docs/script.md) 与 [分镜表](docs/storyboard/README.md)：全曲段落叙事与黎曼研究分镜。
+- [标注工作台说明](docs/annotator/README.md) 与 [批量接口](docs/annotator/agent-api.md)：本地多轨时间轴工作台设计与协作协议。
+- [本地音频分析说明](tools/audio-analyzer/README.md)：基础音频校验、终局平滑接缝与打击乐谱导出。
 
-未来通过 `staticFile("private/audio/try-me.flac")` 定位音轨，不写本机绝对路径。若实际预览或渲染遇到 FLAC 兼容问题，再生成 WAV 工作副本，放在同一私有目录并登记。
+---
 
-`npm run build` 是本地构建，会收集运行时素材，不直接作为公开网站发布。需要导出时再确定 composition 与参数，输出统一放 `out/`。后续接入音轨时将提供静音预览方式，供没有私有音源的人复现视觉效果。
+## 许可与致谢
 
-## 文档与推进顺序
-
-- [创作简报](docs/brief.md)：主题、视觉方向、交付规格和待定问题。
-- [音乐结构](docs/music-map.md)：版本、实测时长、节拍、段落、时间点。
-- [视频脚本](docs/script.md)：每个段落表达什么，情绪如何变化。
-- [分镜表](docs/storyboard/README.md)：每个镜头的画面、运动、转场与实现位置。
-- [素材清单](docs/assets.md)：来源、使用位置与是否可以公开。
-- [推进计划](docs/roadmap.md)：阶段产物及完成条件。
-- [制作准备与协作流程](docs/preparation.md)：环境现状、待装依赖、标注闭环与数据规则。
-- [标注工作台设计草案](docs/annotator/README.md)：界面交互、配色、存储类型与合成示例。
-- [决策记录](docs/decisions.md)：已确认约定与变更理由。
-
-下一步推进最小波形标注闭环（0.2），基于 `local/analysis/` 的自动候选数据通过播放与人工校正建立音乐结构；随后讨论视觉方向，选约 10–20 秒代表性片段制作动态分镜，确认后扩展全曲。当前已完成基础分析环境与候选数据生成，尚未进行人工听辨或开发标注界面。
-
-## 提交与发布
-
-先暂存本次代码和文档，再运行 `npm run check:repo`，检查 `git diff --cached --stat` 和 `git diff --cached`。检查脚本只检查当前 Git 索引中的路径，不能识别改名后的受保护内容，也不扫描历史或远端；不要用 `git add -f` 绕过忽略规则。
-
-歌曲、转码音频、含歌曲的成片、含私有素材的 bundle 不上传到仓库、Release、Actions artifacts 或 Pages。Git LFS 仍会上传文件，不用来存放这首歌。
-
-暂未选择开源许可证，`package.json` 保持 `UNLICENSED`。公开源码与授予再使用许可是不同决定，第三方素材来源与许可单独登记。
+- **本项目原创源码、视觉设计与文档**：[Creative Commons Attribution 4.0 International (CC BY 4.0)](LICENSE)。使用、二创、展示或二次分发时，请注明原作者（`ArcadiaLin`）、附上本仓库链接（`https://github.com/ArcadiaLin/try-me`）及协议链接，并说明是否进行了修改（亦可直接点击 GitHub 右侧栏 `Cite this repository` 或参考 [CITATION.cff](CITATION.cff)）。
+- **霞鹜新晰黑（LXGW Neo XiHei v1.309）**：SIL Open Font License 1.1，随仓保留完整许可文件于 [public/assets/fonts/LXGWNeoXiHei-OFL.txt](public/assets/fonts/LXGWNeoXiHei-OFL.txt)。
+- **Feather Icons**（标注台显隐与锁图标）：MIT License，内联版权声明于 `apps/annotator/web/src/components/StateIcon.tsx`。
+- **音乐与第三方素材**：原曲 Kero Kero Bonito《Try Me》版权归原权利人所有，不包含在本仓库或任何构建产物中；Clawd 形象灵感源自 Claude Code 终端吉祥物，仅用于粉丝向个人非商业创作展示。

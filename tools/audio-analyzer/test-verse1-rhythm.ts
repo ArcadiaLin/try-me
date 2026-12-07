@@ -116,8 +116,13 @@ test("terminal leap, tiptoe hops and 365-day nod receive no new rhythm layer", (
   }
 });
 
-test("linked poses match their candidate source, stay bounded, and do not invent confirmed beats", () => {
-  const source = JSON.parse(fs.readFileSync("local/analysis/rhythm-v1/analysis.json", "utf8"));
+test("linked poses match their candidate source, stay bounded, and do not invent confirmed beats", (t) => {
+  const sourcePath = "local/analysis/rhythm-v1/analysis.json";
+  if (!fs.existsSync(sourcePath)) {
+    t.skip("Private local/analysis/rhythm-v1/analysis.json is not present in a clean checkout");
+    return;
+  }
+  const source = JSON.parse(fs.readFileSync(sourcePath, "utf8"));
   assert.equal(source.audio.sha256, data.audioSha256);
   for (const plan of data.plans) for (const key of plan.keys) {
     if (!("sourceId" in key)) continue;

@@ -8,9 +8,13 @@
 
 export const CLAWD_TERRACOTTA = "#D87757" as const;
 
-/** 扁平极客终端统一等宽字体回退栈 */
+/** 扁平极客终端统一等宽字体回退栈（英文走等宽，中文/日文统一走内嵌霞鹜新晰黑，避免中日系统字体混拼） */
 export const TERMINAL_MONO_FONT =
-  '"Cascadia Mono", "JetBrains Mono", Consolas, "Yu Gothic UI", "Microsoft YaHei", monospace';
+  '"Cascadia Mono", "JetBrains Mono", Consolas, "LXGW Neo XiHei", "PingFang SC", "Microsoft YaHei", monospace';
+
+/** 中文注释与解说卡片正文统一字体栈 */
+export const CN_SANS_FONT =
+  '"LXGW Neo XiHei", "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif';
 
 export const POP_PALETTE = {
   /** 墨线与硬投影（略带紫调的深墨黑） */

@@ -59,17 +59,7 @@ export const StageDeck: React.FC<StageDeckProps> = ({ clawdStageX }) => {
             boxShadow: "0 4px 12px rgba(0, 0, 0, 0.38)",
             zIndex: 3,
           }}
-        >
-          <div
-            style={{
-              position: "absolute",
-              top: 5,
-              left: 40,
-              right: 40,
-              borderTop: "1px dashed rgba(148, 163, 184, 0.20)",
-            }}
-          />
-        </div>
+        />
       </div>
     </>
   );

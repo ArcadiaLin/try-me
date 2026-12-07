@@ -44,6 +44,9 @@ export const L035_HIT2_SEC = 127.255;
 export const L036_START_SEC = 127.96;
 export const L037_START_SEC = 130.264;
 export const L037_ENTER_SHOCK_SEC = 132.301;
+// 主角读懂 → 两侧看见反应 → 松手；每个角色与自己的牌共用释放时刻。
+const LEFT_RELEASE_SEC = L037_ENTER_SHOCK_SEC + 8 / 60;
+const RIGHT_RELEASE_SEC = L037_ENTER_SHOCK_SEC + 12 / 60;
 export const L038_START_SEC = 134.792;
 export const L038_CONSULT_LEFT_ARRIVE = 135.12;
 export const L038_CONSULT_LEFT_STUN = 135.42;
@@ -112,12 +115,12 @@ export function resolveChorus2RiemannPlacement(
   }
 
   // L037 132.301s 剧烈震惊：猛弹一小下 + 明显高频水平/垂直震动
-  if (sec >= L037_ENTER_SHOCK_SEC && sec <= L037_ENTER_SHOCK_SEC + 0.95) {
+  if (sec >= L037_ENTER_SHOCK_SEC && sec <= L037_ENTER_SHOCK_SEC + 0.25) {
     const dt = sec - L037_ENTER_SHOCK_SEC;
-    const decay = Math.exp(-dt * 2.8);
+    const decay = (1 - smoothStep(dt, 0.1, 0.25)) * Math.exp(-dt * 12);
     const jump = dt < 0.2 ? -Math.sin((dt / 0.2) * Math.PI) * 16 : 0;
-    x = Math.sin(dt * 78) * 11 * decay;
-    y = jump + Math.cos(dt * 64) * 4.5 * decay;
+    x = Math.sin(dt * 42) * 4 * decay;
+    y = jump;
   }
 
   // L038 双向轻步碰头：主角只需轻步到 -76 与 #2 商量，再到 +76 与 #3 商量，最后留在原地 (+76) 叹气不折返
@@ -214,8 +217,8 @@ export function resolveChorus2RiemannActor(
   if (sec < L038_START_SEC) {
     const dt = sec - L037_ENTER_SHOCK_SEC;
     const shockIn = smoothStep(sec, L037_ENTER_SHOCK_SEC, L037_ENTER_SHOCK_SEC + 0.08);
-    const vibDecay = Math.exp(-dt * 2.4);
-    const vibTilt = Math.sin(dt * 74) * 5.2 * vibDecay;
+    const vibDecay = (1 - smoothStep(dt, 0.1, 0.25)) * Math.exp(-dt * 12);
+    const vibTilt = Math.sin(dt * 42) * 2.6 * vibDecay;
     const leanBack = -6.8 * shockIn * (1 - smoothStep(sec, 134.2, L038_START_SEC));
 
     const pose: ClawdPose = {
@@ -225,10 +228,10 @@ export function resolveChorus2RiemannActor(
       torsoTiltDeg: leanBack + vibTilt,
       torsoScaleX: 1 + 0.05 * shockIn - 0.03 * Math.sin(dt * 68) * vibDecay,
       torsoScaleY: 1 - 0.05 * shockIn + 0.04 * Math.sin(dt * 68) * vibDecay,
-      leftArmExtend: idle.leftArmExtend + 0.48 * shockIn,
-      rightArmExtend: idle.rightArmExtend + 0.48 * shockIn,
-      leftArmOffsetY: idle.leftArmOffsetY - 0.72 * shockIn + Math.sin(dt * 80) * 0.22 * vibDecay,
-      rightArmOffsetY: idle.rightArmOffsetY - 0.72 * shockIn - Math.sin(dt * 80) * 0.22 * vibDecay,
+      leftArmExtend: 0.48 * shockIn,
+      rightArmExtend: 0.48 * shockIn,
+      leftArmOffsetY: -0.72 * shockIn,
+      rightArmOffsetY: -0.72 * shockIn,
     };
 
     return {
@@ -394,14 +397,14 @@ const OversizedTryMeBillboard: React.FC<{
 
   const isLeft = side === "left";
   const dir = isLeft ? -1 : 1; // 左侧朝左(-1)倒/拖，右侧朝右(+1)倒/拖
-  const liftT = smoothStep(sec, raiseStartSec, raiseEndSec);
+  const liftT = smoothStep(sec, raiseStartSec + 0.05, raiseEndSec);
   const holding = sec >= raiseStartSec && sec < crashSec;
 
   const wobblePhase = (sec - raiseEndSec) * (isLeft ? 4.6 : 5.0) + (isLeft ? 0 : 1.4);
   const wobble = sec >= raiseEndSec ? Math.sin(wobblePhase) : 0;
   const wobbleDeg =
     sec >= raiseEndSec
-      ? wobble * 2.8 + Math.sin(wobblePhase * 2.0) * 0.7
+      ? wobble * 0.8 + pulseSin(sec, raiseEndSec, 0.22) * -dir * 3
       : 0;
 
   // 1) 从两侧地板（±84°）真实旋转抬起（无任何 scale 缩放！）
@@ -418,11 +421,11 @@ const OversizedTryMeBillboard: React.FC<{
       angleDeg = interpolate(f * f, [0, 1], [wobbleDeg, dir * 84], CLAMP);
     } else if (dt < fallDur + 0.18) {
       const b = (dt - fallDur) / 0.18;
-      angleDeg = dir * (84 - Math.sin(b * Math.PI) * 9);
+      angleDeg = dir * (84 - Math.sin(b * Math.PI) * 4);
       dustOpacity = 1 - b;
       dustExpand = b;
     } else {
-      angleDeg = dir * 83;
+      angleDeg = dir * 84;
     }
   }
 
@@ -685,9 +688,9 @@ const BillboardHoldersLayer: React.FC<{
   const idle2 = resolveClawdPose({ action: "idle", rhythm, timeSec: sec + 0.08 });
   const idle3 = resolveClawdPose({ action: "idle", rhythm, timeSec: sec + 0.16 });
 
-  const holding2 = sec >= L035_HIT1_SEC - 0.18 && sec < L037_ENTER_SHOCK_SEC + 0.05;
-  const holding3 = sec >= L035_HIT2_SEC - 0.18 && sec < L037_ENTER_SHOCK_SEC + 0.05;
-  const shockedL037 = sec >= L037_ENTER_SHOCK_SEC && sec < L038_START_SEC;
+  const holding2 = sec >= L035_HIT1_SEC - 0.18 && sec < LEFT_RELEASE_SEC;
+  const holding3 = sec >= L035_HIT2_SEC - 0.18 && sec < RIGHT_RELEASE_SEC;
+  const shockedL037 = sec >= LEFT_RELEASE_SEC - 2 / 60 && sec < L038_START_SEC;
 
   // L038 商量完后 #2 与 #3 也愣成极小圆点 shock
   const stunned2 =
@@ -697,11 +700,11 @@ const BillboardHoldersLayer: React.FC<{
 
   const w2 = Math.sin((sec - L035_HIT1_SEC) * 4.6);
   const w3 = Math.sin((sec - L035_HIT2_SEC) * 5.0 + 1.4);
-  const foot2 = holding2 ? Math.abs(Math.sin((sec - L035_HIT1_SEC) * 9.2)) * 0.24 : 0;
-  const foot3 = holding3 ? Math.abs(Math.sin((sec - L035_HIT2_SEC) * 9.6)) * 0.24 : 0;
+  const foot2 = 0; // ???????
+  const foot3 = 0;
 
   const shockDt = Math.max(0, sec - L037_ENTER_SHOCK_SEC);
-  const shockVib = shockedL037 ? Math.sin(shockDt * 72) * 5 * Math.exp(-shockDt * 2.8) : 0;
+  const shockVib = shockedL037 ? Math.sin(shockDt * 38) * 2 * Math.exp(-shockDt * 14) : 0;
 
   const stepIn = smoothStep(sec, L035_START_SEC, L035_START_SEC + 0.28);
   // L038 期间 #2 与 #3 也主动用小碎步朝主角走来碰头（-312 → -224，+312 → +224）
@@ -730,8 +733,8 @@ const BillboardHoldersLayer: React.FC<{
     behindEnd: L035_HIT1_SEC - 0.12,
     frontStart: L035_HIT1_SEC - 0.11,
     frontEnd: L035_HIT1_SEC + 0.06,
-    releaseStart: L037_ENTER_SHOCK_SEC,
-    releaseEnd: L037_ENTER_SHOCK_SEC + 0.08,
+    releaseStart: LEFT_RELEASE_SEC,
+    releaseEnd: LEFT_RELEASE_SEC + 0.08,
     frontX: 5.8,
     frontY: 4.1,
   });
@@ -740,8 +743,8 @@ const BillboardHoldersLayer: React.FC<{
     behindEnd: L035_HIT1_SEC - 0.12,
     frontStart: L035_HIT1_SEC - 0.11,
     frontEnd: L035_HIT1_SEC + 0.06,
-    releaseStart: L037_ENTER_SHOCK_SEC,
-    releaseEnd: L037_ENTER_SHOCK_SEC + 0.08,
+    releaseStart: LEFT_RELEASE_SEC,
+    releaseEnd: LEFT_RELEASE_SEC + 0.08,
     frontX: 8.2,
     frontY: 5.5,
   });
@@ -750,8 +753,8 @@ const BillboardHoldersLayer: React.FC<{
     behindEnd: L035_HIT2_SEC - 0.12,
     frontStart: L035_HIT2_SEC - 0.11,
     frontEnd: L035_HIT2_SEC + 0.06,
-    releaseStart: L037_ENTER_SHOCK_SEC,
-    releaseEnd: L037_ENTER_SHOCK_SEC + 0.08,
+    releaseStart: RIGHT_RELEASE_SEC,
+    releaseEnd: RIGHT_RELEASE_SEC + 0.08,
     frontX: 5.8,
     frontY: 4.1,
   });
@@ -760,8 +763,8 @@ const BillboardHoldersLayer: React.FC<{
     behindEnd: L035_HIT2_SEC - 0.12,
     frontStart: L035_HIT2_SEC - 0.11,
     frontEnd: L035_HIT2_SEC + 0.06,
-    releaseStart: L037_ENTER_SHOCK_SEC,
-    releaseEnd: L037_ENTER_SHOCK_SEC + 0.08,
+    releaseStart: RIGHT_RELEASE_SEC,
+    releaseEnd: RIGHT_RELEASE_SEC + 0.08,
     frontX: 8.2,
     frontY: 5.5,
   });
@@ -796,7 +799,7 @@ const BillboardHoldersLayer: React.FC<{
         rightHandReach: rightReach2,
         sweatDropsProgress: sweat2,
         legLifts: holding2 ? [foot2, 0, foot2, 0] : [0, 0, 0, 0],
-        isAirborneAction: holding2,
+        isAirborneAction: false,
       };
 
   const pose3: ClawdPose = walkPose3
@@ -813,26 +816,26 @@ const BillboardHoldersLayer: React.FC<{
             : idle3.bodyOffsetY * 0.7,
         torsoTiltDeg: holding3
           ? w3 * 3.0
-          : shockedL037
+          : (sec >= RIGHT_RELEASE_SEC - 2 / 60 && sec < L038_START_SEC)
             ? 6 - shockVib * 0.8
             : stunned3
               ? 0
               : idle3.torsoTiltDeg * 0.7,
-        leftArmExtend: shockedL037 ? 0.45 : idle3.leftArmExtend,
-        rightArmExtend: shockedL037 ? 0.45 : idle3.rightArmExtend,
-        leftArmOffsetY: shockedL037 ? -0.6 : idle3.leftArmOffsetY,
-        rightArmOffsetY: shockedL037 ? -0.6 : idle3.rightArmOffsetY,
+        leftArmExtend: (sec >= RIGHT_RELEASE_SEC - 2 / 60 && sec < L038_START_SEC) ? 0.45 : idle3.leftArmExtend,
+        rightArmExtend: (sec >= RIGHT_RELEASE_SEC - 2 / 60 && sec < L038_START_SEC) ? 0.45 : idle3.rightArmExtend,
+        leftArmOffsetY: (sec >= RIGHT_RELEASE_SEC - 2 / 60 && sec < L038_START_SEC) ? -0.6 : idle3.leftArmOffsetY,
+        rightArmOffsetY: (sec >= RIGHT_RELEASE_SEC - 2 / 60 && sec < L038_START_SEC) ? -0.6 : idle3.rightArmOffsetY,
         leftHandReach: leftReach3,
         rightHandReach: rightReach3,
         sweatDropsProgress: sweat3,
         legLifts: holding3 ? [0, foot3, 0, foot3] : [0, 0, 0, 0],
-        isAirborneAction: holding3,
+        isAirborneAction: false,
       };
 
   const eyes2: ClawdEyes =
     shockedL037 || stunned2 ? "shock" : holding2 ? "wince" : "normal";
   const eyes3: ClawdEyes =
-    shockedL037 || stunned3 ? "shock" : holding3 ? "wince" : "normal";
+    (sec >= RIGHT_RELEASE_SEC - 2 / 60 && sec < L038_START_SEC) || stunned3 ? "shock" : holding3 ? "wince" : "normal";
 
   return (
     <>
@@ -912,7 +915,7 @@ export const Chorus2RiemannPerformance: React.FC<{
         (1 - smoothStep(sec, L038_START_SEC - 0.22, L038_START_SEC))
       : 0;
   const bangDt = Math.max(0, sec - L037_ENTER_SHOCK_SEC);
-  const bangVibX = Math.sin(bangDt * 84) * 5.5 * Math.exp(-bangDt * 2.5);
+  const bangVibX = Math.sin(bangDt * 38) * 2 * Math.exp(-bangDt * 14);
   const bangRaysOpacity =
     sec >= L037_ENTER_SHOCK_SEC && sec <= L037_ENTER_SHOCK_SEC + 0.3
       ? 1 -
@@ -960,7 +963,7 @@ export const Chorus2RiemannPerformance: React.FC<{
           sec={sec}
           raiseStartSec={L035_HIT1_SEC - 0.22}
           raiseEndSec={L035_HIT1_SEC + 0.08}
-          crashSec={L037_ENTER_SHOCK_SEC + 0.05}
+          crashSec={LEFT_RELEASE_SEC}
           dragStartSec={L038_START_SEC}
           dragEndSec={L038_RUN_RIGHT_START}
         />
@@ -969,7 +972,7 @@ export const Chorus2RiemannPerformance: React.FC<{
           sec={sec}
           raiseStartSec={L035_HIT2_SEC - 0.22}
           raiseEndSec={L035_HIT2_SEC + 0.08}
-          crashSec={L037_ENTER_SHOCK_SEC + 0.07}
+          crashSec={RIGHT_RELEASE_SEC}
           dragStartSec={L038_RUN_RIGHT_START}
           dragEndSec={L039_START_SEC}
         />

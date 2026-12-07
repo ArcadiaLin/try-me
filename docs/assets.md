@@ -4,9 +4,12 @@
 
 | ID   | 素材                                 | 本地路径                           | 来源 / 依据                              | 可提交 GitHub | 用途    | 状态                         |
 | ---- | ------------------------------------ | ---------------------------------- | ---------------------------------------- | ------------- | ------- | ---------------------------- |
-| A001 | Kero Kero Bonito — Try Me，FLAC 音源 | `public/private/audio/try-me.flac` | 用户提供，用户说明已购买正版；凭证不入库 | 否            | MV 音轨 | 本地私有归档，未转码，待接入 |
+| A001 | Kero Kero Bonito — Try Me，FLAC 音源 | `public/private/audio/try-me.flac` | 用户提供，用户说明已购买正版；凭证不入库 | 否            | MV 音轨 | 本地私有归档，未转码；缺省时自动静音预览 |
 | A002 | Feather 眼睛与锁图标（关闭态加斜杠） | `apps/annotator/web/src/components/StateIcon.tsx` | [Feather Icons](https://github.com/feathericons/feather)，MIT，版权与完整许可保留在组件中 | 是 | 标注页显隐与锁定按钮 | 代码内联，无外部图标请求 |
 | A003 | Levent 极简头像，用户生成的参考原图 | `local/references/levent-avatar-user-20261205.png`；当前运行时 `public/private/images/levent-avatar.png` | 用户上传；模型与公开许可未确认 | 否 | L037 及后续协作消息卡头像 | 参考原图私有保存；D045 重读确认当前第二副歌已通过 `staticFile()` 接入运行时私有头像，本轮不修改图片 |
+| A005 | 霞鹜新晰黑（LXGW Neo XiHei v1.309）开源中文字体 | `public/assets/fonts/LXGWNeoXiHei.ttf`（许可：`public/assets/fonts/LXGWNeoXiHei-OFL.txt`） | [lxgw/LxgwNeoXiHei v1.309](https://github.com/lxgw/LxgwNeoXiHei/releases/tag/v1.309)，SIL OFL 1.1（SHA-256：`2e938517d1bb2d23c452829bac6c2830a4577d9eebbad22445c5c4191eb4308f`） | 是 | 终端中文注释、日文汉字统一与 3D-CN 解说卡正文 | 已通过 `staticFile()` + `FontFace` / `delayRender` 随项目加载，不依赖本机系统字体回退 |
+| A006 | 终局谢幕观众掌声音效（可选） | `public/private/audio/audience-clapping.wav` | 本地私有音效素材；公开许可未登记 | 否 | 终局谢幕双轨叠加音效 | 本地私有可选；缺省时自动跳过，不影响渲染 |
+| A007 | 终局谢幕观众欢呼音效（可选） | `public/private/audio/audience-cheering.mp3` | 本地私有音效素材；公开许可未登记 | 否 | 终局谢幕双轨叠加音效 | 本地私有可选；缺省时自动跳过，不影响渲染 |
 
 | 位置                    | 用途                         | Git                  |
 | ----------------------- | ---------------------------- | -------------------- |

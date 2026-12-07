@@ -1,5 +1,5 @@
 import React from "react";
-import { POP_PALETTE } from "../../styles/palette";
+import { CN_SANS_FONT, POP_PALETTE, TERMINAL_MONO_FONT } from "../../styles/palette";
 import {
   cueStartFrame,
   sampleLyricTerminal,
@@ -29,8 +29,7 @@ const ROW_HEIGHT = 27;
 const LOG_TOP = 12;
 const INPUT_TOP = LOG_TOP + ROW_HEIGHT * TERMINAL_VISIBLE_ROWS + 10;
 
-const MONO_STACK =
-  '"Cascadia Mono", "JetBrains Mono", Consolas, "Yu Gothic UI", "Microsoft YaHei", monospace';
+const MONO_STACK = TERMINAL_MONO_FONT;
 
 const ACCENT = "#D87757";
 const GRADIENT_BG = `linear-gradient(90deg, ${POP_PALETTE.yellow} 0%, ${POP_PALETTE.pink} 36%, ${POP_PALETTE.mint} 72%, ${POP_PALETTE.lime} 100%)`;
@@ -517,10 +516,11 @@ export const LyricTerminal: React.FC<LyricTerminalProps> = ({
             <div
               style={{
                 marginTop: 6,
-                fontSize: 15,
+                fontSize: 15.5,
                 letterSpacing: 0.6,
-                color: "rgba(255, 240, 208, 0.88)",
+                color: "rgba(255, 240, 208, 0.9)",
                 lineHeight: 1.2,
+                fontFamily: CN_SANS_FONT,
               }}
             >
               {"// "}
@@ -665,9 +665,10 @@ export const LyricTerminal: React.FC<LyricTerminalProps> = ({
                       marginLeft: 6,
                       fontSize: 15.5,
                       letterSpacing: 0.3,
+                      fontFamily: CN_SANS_FONT,
                       color: isNewest
-                        ? "rgba(255, 240, 208, 0.78)"
-                        : "rgba(148, 163, 184, 0.78)",
+                        ? "rgba(255, 240, 208, 0.82)"
+                        : "rgba(148, 163, 184, 0.8)",
                     }}
                   >
                     {"// "}
@@ -689,7 +690,8 @@ export const LyricTerminal: React.FC<LyricTerminalProps> = ({
                     whiteSpace: "nowrap",
                     fontSize: 15.5,
                     letterSpacing: 0.3,
-                    color: "rgba(255, 240, 208, 0.78)",
+                    fontFamily: CN_SANS_FONT,
+                    color: "rgba(255, 240, 208, 0.82)",
                   }}
                 >
                   {"// "}

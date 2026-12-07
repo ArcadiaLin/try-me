@@ -12,7 +12,9 @@ import {
   useVideoConfig,
 } from "remotion";
 import { Clawd } from "../components/clawd/Clawd";
+import { ensureMvFontsLoaded } from "../styles/fonts";
 import {
+  DirectorNoteCard,
   LyricTerminal,
   NoteHighway,
   RhythmPopups,
@@ -80,6 +82,8 @@ export interface TryMeVerse1MVProps {
   startSec?: number;
   /** 国区特供版：终端内同步显示 `// 中文` 歌词注释 */
   showZh?: boolean;
+  /** 幕后解说版：右上角显示每段脚本设计与呼应的 Claude Code 功能笔记卡 */
+  showDirectorNotes?: boolean;
 }
 
 function hasPrivateAudio(path = "private/audio/try-me.flac"): boolean {
@@ -106,7 +110,9 @@ export const TryMeVerse1MV: React.FC<TryMeVerse1MVProps> = ({
   showHud = false,
   startSec = 0,
   showZh = false,
+  showDirectorNotes = false,
 }) => {
+  void ensureMvFontsLoaded();
   const localFrame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const startFrame = Math.round(startSec * fps);
@@ -374,6 +380,9 @@ export const TryMeVerse1MV: React.FC<TryMeVerse1MVProps> = ({
       >
         <Spotlight layer="air" {...spotlight} />
       </AbsoluteFill>
+
+      {/* 可选右上角脚本设计 / Claude Code 功能彩蛋笔记卡（3D + CN 幕后解说轴开启） */}
+      {showDirectorNotes && <DirectorNoteCard sec={sec} />}
 
       {/* 可选调试栏（默认关闭） */}
       {showHud && <Verse1Hud sec={sec} frame={frame} />}

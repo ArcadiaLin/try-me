@@ -567,9 +567,15 @@ export const Clawd3DActor: React.FC<ClawdProps> = ({
         ? [normalLeft, torsoBox, normalRight].filter((b): b is Box3D => Boolean(b))
         : [normalLeft, normalRight, torsoBox].filter((b): b is Box3D => Boolean(b));
 
-  // 自动眨眼
+  // 自动眨眼（inspect-right / hopeful 等专属表情时不眨眼）
   let eyeScaleY = 1;
-  if (autoBlink && action !== "static" && outfit !== "swag") {
+  if (
+    autoBlink &&
+    action !== "static" &&
+    outfit !== "swag" &&
+    eyes !== "inspect-right" &&
+    eyes !== "hopeful"
+  ) {
     const blinkCycle = timeSec % 3.2;
     if (blinkCycle > 2.95 && blinkCycle < 3.11) {
       const blinkProgress = (blinkCycle - 2.95) / 0.16;
@@ -607,6 +613,54 @@ export const Clawd3DActor: React.FC<ClawdProps> = ({
       ]
         .map((pt) => `${pt.x.toFixed(2)},${pt.y.toFixed(2)}`)
         .join(" ");
+
+    if (eyes === "wink") {
+      // Ciallo～(∠・ω< )⌒★ 单眼 wink：左眼方块 + 右眼 `<` 眨眼
+      const rightWink = [
+        project3D({ x: rx + 1.35, y: eyBase + 0.16, z: zEye }),
+        project3D({ x: rx - 0.15, y: eyBase + 0.92, z: zEye }),
+        project3D({ x: rx + 1.35, y: eyBase + 1.68, z: zEye }),
+      ]
+        .map((pt) => `${pt.x.toFixed(2)},${pt.y.toFixed(2)}`)
+        .join(" ");
+      return (
+        <g>
+          <polygon
+            points={polyFromRect(lx, lx + 1, eyBase, eyBase + 2.0)}
+            fill={palette.eye}
+          />
+          <polyline
+            points={rightWink}
+            fill="none"
+            stroke={palette.eye}
+            strokeWidth={0.56}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </g>
+      );
+    }
+
+    if (eyes === "gentle") {
+      // 温和圆弧笑眼 ⌒ ⌒（用于终局 L062 与谢幕致意，圆润柔和区别于尖角 ^ ^）
+      const makeGentle = (cx: number) => {
+        const p0 = project3D({ x: cx - 0.92, y: eyBase + 1.18, z: zEye });
+        const pm = project3D({ x: cx, y: eyBase - 0.12, z: zEye });
+        const p1 = project3D({ x: cx + 0.92, y: eyBase + 1.18, z: zEye });
+        return `M ${p0.x.toFixed(2)} ${p0.y.toFixed(2)} Q ${pm.x.toFixed(2)} ${pm.y.toFixed(2)} ${p1.x.toFixed(2)} ${p1.y.toFixed(2)}`;
+      };
+      return (
+        <g
+          fill="none"
+          stroke={palette.eye}
+          strokeWidth={0.54}
+          strokeLinecap="round"
+        >
+          <path d={makeGentle(lx + 0.5)} />
+          <path d={makeGentle(rx + 0.5)} />
+        </g>
+      );
+    }
 
     if (mouth === "blush" || eyes === "happy") {
       const makeArc = (cx: number) =>
@@ -724,10 +778,25 @@ export const Clawd3DActor: React.FC<ClawdProps> = ({
 
     const eh = 2.0 * eyeScaleY;
     const ey = eyBase + (2.0 - eh) * 0.5;
+    const hopefulMainR = 0.27 + Math.sin(timeSec * 9.5) * 0.03;
+    const lHiMain = project3D({ x: lx + 0.34, y: ey + eh * 0.28, z: zEye });
+    const lHiSub = project3D({ x: lx + 0.7, y: ey + eh * 0.68, z: zEye });
+    const rHiMain = project3D({ x: rx + 0.34, y: ey + eh * 0.28, z: zEye });
+    const rHiSub = project3D({ x: rx + 0.7, y: ey + eh * 0.68, z: zEye });
     return (
-      <g fill={palette.eye}>
-        <polygon points={polyFromRect(lx, lx + 1, ey, ey + eh)} />
-        <polygon points={polyFromRect(rx, rx + 1, ey, ey + eh)} />
+      <g>
+        <g fill={palette.eye}>
+          <polygon points={polyFromRect(lx, lx + 1, ey, ey + eh)} />
+          <polygon points={polyFromRect(rx, rx + 1, ey, ey + eh)} />
+        </g>
+        {eyes === "hopeful" && (
+          <g fill="#FFF7E6">
+            <circle cx={lHiMain.x} cy={lHiMain.y} r={hopefulMainR} />
+            <circle cx={lHiSub.x} cy={lHiSub.y} r={0.13} opacity={0.85} />
+            <circle cx={rHiMain.x} cy={rHiMain.y} r={hopefulMainR} />
+            <circle cx={rHiSub.x} cy={rHiSub.y} r={0.13} opacity={0.85} />
+          </g>
+        )}
       </g>
     );
   };

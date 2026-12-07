@@ -8,7 +8,8 @@ import {
   useCurrentFrame,
   useVideoConfig,
 } from "remotion";
-import { ClawdMascot } from "../components/ClawdMascot";
+import { Clawd } from "../components/clawd/Clawd";
+import { ensureMvFontsLoaded } from "../styles/fonts";
 
 export const ClawdBasicComposition: React.FC = () => {
   return (
@@ -24,6 +25,7 @@ export const ClawdBasicComposition: React.FC = () => {
 };
 
 export const ClawdBasicShowcase: React.FC = () => {
+  void ensureMvFontsLoaded();
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const timeSec = frame / fps;
@@ -84,7 +86,7 @@ export const ClawdBasicShowcase: React.FC = () => {
             <span>Clawd 1:1 原始形象 (#D87757 / BG #23212C)</span>
             <span>F{frame}</span>
           </div>
-          <ClawdMascot width={220} action="idle" />
+          <Clawd width={220} action="idle" />
         </div>
 
         {/* 16×10 蓝图网格与绘制原理解析 */}
@@ -122,7 +124,7 @@ export const ClawdBasicShowcase: React.FC = () => {
               padding: "4px 0",
             }}
           >
-            <ClawdMascot
+            <Clawd
               width={210}
               action="static"
               showGrid={true}
@@ -224,7 +226,7 @@ export const ClawdBasicShowcase: React.FC = () => {
             <div style={{ width: "100%", fontSize: 13, fontWeight: 700 }}>
               1. Idle 呼吸 + 眼神追踪
             </div>
-            <ClawdMascot
+            <Clawd
               width={185}
               action="idle"
               lookOffset={{ x: lookX, y: lookY }}
@@ -250,7 +252,7 @@ export const ClawdBasicShowcase: React.FC = () => {
             <div style={{ width: "100%", fontSize: 13, fontWeight: 700 }}>
               2. Walk 四足交替小碎步
             </div>
-            <ClawdMascot width={185} action="walk" />
+            <Clawd width={185} action="walk" />
             <div style={{ fontSize: 11, color: "#a39fb8" }}>
               action=&quot;walk&quot; · 腿 (1,3) 与 (2,4) 反相
             </div>
@@ -272,7 +274,7 @@ export const ClawdBasicShowcase: React.FC = () => {
             <div style={{ width: "100%", fontSize: 13, fontWeight: 700 }}>
               3. Wave 单手挥手致意
             </div>
-            <ClawdMascot
+            <Clawd
               width={185}
               action="wave"
               lookOffset={{ x: 0.25, y: -0.1 }}
@@ -298,7 +300,7 @@ export const ClawdBasicShowcase: React.FC = () => {
             <div style={{ width: "100%", fontSize: 13, fontWeight: 700 }}>
               4. Beat 拍点挤压回弹
             </div>
-            <ClawdMascot
+            <Clawd
               width={185}
               action="idle"
               beatPulse={beatPulse}
@@ -324,7 +326,7 @@ export const ClawdBasicShowcase: React.FC = () => {
             <div style={{ width: "100%", fontSize: 13, fontWeight: 700 }}>
               5. Crouch 间奏小幅蹲起
             </div>
-            <ClawdMascot width={185} action="crouch" />
+            <Clawd width={185} action="crouch" />
             <div style={{ fontSize: 11, color: "#a39fb8" }}>
               action=&quot;crouch&quot; · 对应 L064 间奏批注
             </div>
@@ -346,7 +348,7 @@ export const ClawdBasicShowcase: React.FC = () => {
             <div style={{ width: "100%", fontSize: 13, fontWeight: 700 }}>
               6. Nod 合成器点头摇摆
             </div>
-            <ClawdMascot width={185} action="nod" />
+            <Clawd width={185} action="nod" />
             <div style={{ fontSize: 11, color: "#a39fb8" }}>
               action=&quot;nod&quot; · 前奏轻律动点头
             </div>

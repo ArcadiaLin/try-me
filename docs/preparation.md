@@ -1,6 +1,6 @@
 # 制作准备与协作流程
 
-状态更新：2026-11-13。已完成阶段 0.1、0.2 工具链实现、Monorepo 重组及统一多轨时间轴升级（见 `D006`）：根目录保持 Python 3.12 独立 `.venv/`（`pyproject.toml`、`uv.lock`）、可复现分析入口 `tools/audio-analyzer/analyze-audio.py`、候选数据 `local/analysis/`、独立波形标注与多轨脚本工作台子应用 `apps/annotator/`（`npm run annotate`）、Git 追踪的统一多轨主时间线 `annotations/try-me.timeline.json` 与 `annotations/agent-brief.md`、跨端共享时间映射包 `packages/shared/`（`@try-me/shared`），以及 Remotion MV 子应用 `apps/mv/`（`apps/mv/src/Composition.tsx`）。用户已完成 `P002`（Verse 1）及前 14 句歌词（`L001`–`L014`）的人工严格人声对轴确认（`60 FPS`）。
+状态更新：2026-12-07（全片完工与开源整理，见 `D051`）。已完成根目录 Python 3.12 独立 `.venv/`（`pyproject.toml`、`uv.lock`）、可复现分析与终局平滑剪辑入口（`tools/audio-analyzer/`）、独立波形标注与多轨脚本工作台子应用 `apps/annotator/`（`npm run annotate`）、Git 追踪的统一多轨主时间线 `annotations/try-me.timeline.json` 与 `annotations/agent-brief.md`（见 `D006`）、跨端共享时间映射包 `packages/shared/`（`@try-me/shared`），以及 Remotion MV 子应用 `apps/mv/`（4 套成片合成 + Clawd 2D/3D 形象全览 + MV 视觉元素设计展示）。
 
 ## 当前环境与待办
 
@@ -19,7 +19,7 @@
 | uv / Python                   | uv 0.11.7，已创建项目独立 `.venv/`（Python 3.12.13），由 `pyproject.toml` 与 `uv.lock` 锁定                                        | 使用 `uv run` 或 `npm run analyze:audio` 执行分析脚本          |
 | 音频分析库                    | 已安装并锁定 `librosa 1.0.0`、`soundfile 0.14.0`、`numpy 2.5.4`、`scipy 1.18.1`、`numba 0.68.1`、`scikit-learn 1.9.1` 等基础依赖   | 后续按实际需要再评估是否引入分轨、歌词对齐或转录工具           |
 | 波形标注                      | 已安装 `wavesurfer.js 8.0.5` 并实现 React 19 + PWA 模块化多轨时间轴对轴工作台（`npm run annotate`）                                | 通过浏览器或独立桌面 PWA 播放试听，人工确认歌词轴、段落与拍点  |
-| 同步画面预览                  | 已在 `apps/mv/src/Composition.tsx` 实现同步验证预览（共用 `@try-me/shared` 映射公式，支持私有音轨接入与无音源静音兜底）            | 自定义标注页后续若需页内嵌入画面，再按同版本引入 Player        |
+| 同步画面预览                  | 已在 `apps/mv/src/scenes/TryMeVerse1MV.tsx` 与 `TryMeVerse1MV3D.tsx` 实现完整 2D/3D 成片预览（支持本地私有音轨接入与无音源自动静音兜底） | 通过 `npm run dev` 在 Remotion Studio 浏览成片与设计展板       |
 | 独立 FFmpeg / ffprobe         | 当前 PATH 未找到；`soundfile` 已直接读取本地 FLAC，无需转码                                                                        | 需要转码或额外容器工具时再核实与配置                           |
 | 原音源                        | `public/private/audio/try-me.flac`（SHA-256 `f0ec600d...f72476d`），实测 44100 Hz、2 声道 PCM_16、9248635 采样帧（209.719615 秒） | 已验证 HTTP Range 音频流与候选导入；待人工听辨确认段落与第一拍 |
 

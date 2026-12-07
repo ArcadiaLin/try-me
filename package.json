@@ -2,8 +2,11 @@
   "name": "try-me",
   "version": "1.0.0",
   "description": "Kero Kero Bonito - Try Me MV Monorepo",
-  "repository": {},
-  "license": "UNLICENSED",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ArcadiaLin/try-me.git"
+  },
+  "license": "CC-BY-4.0",
   "engines": {
     "node": "^20.19.0 || ^22.13.0 || >=24"
   },
@@ -37,6 +40,8 @@
     "analyze:audio": "uv run python tools/audio-analyzer/analyze-audio.py",
     "annotate": "npm --workspace @try-me/annotator run start",
     "annotate:project": "node tools/annotator/project-cli.ts",
+    "test": "npm run test:mv && npm run test:annotations && npm run test:agent-operations",
+    "test:mv": "node --test tools/audio-analyzer/test-verse1-rhythm.ts tools/audio-analyzer/test-lyric-terminal.ts",
     "test:agent-operations": "node --test apps/annotator/test/agent-operations.test.ts",
     "test:annotations": "npm --workspace @try-me/annotator run test"
   },

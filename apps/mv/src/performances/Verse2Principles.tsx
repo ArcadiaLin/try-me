@@ -90,23 +90,9 @@ const CONSTITUTION_TIERS: readonly {
 export function resolveVerse2PrinciplesPlacement(
   sec: number,
 ): ClawdStagePlacement {
-  // L029 112.115s 重拍轻快一小跳，其余时间稳站舞台中央
-  let y = 0;
-  if (sec >= L029_HIGHLIGHT_SEC - 0.09 && sec <= L029_HIGHLIGHT_SEC + 0.36) {
-    const dt = sec - L029_HIGHLIGHT_SEC;
-    if (dt < 0) {
-      // 极短压蹲预备
-      const prep = smoothStep(dt, -0.09, 0);
-      y = prep * 3;
-    } else if (dt < 0.28) {
-      const airT = dt / 0.28;
-      y = -Math.sin(airT * Math.PI) * 20;
-    } else {
-      const landT = (dt - 0.28) / 0.08;
-      y = Math.sin(landT * Math.PI) * 3;
-    }
-  }
-
+  void sec; // 保留与其他段落一致的采样接口；此段站位固定。
+  // L029 原则展示期主角保持稳重立姿，不弹跳
+  const y = 0;
   return {
     x: 0,
     y,
@@ -199,7 +185,7 @@ export function resolveVerse2PrinciplesActor(
       : 0;
 
   const eyes: ClawdEyes =
-    sec >= 110.95 && sec < L029_PRINCIPLES_END_SEC - 0.14 ? "happy" : "normal";
+    sec >= L029_HIGHLIGHT_SEC && sec < L029_HIGHLIGHT_SEC + 0.22 ? "closed" : "normal";
 
   const pose: ClawdPose = {
     ...idle,
@@ -212,8 +198,8 @@ export function resolveVerse2PrinciplesActor(
     rightArmExtend: idle.rightArmExtend + 0.48 * pointUp + 0.25 * popHit,
     rightArmOffsetY: idle.rightArmOffsetY - 1.35 * pointUp - 0.55 * popHit,
     // 左爪重拍时微扬呼应
-    leftArmExtend: idle.leftArmExtend + 0.15 * p + 0.35 * popHit,
-    leftArmOffsetY: idle.leftArmOffsetY - 0.15 * p - 0.95 * popHit,
+    leftArmExtend: idle.leftArmExtend + 0.08 * p,
+    leftArmOffsetY: idle.leftArmOffsetY + 0.12 * p,
   };
 
   return {
@@ -221,7 +207,7 @@ export function resolveVerse2PrinciplesActor(
     action: "idle",
     eyes,
     pose,
-    lookOffset: { x: 0.12 * pointUp, y: -0.45 * p },
+    lookOffset: { x: 0.12 * pointUp, y: -0.45 * p + 0.24 * popHit },
   };
 }
 
@@ -664,7 +650,7 @@ const ConstitutionCard: React.FC<{ sec: number }> = ({ sec }) => {
             position: "absolute",
             right: -34,
             bottom: -30,
-            transform: `rotate(6deg) scale(${badgePop})`,
+            transform: `rotate(6deg) scale(${badgePop * 0.72})`,
             transformOrigin: "center center",
             zIndex: 4,
           }}

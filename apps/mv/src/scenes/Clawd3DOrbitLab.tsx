@@ -8,6 +8,7 @@ import {
 } from "remotion";
 import { Clawd3D } from "../components/clawd/Clawd3D";
 import { withOutputCanvas } from "../components/OutputCanvas";
+import { ensureMvFontsLoaded } from "../styles/fonts";
 import { POP_PALETTE } from "../styles/palette";
 import { VIDEO_HEIGHT, VIDEO_WIDTH } from "../video-spec";
 
@@ -19,6 +20,7 @@ import { VIDEO_HEIGHT, VIDEO_WIDTH } from "../video-spec";
  * - 10.0s – 12.0s：六视角同步定格对照板（正面 / 右 3/4 / 纯侧面 / 俯视 / 仰视 / 背面）
  */
 export const Clawd3DOrbitLab: React.FC = () => {
+  void ensureMvFontsLoaded();
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const sec = frame / fps;

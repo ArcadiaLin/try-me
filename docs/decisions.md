@@ -1,5 +1,21 @@
 # 决策记录
 
+## D051 — 2026-12-07：项目完工整理与 CC BY 4.0 开源发布结构定稿
+
+- **开源协议与工程定位**：新增根目录 `LICENSE`（Creative Commons Attribution 4.0 International，`CC-BY-4.0`）与 `CITATION.cff` 引用元数据，并同步 `package.json`（保留私有音频与第三方字体许可的明确隔离声明）。保留完整工具链（`apps/mv`、`apps/annotator`、`annotations/`、`packages/shared` 与核心复现脚本）及 `.agents/` / `.claude/` skills 目录。
+- **冗余清理（零影响成片渲染）**：移除根目录误留的私有参考图副本（`极简无脸学者男士头像.png`，原件已归档于私有目录）；移除过程性实验样片与早期原型（`Composition.tsx`、`ChorusTryMeLab`、`ThinkDabLab`、`PreludeLab`、`StageFxLab`、`ClawdMotionLab`、`L019ActivitiesLab`、`ThinkToPartyShowcase`、`ClawdPropsShowcase`、`ClawdVerse1PropsShowcase`、`scenes/lab/`、`ClawdMascot.tsx`、`ClawdVerse1Stage.tsx`）；移除已被已确认鼓谱 v2 取代的一次性探索脚本与 `__pycache__`。
+- **角色与元素设计展示补齐**：
+  - 新增 `ClawdOverview`（`apps/mv/src/scenes/ClawdOverviewShowcase.tsx`）：三页式 2D & 3D 角色设计全览（2D 蓝图 × 3D 7 立方体环绕、9 种眼部表情与过热态、4+1 全员 2D/3D 同契约对比、8 组 MV 穿戴道具与招牌动作）。
+  - 新增 `MVElementsShowcase`（`apps/mv/src/scenes/MVElementsShowcase.tsx`）：6 章节全片视觉元素设计展板（双视觉系统与汽水糖果色板、舞台基础设施及 Act I–V 全部标志性原创组件实时渲染）。
+  - `Root.tsx` 使用 Remotion `<Folder>` 整理为 `MV-Final`（4 套成片 ID 保持不变）、`Clawd-2D-3D` 与 `MV-Design-Showcase` 三组；补充 `docs/design-showcase.md` 并重写 `README.md`；同步修复标注台测试与无私有分析文件时的 MV 单测兼容性。
+
+## D050 — 2026-12-06：第二主歌、第二副歌微调，3D-CN 解说版与随仓字体接入
+
+- **第二主歌与第二副歌动作/节奏精修**：收束 L027 predictable 落槽与 L029 原则展示期的多余弹跳，调整 L027 闭眼提前 `0.16s` 与 L029 `PRINCIPLES` 徽章缩放（`72%`）；优化 L033 仰望星星节奏与 L034 积分步频连续加速跑动及限额后眼神过渡；细化 L037 Levent 接单后震惊衰减与左右小分身延迟松手（`8/60s`、`12/60s`）及广告牌落地反弹；L045 `m ≍ √x` 路牌改用带顶横线的矢量根号；移除 `StageDeck` 上方多余虚线。
+- **3D + CN 幕后解说版与开源字体随仓加载**：新增 `TryMeVerse1MV-3D-CN` 合成及右上角 `DirectorNoteCard` 分段脚本/彩蛋解说卡；新增 `apps/mv/src/styles/fonts.ts` 随仓加载霞鹜新晰黑（`public/assets/fonts/LXGWNeoXiHei.ttf`，A005，SIL OFL 1.1），统一终端中文注释、日文汉字与解说卡字体渲染。
+- **状态**：已同步修复本节与 `roadmap.md`、`script.md` 的原编码乱码；全部成片制作完成。
+
+
 ## D049 — 2026-12-06：桥段研究段改为“证明就是一座台阶”，以 ∎ 收束
 
 - 状态：用户同意思路并要求先写脚本再制作；脚本见 `docs/script.md` 同名小节，动画制作中，未带音频验收。

@@ -12,6 +12,7 @@ export {
   ChorusLyrics,
   type ChorusLyricsProps,
 } from "./ChorusLyrics";
+export { DirectorNoteCard } from "./DirectorNoteCard";
 export {
   getContributionLevel,
   GITHUB_HEAT_COLORS,
