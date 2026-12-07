@@ -14,6 +14,12 @@
 | `Clawd3DOrbitLab` | [Clawd3DOrbitLab.tsx](../apps/mv/src/scenes/Clawd3DOrbitLab.tsx) | `Clawd3D` 360° 水平全景环绕、仰俯角扫查、对角线运动与 6 视角定格对照板 |
 | `Clawd3DActionsLab` | [Clawd3DActionsLab.tsx](../apps/mv/src/scenes/Clawd3DActionsLab.tsx) | 3D 身体框架 3×3 全交互动作审核台（挥手、歪身、行走、跳跃、捧书、弹琴、小号、Dab、扒窗与拿取教鞭/领带） |
 
+![Clawd 2D × 3D 架构与表情](images/clawd-2d-3d-architecture.png)
+
+![Clawd 4+1 全员 2D/3D 对照](images/clawd-2d-3d-cast.png)
+
+![Clawd 穿戴道具与招牌动作](images/clawd-2d-3d-props.png)
+
 ### 2D 主轴 vs. 3D 平行轴核心规格
 
 - **共享契约**：两套渲染模式通过 `ClawdRenderModeProvider`（[render-mode-context.tsx](../apps/mv/src/components/clawd/render-mode-context.tsx)）与统一组件 [Clawd.tsx](../apps/mv/src/components/clawd/Clawd.tsx) 共用同一份 `ClawdPose` / `ClawdProps` 与舞台编排，无需重写任何镜头逻辑。
@@ -36,6 +42,12 @@
 | --- | --- | --- |
 | `MVElementsShowcase` | [MVElementsShowcase.tsx](../apps/mv/src/scenes/MVElementsShowcase.tsx) | **6 章节全片元素展板（24s）**：直接复用成片真实组件，按全曲 5 幕实时展示所有核心道具与舞台元素 |
 | `FullSongPercussion` | [FullSongPercussionShowcase.tsx](../apps/mv/src/scenes/FullSongPercussionShowcase.tsx) | 全曲四声部打击乐（鼓掌 / 军鼓 / 踩镲吊镲 / 底鼓）952 个击打点与弹出图标独立展示 |
+
+![MV 视觉系统与舞台基础设施](images/mv-elements-system.png)
+
+![Act I Verse 1 道具展板](images/mv-elements-act1.png)
+
+![Act V 终局简历与谢幕展板](images/mv-elements-finale.png)
 
 ### 元素目录与源码对应
 

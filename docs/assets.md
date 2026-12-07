@@ -10,6 +10,7 @@
 | A005 | 霞鹜新晰黑（LXGW Neo XiHei v1.309）开源中文字体 | `public/assets/fonts/LXGWNeoXiHei.ttf`（许可：`public/assets/fonts/LXGWNeoXiHei-OFL.txt`） | [lxgw/LxgwNeoXiHei v1.309](https://github.com/lxgw/LxgwNeoXiHei/releases/tag/v1.309)，SIL OFL 1.1（SHA-256：`2e938517d1bb2d23c452829bac6c2830a4577d9eebbad22445c5c4191eb4308f`） | 是 | 终端中文注释、日文汉字统一与 3D-CN 解说卡正文 | 已通过 `staticFile()` + `FontFace` / `delayRender` 随项目加载，不依赖本机系统字体回退 |
 | A006 | 终局谢幕观众掌声音效（可选） | `public/private/audio/audience-clapping.wav` | 本地私有音效素材；公开许可未登记 | 否 | 终局谢幕双轨叠加音效 | 本地私有可选；缺省时自动跳过，不影响渲染 |
 | A007 | 终局谢幕观众欢呼音效（可选） | `public/private/audio/audience-cheering.mp3` | 本地私有音效素材；公开许可未登记 | 否 | 终局谢幕双轨叠加音效 | 本地私有可选；缺省时自动跳过，不影响渲染 |
+| A008 | README 与设计文档静态预览图（6 张 PNG） | `docs/images/clawd-2d-3d-*.png`、`docs/images/mv-elements-*.png` | 本项目 `ClawdOverview` 与 `MVElementsShowcase` 原创矢量合成直接渲染（CC BY 4.0，不含任何私有音图素材） | 是 | README 与 `docs/design-showcase.md` 视觉预览 | 已随仓归档，不进入 `public/` 运行时构建包 |
 
 | 位置                    | 用途                         | Git                  |
 | ----------------------- | ---------------------------- | -------------------- |

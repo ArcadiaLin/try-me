@@ -1,10 +1,47 @@
 ﻿# Try Me — Remotion MV
 
+**简体中文** | [English](README.en.md)
+
 基于 [Remotion](https://www.remotion.dev/) 制作的 Kero Kero Bonito《Try Me》个人动画 MV 完整工程（60 FPS · 2560×1440 2K），包含 **2D 主轴**与**真 3D 立方体平行轴**四套成片合成、**Clawd 2D/3D 角色设计全览**、**全片视觉元素设计展板**，以及配套的本地波形多轨标注工作台与音频分析工具链。
 
 视觉基调为 **「日系波普漫画（Pop Manga）× KKB 式塑料玩具感 × 极客终端舞台」**：在深靛黑舞台与底部 `stdout` 歌词终端之上，以高饱和「汽水糖果」色板、茄紫深墨粗描边与 Snap-Lock 弹性动效呈现 Clawd 的全曲自我推销与人机协作故事。
 
 > **版权与开源边界说明**：本仓库原创代码、视觉设计与文档以 **CC BY 4.0（署名 4.0 国际）** 协议公开，使用、改编或展示时**必须注明原作者与仓库出处**；随仓开源字体（霞鹜新晰黑）遵循 SIL OFL 1.1。原曲《Try Me》及私有音频/参考素材均在本地隔离，不随仓库分发。**无需任何私有音频或图片即可直接打开 Remotion Studio 进行完整静音视觉预览与渲染**。
+
+---
+
+## 视觉预览：Clawd 2D & 3D 形象概览
+
+> 以下图片均直接由本仓库 Remotion 展示合成（`ClawdOverview`、`MVElementsShowcase`）静态渲染，原封不动呈现源码中的矢量 2D 与真 3D 渲染效果。
+
+### 1. 2D 矢量骨骼 × 真 3D 七立方体架构与全片 9 种表情
+
+![Clawd 2D Vector × 3D Cuboid Architecture](docs/images/clawd-2d-3d-architecture.png)
+
+### 2. 4+1 主角与常驻小 Clawd 分身阵容（2D / 3D 同契约对照）
+
+![Clawd 4+1 Cast 2D vs 3D Parity](docs/images/clawd-2d-3d-cast.png)
+
+### 3. 全片 8 组标志性手持道具、穿戴配件与招牌动作（2D / 3D 并排）
+
+![Clawd MV Wearables, Held Props & Signature Poses](docs/images/clawd-2d-3d-props.png)
+
+<details>
+<summary><strong>展开查看更多：MV 视觉系统与舞台元素设计展板（MVElementsShowcase）</strong></summary>
+
+#### 视觉基调、汽水糖果色板与舞台基建
+
+![MV Visual System & Stage Infrastructure](docs/images/mv-elements-system.png)
+
+#### Act I · Verse 1 标志性道具（L002–L065）
+
+![MV Elements Act I Verse 1](docs/images/mv-elements-act1.png)
+
+#### Act V · 终局战绩卡、RÉSUMÉ 盖章与谢幕（L051–L063）
+
+![MV Elements Act V Finale](docs/images/mv-elements-finale.png)
+
+</details>
 
 ---
 
@@ -63,7 +100,7 @@ npm run dev
 
 ### 3. （可选）接入自行购买的正版本地音源
 
-如果你拥有正版 Kero Kero Bonito《Try Me》FLAC 音源，将其放入本地被 Git 忽略的目录：
+请通过官方渠道支持原作者并购买正版无损音源：[Kero Kero Bonito — *Bonito Generation* (Bandcamp)](https://kerokerobonito.bandcamp.com/album/bonito-generation)。下载 FLAC 后将其放入本地被 Git 忽略的目录：
 
 ```text
 public/private/audio/try-me.flac
@@ -165,4 +202,4 @@ out/                     本地渲染视频与静帧产物（已 Git 忽略）
 - **本项目原创源码、视觉设计与文档**：[Creative Commons Attribution 4.0 International (CC BY 4.0)](LICENSE)。使用、二创、展示或二次分发时，请注明原作者（`ArcadiaLin`）、附上本仓库链接（`https://github.com/ArcadiaLin/try-me`）及协议链接，并说明是否进行了修改（亦可直接点击 GitHub 右侧栏 `Cite this repository` 或参考 [CITATION.cff](CITATION.cff)）。
 - **霞鹜新晰黑（LXGW Neo XiHei v1.309）**：SIL Open Font License 1.1，随仓保留完整许可文件于 [public/assets/fonts/LXGWNeoXiHei-OFL.txt](public/assets/fonts/LXGWNeoXiHei-OFL.txt)。
 - **Feather Icons**（标注台显隐与锁图标）：MIT License，内联版权声明于 `apps/annotator/web/src/components/StateIcon.tsx`。
-- **音乐与第三方素材**：原曲 Kero Kero Bonito《Try Me》版权归原权利人所有，不包含在本仓库或任何构建产物中；Clawd 形象灵感源自 Claude Code 终端吉祥物，仅用于粉丝向个人非商业创作展示。
+- **音乐与第三方素材**：原曲 Kero Kero Bonito《Try Me》（收录于专辑 [*Bonito Generation*](https://kerokerobonito.bandcamp.com/album/bonito-generation)）版权归原权利人所有，不包含在本仓库或任何构建产物中；Clawd 形象灵感源自 Claude Code 终端吉祥物，仅用于粉丝向个人非商业创作展示。
