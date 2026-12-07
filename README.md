@@ -75,7 +75,7 @@
 | `MVElementsShowcase` | 24s (1440f) | **全片视觉元素设计展板（6 章）**：双视觉语言与汽水糖果色板、舞台基础设施与 Act I–V 全部标志性原创道具实时渲染 |
 | `FullSongPercussion` | 全曲 | 全曲四声部打击乐（鼓掌 / 军鼓 / 踩镲吊镲 / 底鼓）952 个击打点的独立可视化演示 |
 
-详细设计索引见 [docs/design-showcase.md](docs/design-showcase.md) 与 [docs/mv-modules.md](docs/mv-modules.md)。
+详细设计索引见 [docs/design-showcase.md](docs/design-showcase.md) 与 [docs/mv-modules.md](docs/mv-modules.md)；全片按幕次与乐句整理的完整导演剧本与彩蛋解析见 **[docs/script.md](docs/script.md)**。
 
 ---
 
@@ -187,11 +187,12 @@ out/                     本地渲染视频与静帧产物（已 Git 忽略）
 
 ## 文档导航
 
+- **[全片制作剧本（终稿）](docs/script.md)**：按序幕 + Act I–V 分层级逐乐句整理的完整导演剧本，包含双时间戳（歌曲/成片）、角色动作、道具演出与跨幕彩蛋索引（与最终代码 100% 同步）。
 - [设计与角色展示索引](docs/design-showcase.md)：Clawd 2D/3D 架构与全片视觉元素设计展板导览。
 - [MV 可复用模块速查](docs/mv-modules.md)：公共动效原语、Clawd 骨骼能力、4 小只阵容与舞台积木。
 - [素材与许可清单](docs/assets.md)：公开素材与私有素材边界登记。
 - [决策记录](docs/decisions.md)：创作、视觉基调、音乐同步与技术决策历史（D001–D051）。
-- [视频脚本](docs/script.md) 与 [分镜表](docs/storyboard/README.md)：全曲段落叙事与黎曼研究分镜。
+- [分镜表](docs/storyboard/README.md)：黎曼猜想研究段连续分镜与数学梗登记。
 - [标注工作台说明](docs/annotator/README.md) 与 [批量接口](docs/annotator/agent-api.md)：本地多轨时间轴工作台设计与协作协议。
 - [本地音频分析说明](tools/audio-analyzer/README.md)：基础音频校验、终局平滑接缝与打击乐谱导出。
 

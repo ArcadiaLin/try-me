@@ -75,7 +75,7 @@ After running `npm run dev`, compositions are organized into three folders in Re
 | `MVElementsShowcase` | 24s (1440f) | **6-Chapter Full-MV Elements Board**: renders the actual MV components live across the visual system, stage infrastructure, and Acts I–V |
 | `FullSongPercussion` | Full song | Standalone visualizer for the confirmed 952-hit 4-voice percussion score (Clap, Snare, Hi-Hat/Cymbal, Kick) |
 
-See [docs/design-showcase.md](docs/design-showcase.md) and [docs/mv-modules.md](docs/mv-modules.md) for a module-by-module visual index (currently in Chinese).
+See [docs/design-showcase.md](docs/design-showcase.md) and [docs/mv-modules.md](docs/mv-modules.md) for the visual/module index, and **[docs/script.md](docs/script.md)** for the complete act-by-act, phrase-by-phrase full-film production script & Easter-egg guide (in Chinese).
 
 ---
 
@@ -183,6 +183,17 @@ docs/                    Design showcase index, preview images, scripts, storybo
 local/                   Local analysis outputs & working copies (gitignored)
 out/                     Rendered videos & verification stills (gitignored)
 ```
+
+---
+
+## Documentation
+
+- **[Full-Film Production Script (docs/script.md)](docs/script.md)**: Complete hierarchical screenplay (Prologue + Acts I–V) synced 1:1 with the final code, covering dual timestamps, phrase-level choreography, props, and cross-act callbacks/Easter eggs (Chinese).
+- [Design & Character Showcase Index](docs/design-showcase.md): Clawd 2D/3D architecture and full-MV visual elements guide.
+- [MV Reusable Modules Reference](docs/mv-modules.md): Motion primitives, skeletal rig capabilities, 4-mini squad roster, and stage building blocks.
+- [Asset & License Registry](docs/assets.md): Public vs. private runtime asset boundaries.
+- [Decision Log](docs/decisions.md): Creative, visual, timing, and engineering decisions (D001–D051).
+- [Annotator Workbench Spec](docs/annotator/README.md) & [Agent Batch API](docs/annotator/agent-api.md): Multi-track timeline workbench architecture and batch protocol.
 
 ---
 
